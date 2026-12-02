@@ -42,7 +42,7 @@ def to_object_id(id: str) -> ObjectId:
 )
 def get_requests():
     try:
-        documents = list(requests_collection.find({}, {"_id": 0}))
+        documents = list(requests_collection.find({}))
     except PyMongoError:
         logger.exception(
             "Error al consultar las solicitudes en MongoDB",
@@ -246,7 +246,7 @@ def delete_request(id: str):
 )
 def create_request(new_request: Requests):
     try:
-        request_dict = new_request.model_dump(by_alias=True)
+        request_dict = new_request.model_dump(exclude={"id"})
         result = requests_collection.insert_one(request_dict)
         created_document = requests_collection.find_one(
             {"_id": result.inserted_id}

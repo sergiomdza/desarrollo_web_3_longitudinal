@@ -1,7 +1,9 @@
 from datetime import datetime
-from pydantic import BaseModel, Field
+from bson import ObjectId
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 class Requests(BaseModel):
+    id: str | None = Field(default=None, validation_alias=AliasChoices("_id", "id"))
     id_activo: int | None = Field(default=None)
     name: str
     approved_state: bool
@@ -22,3 +24,10 @@ class Requests(BaseModel):
             }
         }
     }
+
+    @field_validator("id", mode="before")
+    @classmethod
+    def convert_object_id(cls, value):
+        if isinstance(value, ObjectId):
+            return str(value)
+        return value
