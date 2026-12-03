@@ -5,16 +5,19 @@ from app.logging_config import get_logger, setup_logging
 setup_logging()
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from prometheus_client import Histogram
-from pymongo.errors import PyMongoError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from prometheus_fastapi_instrumentator import Instrumentator, metrics
 
-from app.models import Auditoria, AuditoriaUpdate
+from app.models import AuditoriaCreate, AuditoriaCreada
+from app.auth import usuario_autenticado
 from app.database import auditorias_collection
 
 logger = get_logger("app")
@@ -92,63 +95,42 @@ def root():
 def health_check():
     return {"status": "workflow funcionando correctamente"}
 
-## Crud basico
+# Solo recepción de eventos. Las consultas y filtros quedan para otra entrega.
+@app.post("/auditorias", response_model=AuditoriaCreada, status_code=201,
+          responses={200: {"model": AuditoriaCreada, "description": "Evento ya registrado"},
+                     401: {"description": "Sesión inválida"},
+                     403: {"description": "Usuario inactivo"},
+                     409: {"description": "ID de evento reutilizado con otros datos"},
+                     503: {"description": "Usuarios o MongoDB no disponible"}})
+def create_auditoria(
+    auditoria: AuditoriaCreate,
+    response: Response,
+    usuario: str = Depends(usuario_autenticado),
+):
+    datos = auditoria.model_dump(mode="python")
+    datos["id_evento"] = str(auditoria.id_evento)
+    # La identidad viene de Usuarios, nunca del JSON enviado por el productor.
+    datos["usuario"] = usuario
+    registrada_en = datetime.now(timezone.utc)
+    registrada_en = registrada_en.replace(microsecond=(registrada_en.microsecond // 1000) * 1000)
+    documento = {
+        **datos,
+        "_id": f"{auditoria.modulo}:{auditoria.id_evento}",
+        "id": str(uuid4()),
+        "registrada_en": registrada_en,
+    }
+    try:
+        # _id tiene un índice único nativo en MongoDB: evita duplicados incluso
+        # con solicitudes concurrentes o varias réplicas de la API.
+        auditorias_collection.insert_one(documento)
+    except DuplicateKeyError:
+        existente = auditorias_collection.find_one({"_id": documento["_id"]})
+        if existente is None or any(existente.get(campo) != valor for campo, valor in datos.items()):
+            logger.warning("Conflicto al registrar auditoría", extra={"id_evento": datos["id_evento"], "status_code": 409})
+            raise HTTPException(409, "El id_evento ya fue utilizado con otros datos") from None
+        response.status_code = 200
+        logger.info("Auditoría ya registrada", extra={"auditoria_id": existente["id"], "modulo": auditoria.modulo})
+        return {campo: valor for campo, valor in existente.items() if campo != "_id"}
 
-@app.get("/auditorias", response_model=list[Auditoria])
-def get_auditorias():
-    return list(auditorias_collection.find({},{"_id": 0}))
-
-@app.get("/auditorias/{id}", response_model=Auditoria)
-def get_auditoria(id: int):
-    
-    auditoria = auditorias_collection.find_one(
-        {"id": id},
-        {"_id": 0}
-    )
-
-    if auditoria is None: 
-        logger.warning("Auditoría no encontrada", extra={"auditoria_id": id, "method": "GET"})
-        raise HTTPException(status_code=404,detail="Auditoría no encontrada")
-
-    return auditoria
-
-@app.post("/auditorias", response_model=Auditoria, status_code=201)
-def create_auditoria(auditoria: Auditoria):
-
-    if auditorias_collection.find_one({"id": auditoria.id}):
-        logger.warning("Ya existe una auditoría con ese ID", extra={"auditoria_id": auditoria.id})
-        raise HTTPException(status_code=409,detail="Ya existe una auditoría con ese ID")
-
-    auditorias_collection.insert_one(auditoria.model_dump())
-    logger.info("Auditoría creada", extra={"auditoria_id": auditoria.id, "nombre": auditoria.nombre})
-
-    return auditoria
-
-@app.put("/auditorias/{id}", response_model=Auditoria)
-def update_auditoria(id: int, auditoria: AuditoriaUpdate):
-
-    if auditorias_collection.find_one({"id": id}) is None:
-        logger.warning("Auditoría no encontrada", extra={"auditoria_id": id, "method": "PUT"})
-        raise HTTPException(status_code=404,detail="Auditoría no encontrada")
-
-    datos = auditoria.model_dump(exclude_unset=True)
-
-    if datos:
-        auditorias_collection.update_one({"id": id},{"$set": datos})
-
-    logger.info("Auditoría actualizada", extra={"auditoria_id": id, "campos": list(datos)})
-
-    return auditorias_collection.find_one({"id": id},{"_id": 0})
-
-@app.delete("/auditorias/{id}", status_code=200)
-def delete_auditoria(id: int):
-    
-    resultado = auditorias_collection.delete_one({"id": id})
-
-    if resultado.deleted_count == 0:
-        logger.warning("Auditoría no encontrada", extra={"auditoria_id": id, "method": "DELETE"})
-        raise HTTPException(status_code=404,detail="Auditoría no encontrada")
-
-    logger.info("Auditoría eliminada", extra={"auditoria_id": id})
-
-    return {"message": "Auditoría eliminada correctamente"}
+    logger.info("Auditoría creada", extra={"auditoria_id": documento["id"], "modulo": auditoria.modulo, "accion": auditoria.accion})
+    return {campo: valor for campo, valor in documento.items() if campo != "_id"}

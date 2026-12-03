@@ -18,7 +18,7 @@ if not MONGO_COLLECTION:
     raise RuntimeError("La variable de entorno MONGO_COLLECTION no está definida")
 
 
-mongo_client = MongoClient(MONGO_URI)
+mongo_client = MongoClient(MONGO_URI, tz_aware=True, serverSelectionTimeoutMS=5000)
 
 database = mongo_client[MONGO_DB]
 auditorias_collection = database[MONGO_COLLECTION]

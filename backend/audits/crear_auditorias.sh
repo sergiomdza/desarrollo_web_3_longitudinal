@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Crea la colección "auditorias" en MongoDB con validación de esquema.
-# Campos: id, nombre, usuario, fecha.
+# Acepta eventos nuevos y conserva los documentos históricos del CRUD anterior.
 #
 # Sin pymongo: usa mongosh.
 #   - Modo por defecto: ejecuta mongosh DENTRO del pod con kubectl exec
@@ -46,13 +46,23 @@ const NOMBRE_COL = "${MONGO_COLLECTION}";
 const VALIDATOR = {
   \$jsonSchema: {
     bsonType: "object",
-    required: ["id", "nombre", "usuario", "fecha"],
-    properties: {
-      id:      { bsonType: "int",    description: "Identificador de la auditoría (entero, único)" },
-      nombre:  { bsonType: "string", description: "Nombre o descripción de la acción auditada" },
-      usuario: { bsonType: "string", description: "Usuario que realizó la acción" },
-      fecha:   { bsonType: "date",   description: "Fecha y hora del evento" }
-    }
+    anyOf: [
+      // Los registros anteriores permanecen intactos; no se convierten en eventos.
+      { required: ["id", "nombre", "usuario", "fecha"], properties: {
+          id: { bsonType: "int" }, nombre: { bsonType: "string" },
+          usuario: { bsonType: "string" }, fecha: { bsonType: "date" }
+      } },
+      { required: ["id", "id_evento", "modulo", "accion", "recurso_id", "usuario", "fecha", "registrada_en", "detalles"],
+        properties: {
+          id: { bsonType: "string" }, id_evento: { bsonType: "string" },
+          modulo: { enum: ["productos", "prestamos"] },
+          accion: { enum: ["crear", "modificar", "eliminar", "solicitar", "aprobar", "devolver"] },
+          recurso_id: { bsonType: "string" }, usuario: { bsonType: "string" },
+          fecha: { bsonType: "date" }, registrada_en: { bsonType: "date" },
+          detalles: { bsonType: "object", minProperties: 1 }
+        }
+      }
+    ]
   }
 };
 
@@ -63,10 +73,10 @@ const bd = db.getSiblingDB(NOMBRE_DB);
 
 if (bd.getCollectionNames().includes(NOMBRE_COL)) {
   // Ya existe: actualiza el validador para mantenerlo al día
-  bd.runCommand({ collMod: NOMBRE_COL, validator: VALIDATOR });
+  assert.commandWorked(bd.runCommand({ collMod: NOMBRE_COL, validator: VALIDATOR }));
   print("La colección '" + NOMBRE_COL + "' ya existía; validador actualizado.");
 } else {
-  bd.createCollection(NOMBRE_COL, { validator: VALIDATOR });
+  assert.commandWorked(bd.createCollection(NOMBRE_COL, { validator: VALIDATOR }));
   print("Colección '" + NOMBRE_COL + "' creada.");
 }
 
@@ -76,28 +86,8 @@ col.createIndex({ usuario: 1 },  { name: "idx_usuario" });
 col.createIndex({ fecha: -1 },   { name: "idx_fecha" });
 print("Índices creados: id (único), usuario, fecha.");
 
-// Datos de ejemplo. Se usa upsert por "id", así puedes ejecutar el script
-// varias veces sin errores de duplicados. NumberInt porque el esquema exige int.
-const auditorias = [
-  { id: NumberInt(1),  nombre: "Inicio de sesión",                    usuario: "admin",    fecha: ISODate("2026-09-28T08:02:00Z") },
-  { id: NumberInt(2),  nombre: "Creación de usuario jgarcia",         usuario: "admin",    fecha: ISODate("2026-09-28T08:15:00Z") },
-  { id: NumberInt(3),  nombre: "Creación de usuario mlopez",          usuario: "admin",    fecha: ISODate("2026-09-28T08:21:00Z") },
-  { id: NumberInt(4),  nombre: "Inicio de sesión",                    usuario: "jgarcia",  fecha: ISODate("2026-09-28T09:05:00Z") },
-  { id: NumberInt(5),  nombre: "Consulta de reporte de ventas",       usuario: "jgarcia",  fecha: ISODate("2026-09-28T09:32:00Z") },
-  { id: NumberInt(6),  nombre: "Modificación de permisos de mlopez",  usuario: "admin",    fecha: ISODate("2026-09-28T10:10:00Z") },
-  { id: NumberInt(7),  nombre: "Inicio de sesión",                    usuario: "mlopez",   fecha: ISODate("2026-09-28T10:45:00Z") },
-  { id: NumberInt(8),  nombre: "Exportación de reporte de inventario", usuario: "mlopez",  fecha: ISODate("2026-09-28T11:20:00Z") },
-  { id: NumberInt(9),  nombre: "Cambio de contraseña",                usuario: "jgarcia",  fecha: ISODate("2026-09-28T12:03:00Z") },
-  { id: NumberInt(10), nombre: "Cierre de sesión",                    usuario: "mlopez",   fecha: ISODate("2026-09-28T13:30:00Z") }
-];
-
-const res = col.bulkWrite(
-  auditorias.map(function (a) {
-    return { replaceOne: { filter: { id: a.id }, replacement: a, upsert: true } };
-  })
-);
-print("Auditorías de ejemplo: " + res.upsertedCount + " insertadas, " + res.modifiedCount + " actualizadas.");
-print("Total de documentos en '" + NOMBRE_COL + "': " + col.countDocuments({}));
+// No se insertan, reemplazan ni eliminan auditorías al preparar el esquema.
+print("Esquema preparado; los documentos históricos se conservan.");
 
 print("Colecciones en '" + NOMBRE_DB + "': " + JSON.stringify(bd.getCollectionNames()));
 EOF

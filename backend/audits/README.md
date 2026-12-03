@@ -2,18 +2,20 @@
 
 ## Descripción
 
-El módulo de **Auditoría y Cumplimiento** implementa una API REST desarrollada con **FastAPI** y **MongoDB** para administrar una bitácora de acciones realizadas en el sistema.
+API FastAPI + MongoDB para **crear auditorías** de acciones confirmadas en
+Productos y Préstamos, según el diagrama de Auditoría y Cumplimiento.
 
-La entidad principal es `Auditoria`, compuesta por los siguientes campos:
+Guarda módulo, acción, usuario validado, fecha, recurso afectado y sus detalles.
+Valida la sesión mediante Usuarios y admite reintentos sin duplicar eventos.
+Solo se implementa la creación; consultas y filtros quedan pendientes. El CRUD
+de ejemplo anterior se reemplaza por el contrato de eventos; los documentos
+históricos se conservan en MongoDB.
 
-- `id`: identificador único de la auditoría.
-- `nombre`: nombre o descripción de la acción registrada.
-- `usuario`: usuario relacionado con la acción.
-- `fecha`: fecha y hora en que se realizó.
+## Integración con Productos y Préstamos
 
-El módulo permite realizar operaciones CRUD sobre las auditorías, valida los datos mediante Pydantic y utiliza variables de entorno para la configuración de MongoDB.
-
----
+Consultar **[README_INTEGRACION.md](README_INTEGRACION.md)** para el contrato,
+los seis eventos admitidos, ejemplos, autenticación, reintentos, preparación de
+MongoDB y responsabilidades de los equipos emisores.
 
 ## Endpoints
 
@@ -22,13 +24,10 @@ El módulo permite realizar operaciones CRUD sobre las auditorías, valida los d
 | GET | `/` | Comprueba que la API está funcionando |
 | GET | `/health` | Comprueba el estado del servicio |
 | GET | `/metrics` | Expone las métricas para Prometheus |
-| GET | `/auditorias` | Obtiene todas las auditorías |
-| GET | `/auditorias/{id}` | Obtiene una auditoría por ID |
-| POST | `/auditorias` | Crea una nueva auditoría |
-| PUT | `/auditorias/{id}` | Actualiza los campos de una auditoría |
-| DELETE | `/auditorias/{id}` | Elimina una auditoría |
+| POST | `/auditorias` | Crea una auditoría (`201`) o reconoce un reintento (`200`) |
 
-La documentación interactiva de la API está disponible en `/docs`.
+Documentación interactiva: `/docs`. No se exponen endpoints de consulta,
+actualización ni eliminación de auditorías en esta entrega.
 
 ---
 
@@ -78,7 +77,9 @@ Ejecutar el script:
 bash crear_auditorias.sh
 ```
 
-El script crea la colección `auditorias` en `DB_Proyecto` e inserta los registros iniciales.
+El script crea o actualiza el validador de `auditorias` en `DB_Proyecto` y conserva
+los documentos históricos. No inserta ni reemplaza registros. Ejecutarlo antes
+de enviar eventos con el nuevo contrato.
 
 Regresar a la raíz del repositorio:
 
@@ -143,7 +144,8 @@ Documentación Swagger:
 http://localhost:8001/docs
 ```
 
-Desde `/docs` se pueden probar todos los endpoints CRUD.
+Desde `/docs` se puede probar la creación con una sesión válida de Usuarios.
+Para desarrollo local, configurar `USERS_VALIDATE_URL`; consultar el README de integración.
 
 ### 6. Ver los logs
 
@@ -206,6 +208,8 @@ kubectl rollout restart deployment/audits-api -n proyecto-final
 backend/audits/
 ├── app/
 │   ├── __init__.py
+│   ├── auth.py
+│   ├── logging_config.py
 │   ├── database.py
 │   ├── main.py
 │   └── models.py
@@ -215,6 +219,8 @@ backend/audits/
 ├── Dockerfile
 ├── poetry.lock
 ├── pyproject.toml
+├── README_INTEGRACION.md
+├── tests/test_creacion.py
 └── README.md
 
 kubernetes/audits/
@@ -237,7 +243,7 @@ kubectl apply -f monitoring_tools.yaml -n proyecto-final
 
 ## Métricas (Prometheus + Grafana)
 
-La instrumentación está en `app/main.py` (librería `prometheus-fastapi-instrumentator`) y se expone en `/metrics`. Las rutas se registran con su plantilla (`/auditorias/{id}`) y se excluyen `/health` y `/metrics`.
+La instrumentación está en `app/main.py` (librería `prometheus-fastapi-instrumentator`) y se expone en `/metrics`. Las rutas se registran con su plantilla (`/auditorias`) y se excluyen `/health` y `/metrics`.
 
 | Métrica | Tipo | Labels | Panel |
 |---|---|---|---|
