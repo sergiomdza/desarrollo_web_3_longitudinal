@@ -55,10 +55,12 @@ async def peticion(method, path, body=None, headers=()):
     async def send(message):
         mensajes.append(message)
 
+    path, _, query = path.partition("?")
+
     await main.app({
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
         "method": method, "scheme": "http", "path": path, "raw_path": path.encode(),
-        "query_string": b"", "root_path": "", "headers": [(b"content-type", b"application/json"), *headers],
+        "query_string": query.encode(), "root_path": "", "headers": [(b"content-type", b"application/json"), *headers],
         "client": ("127.0.0.1", 1234), "server": ("test", 80),
     }, receive, send)
     inicio = next(m for m in mensajes if m["type"] == "http.response.start")

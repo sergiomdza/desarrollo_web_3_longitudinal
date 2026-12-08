@@ -6,9 +6,10 @@ setup_logging()
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from typing import Annotated
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,7 +17,7 @@ from prometheus_client import Histogram
 from pymongo.errors import DuplicateKeyError, PyMongoError
 from prometheus_fastapi_instrumentator import Instrumentator, metrics
 
-from app.models import AuditoriaCreate, AuditoriaCreada
+from app.models import AuditoriaCreate, AuditoriaCreada, AuditoriasPorUsuario, Texto
 from app.auth import usuario_autenticado
 from app.database import auditorias_collection
 
@@ -95,7 +96,6 @@ def root():
 def health_check():
     return {"status": "workflow funcionando correctamente"}
 
-# Solo recepción de eventos. Las consultas y filtros quedan para otra entrega.
 @app.post("/auditorias", response_model=AuditoriaCreada, status_code=201,
           responses={200: {"model": AuditoriaCreada, "description": "Evento ya registrado"},
                      401: {"description": "Sesión inválida"},
@@ -134,3 +134,28 @@ def create_auditoria(
 
     logger.info("Auditoría creada", extra={"auditoria_id": documento["id"], "modulo": auditoria.modulo, "accion": auditoria.accion})
     return {campo: valor for campo, valor in documento.items() if campo != "_id"}
+
+
+@app.get("/auditorias/usuario/{usuario_id}", response_model=AuditoriasPorUsuario,
+         responses={401: {"description": "Sesión inválida"},
+                    403: {"description": "Usuario inactivo"},
+                    503: {"description": "Usuarios o MongoDB no disponible"}})
+def obtener_auditorias_por_usuario(
+    usuario_id: Annotated[Texto, Path(description="ID del usuario que realizó las acciones")],
+    limit: int = Query(50, ge=1, le=100, description="Máximo de auditorías a devolver"),
+    skip: int = Query(0, ge=0, description="Auditorías a omitir (paginación)"),
+    consultado_por: str = Depends(usuario_autenticado),
+):
+    # Solo eventos del contrato actual: los documentos históricos del CRUD
+    # anterior también tienen "usuario", pero no tienen la forma de AuditoriaCreada.
+    filtro = {"usuario": usuario_id, "id_evento": {"$exists": True}}
+    total = auditorias_collection.count_documents(filtro)
+    auditorias = list(
+        auditorias_collection.find(filtro, {"_id": 0})
+        .sort([("fecha", -1), ("registrada_en", -1)])
+        .skip(skip)
+        .limit(limit)
+    )
+    logger.info("Consulta de auditorías por usuario",
+                extra={"consultado_por": consultado_por, "usuario": usuario_id, "total": total, "devueltas": len(auditorias)})
+    return {"usuario": usuario_id, "total": total, "limit": limit, "skip": skip, "auditorias": auditorias}
