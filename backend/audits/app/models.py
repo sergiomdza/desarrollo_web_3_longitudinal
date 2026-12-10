@@ -59,3 +59,11 @@ class AuditoriaCreada(AuditoriaCreate):
     id: str
     usuario: Texto
     registrada_en: AwareDatetime
+
+
+class AuditoriasPorUsuario(BaseModel):
+    usuario: str
+    total: int
+    limit: int
+    skip: int
+    auditorias: list[AuditoriaCreada]

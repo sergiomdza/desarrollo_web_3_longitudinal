@@ -7,7 +7,7 @@ Productos y Préstamos, según el diagrama de Auditoría y Cumplimiento.
 
 Guarda módulo, acción, usuario validado, fecha, recurso afectado y sus detalles.
 Valida la sesión mediante Usuarios y admite reintentos sin duplicar eventos.
-Solo se implementa la creación; consultas y filtros quedan pendientes. El CRUD
+Se implementa la creación y la consulta por usuario; los demás filtros quedan pendientes. El CRUD
 de ejemplo anterior se reemplaza por el contrato de eventos; los documentos
 históricos se conservan en MongoDB.
 
@@ -25,9 +25,27 @@ MongoDB y responsabilidades de los equipos emisores.
 | GET | `/health` | Comprueba el estado del servicio |
 | GET | `/metrics` | Expone las métricas para Prometheus |
 | POST | `/auditorias` | Crea una auditoría (`201`) o reconoce un reintento (`200`) |
+| GET | `/auditorias/usuario/{usuario_id}` | Auditorías realizadas por un usuario |
 
-Documentación interactiva: `/docs`. No se exponen endpoints de consulta,
-actualización ni eliminación de auditorías en esta entrega.
+Documentación interactiva: `/docs`. No se exponen endpoints de actualización ni
+eliminación de auditorías.
+
+### Consulta por usuario
+
+```text
+GET /auditorias/usuario/{usuario_id}?limit=50&skip=0
+Authorization: Bearer <token>
+```
+
+- Requiere una sesión válida de un usuario activo (igual que el POST). En esta
+  entrega no se restringe la consulta por permisos del módulo.
+- Devuelve las auditorías del usuario, de la más reciente a la más antigua
+  (por `fecha`), con paginación: `limit` de 1 a 100 (por defecto 50) y `skip`.
+- Los documentos históricos del CRUD anterior no se incluyen.
+
+```json
+{"usuario": "id-del-usuario", "total": 3, "limit": 50, "skip": 0, "auditorias": [ ... ]}
+```
 
 ---
 

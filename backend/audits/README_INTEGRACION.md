@@ -238,8 +238,9 @@ backends de otros equipos ni se despliega automáticamente desde esta entrega.
 
 ## Alcance y observabilidad
 
-El antiguo CRUD de ejemplo se reemplaza por recepción de eventos. No se exponen
-GET de auditorías, filtros, PUT ni DELETE; los registros históricos permanecen en
+El antiguo CRUD de ejemplo se reemplaza por recepción de eventos. La consulta por
+usuario (`GET /auditorias/usuario/{usuario_id}`) se documenta en el README; no se
+exponen otros filtros, PUT ni DELETE; los registros históricos permanecen en
 MongoDB. Los clientes anteriores que enviaban `id`, `nombre`, `usuario` y `fecha`
 deben adoptar el nuevo contrato. Se mantienen `/`, `/health`, `/docs` y `/metrics`.
 
