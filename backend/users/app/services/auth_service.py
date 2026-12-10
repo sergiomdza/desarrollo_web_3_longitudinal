@@ -4,10 +4,11 @@ import jwt
 from jwt.exceptions import InvalidTokenError
 from typing import Annotated
 from datetime import timedelta, datetime, timezone
-from app.security import verify_password, DUMMY_HASH
+from app.security import get_password_hash, verify_password, DUMMY_HASH
 from app.config import setting
 from app.Models.auth_models import TokenData
 from app.services.user_service import UserService, usuario_dict
+from app.database import usuarios_collection
 
 user_service = UserService()
 
@@ -56,8 +57,50 @@ async def get_current_user(access_token: Annotated[str | None, Cookie()] = None)
     except InvalidTokenError:
         raise credentials_exception
 
+    if payload.get("scope") is not None:
+        raise credentials_exception
+
     user_doc = await user_service.read_user_by_email(token_data.username)
     if user_doc is None:
         raise credentials_exception
 
     return usuario_dict(user_doc)
+
+async def create_password_reset_token(email: str, password_hash: str) -> str:
+    return create_access_token(
+        data={
+            "sub": email,
+            "scope": "password_reset",
+            "pwd": password_hash,
+        },
+        expires_delta=timedelta(minutes=15),
+    )
+
+async def request_password_reset(email:str) -> None:
+    user_doc = await usuarios_collection.find_one({"email":email, "activo":True})
+    if not user_doc:
+        return
+    token = create_password_reset_token(user_doc["email", user_doc["password_hash"]])
+    return { "token": token }
+
+async def reset_password(token: str, new_password: str) -> bool:
+    try:
+        payload = jwt.decode(token, setting.SECRET_KEY, algorithms=[setting.ALGORITHM])
+    except InvalidTokenError:
+        return False
+    
+    if payload.get("scope") != "password_reset":
+        return False
+    
+    user_doc = await usuarios_collection.find_one({"email": payload.get("sub")})
+    if not user_doc:
+        return False 
+    
+    return await user_service.update_password(
+        email=user_doc["email"],
+        password_hash=get_password_hash(new_password),
+    )
+
+
+
+    
