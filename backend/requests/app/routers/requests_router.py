@@ -21,8 +21,11 @@ from ..database import requests_collection
 
 from ..users_service import (
     User,
-    get_user,
-    require_permission,
+    get_user_by_id,
+    require_admin,
+    require_read_access,
+    require_create_access,
+    require_delete_access,
 )
 
 
@@ -30,9 +33,8 @@ router = APIRouter()
 
 logger = logging.getLogger("requests-backend")
 
-def to_object_id(id: str) -> ObjectId:
-    """Convierte el ID recibido en un ObjectId de MongoDB."""
 
+def to_object_id(id: str) -> ObjectId:
     try:
         return ObjectId(id)
 
@@ -51,44 +53,6 @@ def to_object_id(id: str) -> ObjectId:
         )
 
 
-def validate_responsible(user_id: int):
-    """Comprueba que el responsable exista y pueda aprobar."""
-
-    responsible = get_user(user_id)
-
-    if responsible is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El responsable indicado no existe",
-        )
-
-    if "request.approve" not in responsible.permissions:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El usuario indicado no tiene permiso para aprobar",
-        )
-
-    return responsible
-
-
-def validate_assigned_responsible(
-    request_document: dict,
-    user: User,
-):
-    """Comprueba que el usuario sea el responsable asignado."""
-
-    is_admin = "request.admin" in user.permissions
-
-    is_responsible = (
-        request_document["id_responsable"] == user.id
-    )
-
-    if not is_responsible and not is_admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No eres el responsable de esta solicitud",
-        )
-
 @router.get(
     "/requests",
     response_model=list[Requests],
@@ -99,9 +63,7 @@ def validate_assigned_responsible(
     },
 )
 def get_requests(
-    user: User = Depends(
-        require_permission("request.read")
-    ),
+    user: User = Depends(require_read_access),
 ):
     try:
         documents = list(requests_collection.find({}))
@@ -140,6 +102,7 @@ def get_requests(
             detail="Incumplimiento con el modelo Pydantic",
         )
 
+
 @router.get(
     "/requests/{id}",
     response_model=Requests,
@@ -152,9 +115,7 @@ def get_requests(
 )
 def get_request_by_id(
     id: str,
-    user: User = Depends(
-        require_permission("request.read")
-    ),
+    user: User = Depends(require_read_access),
 ):
     try:
         document = requests_collection.find_one(
@@ -208,6 +169,7 @@ def get_request_by_id(
             detail="Incumplimiento con el modelo Pydantic",
         )
 
+
 @router.post(
     "/requests",
     response_model=Requests,
@@ -218,13 +180,11 @@ def get_request_by_id(
         503: {"description": "No hay conexión con la base de datos"},
     },
 )
-def create_request(
+async def create_request(
     new_request: RequestCreate,
-    user: User = Depends(
-        require_permission("request.create")
-    ),
+    user: User = Depends(require_create_access),
 ):
-    validate_responsible(new_request.id_responsable)
+    await get_user_by_id(new_request.id_responsable)
 
     request_dict = {
         "id_solicitante": user.id,
@@ -237,6 +197,7 @@ def create_request(
         "created_at": datetime.now(timezone.utc),
         "reviewed_at": None,
         "completed_at": None,
+        "reviewed_by": None,
     }
 
     try:
@@ -258,6 +219,12 @@ def create_request(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="No se pudo conectar con la base de datos",
+        )
+
+    if created_document is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="No se pudo recuperar la solicitud creada",
         )
 
     try:
@@ -297,11 +264,18 @@ def create_request(
 def decide_request(
     id: str,
     decision_data: ApprovalDecision,
-    user: User = Depends(
-        require_permission("request.approve")
-    ),
+    user: User = Depends(require_admin),
 ):
     mongo_id = to_object_id(id)
+
+    if decision_data.decision not in (
+        ApprovalState.APPROVED,
+        ApprovalState.DENIED,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La decisión debe ser Approved o Denied",
+        )
 
     try:
         original = requests_collection.find_one(
@@ -314,21 +288,16 @@ def decide_request(
                 detail="No existe una solicitud con ese ID",
             )
 
-        validate_assigned_responsible(original, user)
-
         if original["approval"] != ApprovalState.PENDING.value:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Esta solicitud ya fue revisada",
             )
 
-        if decision_data.decision not in (
-            ApprovalState.APPROVED,
-            ApprovalState.DENIED,
-        ):
+        if original["status"] != RequestStatus.REQUESTED.value:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="La decisión debe ser Approved o Denied",
+                status_code=status.HTTP_409_CONFLICT,
+                detail="La solicitud no está en estado Requested",
             )
 
         now = datetime.now(timezone.utc)
@@ -349,6 +318,7 @@ def decide_request(
                     "approval": decision_data.decision.value,
                     "status": new_status,
                     "reviewed_at": now,
+                    "reviewed_by": user.id,
                     "completed_at": (
                         now
                         if decision_data.decision == ApprovalState.DENIED
@@ -400,9 +370,7 @@ def decide_request(
 )
 def complete_request(
     id: str,
-    user: User = Depends(
-        require_permission("request.complete")
-    ),
+    user: User = Depends(require_admin),
 ):
     mongo_id = to_object_id(id)
 
@@ -416,8 +384,6 @@ def complete_request(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="No existe una solicitud con ese ID",
             )
-
-        validate_assigned_responsible(original, user)
 
         if (
             original["approval"] != ApprovalState.APPROVED.value
@@ -489,9 +455,7 @@ def complete_request(
 )
 def delete_request(
     id: str,
-    user: User = Depends(
-        require_permission("request.delete")
-    ),
+    user: User = Depends(require_delete_access),
 ):
     mongo_id = to_object_id(id)
 
@@ -503,20 +467,7 @@ def delete_request(
         if original is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="El request con ese ID no existe",
-            )
-
-        is_admin = "request.admin" in user.permissions
-
-        is_requester = (
-            original.get("id_solicitante") == user.id
-        )
-
-        if not is_requester and not is_admin:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Solo el solicitante o un administrador "
-                       "puede eliminar esta solicitud",
+                detail="No existe una solicitud con ese ID",
             )
 
         if original["approval"] != ApprovalState.PENDING.value:

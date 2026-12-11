@@ -24,9 +24,7 @@ class RequestStatus(str, Enum):
 
 
 class RequestCreate(BaseModel):
-    """Datos permitidos al crear una solicitud."""
-
-    id_responsable: int
+    id_responsable: str
     id_activos: list[int] = Field(..., min_length=1)
 
     receive_date: datetime
@@ -44,8 +42,6 @@ class RequestCreate(BaseModel):
 
 
 class ApprovalDecision(BaseModel):
-    """Decisión que toma el responsable."""
-
     decision: ApprovalState
 
 
@@ -55,9 +51,8 @@ class Requests(BaseModel):
         validation_alias=AliasChoices("_id", "id"),
     )
 
-    id_solicitante: int | None = None
-
-    id_responsable: int
+    id_solicitante: str | None = None
+    id_responsable: str
     id_activos: list[int] = Field(..., min_length=1)
 
     approval: ApprovalState = Field(
@@ -76,15 +71,15 @@ class Requests(BaseModel):
     )
 
     reviewed_at: datetime | None = Field(default=None)
-    reviewed_by: int | None = Field(default=None)
+    reviewed_by: str | None = Field(default=None)
 
     completed_at: datetime | None = Field(default=None)
 
     model_config = {
         "json_schema_extra": {
             "example": {
-                "id_solicitante": 1,
-                "id_responsable": 2,
+                "id_solicitante": "66f123456789abcdef123456",
+                "id_responsable": "66f123456789abcdef123457",
                 "id_activos": [1, 2],
                 "approval": "Pending",
                 "status": "Requested",
@@ -92,6 +87,7 @@ class Requests(BaseModel):
                 "return_date": "2026-10-01T10:46:00.000Z",
                 "created_at": "2026-09-29T08:00:00.000Z",
                 "reviewed_at": None,
+                "reviewed_by": None,
                 "completed_at": None
             }
         }
