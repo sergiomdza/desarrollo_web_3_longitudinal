@@ -146,6 +146,7 @@ def require_roles(*allowed_roles: str):
 
 
 require_admin = require_roles("Admin")
-require_read_access = require_roles("Admin", "Mod")
+require_read_access = require_roles("Admin", "Usuario")
 require_create_access = require_roles("Admin", "Usuario")
-require_delete_access = require_roles("Admin", "Mod")
+require_moderation_access = require_roles("Admin", "Mod")
+require_delete_access = require_roles("Admin")
