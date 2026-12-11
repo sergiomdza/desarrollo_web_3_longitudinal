@@ -58,6 +58,7 @@ de esto está escrito en el código: en Kubernetes llega por el ConfigMap
 | `GET`    | `/activos/{id}`       | Obtiene un activo por su ID                                                                   | 200, 404        |
 | `PUT`    | `/activos/{id}`       | Actualiza un activo                                                                           | 200, 404, 422   |
 | `DELETE` | `/activos/{id}`       | Elimina un activo                                                                             | 204, 404        |
+| `PATCH`  | `/activos/{id}/estado` | Cambia el estado a `libre` o `prestado` (lo usa Préstamos). Body: `{"estado": "prestado"}` | 200, 404, 409, 422 |
 
 Los filtros de texto (`categoria`, `ubicacion`, `codigo`, `nombre`) no
 distinguen mayúsculas y aceptan coincidencias parciales, por ejemplo

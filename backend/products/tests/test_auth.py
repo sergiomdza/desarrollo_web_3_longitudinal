@@ -167,3 +167,12 @@ def test_cliente_sin_servidor_es_no_disponible(monkeypatch):
     monkeypatch.setattr(usuarios_client, "USERS_SERVICE_URL", "http://127.0.0.1:1")
     with pytest.raises(usuarios_client.UsuariosNoDisponible):
         usuarios_client.validar_token(TOKEN)
+
+
+def test_patch_se_permite_con_permiso_put_del_esquema(usuarios):
+    # El esquema de Usuarios lista POST, PUT, DELETE y GET (sin PATCH): con PUT
+    # también se puede cambiar el estado del activo.
+    usuarios["respuesta"] = {**ADMIN, "permisos": {"PRODUCTOS": ["POST", "PUT", "DELETE", "GET"]}}
+    assert auth.usuario_actual(_request("PATCH", authorization=f"Bearer {TOKEN}"))
+    usuarios["respuesta"] = {**ADMIN, "permisos": {"PRODUCTOS": ["GET"]}}
+    assert _codigo(_request("PATCH", authorization=f"Bearer {TOKEN}")) == 403

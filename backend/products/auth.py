@@ -75,8 +75,12 @@ def _permisos_productos(datos: dict[str, Any]) -> frozenset[str]:
     """Métodos permitidos en PRODUCTOS: de `permisos` si viene, si no, por rol."""
     permisos = datos.get("permisos")
     if isinstance(permisos, dict):
-        metodos = permisos.get(MODULO) or []
-        return frozenset(str(m).upper() for m in metodos)
+        metodos = {str(m).upper() for m in permisos.get(MODULO) or []}
+        # El esquema solo lista POST, PUT, DELETE y GET: quien puede modificar
+        # (PUT) también puede cambiar el estado con PATCH.
+        if "PUT" in metodos:
+            metodos.add("PATCH")
+        return frozenset(metodos)
     return frozenset(PERMISOS_POR_ROL.get(str(datos.get("rol")), set()))
 
 

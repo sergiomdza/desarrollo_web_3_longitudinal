@@ -52,3 +52,9 @@ class ActivoUpdate(ActivoBase):
 
 class Activo(ActivoBase):
     id: str
+
+
+class CambioEstado(BaseModel):
+    """Body de PATCH /activos/{id}/estado (lo usa Préstamos)."""
+
+    estado: EstadoActivo

@@ -20,7 +20,7 @@ configurar_logging()
 
 import database
 from auth import UsuarioActual, usuario_actual
-from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, EstadoActivo
+from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, CambioEstado, EstadoActivo
 from metrics import instrumentar
 
 # Logger de los eventos de dominio del módulo. El formato JSON y los campos
@@ -251,3 +251,51 @@ def delete_activo(activo_id: str, usuario: UsuarioActual = Depends(usuario_actua
         extra={"activo_id": activo_id, "usuario": usuario.email, "status_code": 204},
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@app.patch("/activos/{activo_id}/estado", response_model=Activo)
+def cambiar_estado(
+    activo_id: str, cambio: CambioEstado, usuario: UsuarioActual = Depends(usuario_actual)
+):
+    """Marca un activo como prestado o libre. Lo llama Préstamos (equipo 4).
+
+    - 404 si el activo no existe.
+    - 409 si ya está en ese estado (p. ej. prestar algo que ya está prestado).
+    """
+    nuevo = cambio.estado.value
+    # Filtro con estado != nuevo para que dos préstamos al mismo tiempo no
+    # puedan prestar el mismo activo: solo uno de los dos lo actualiza.
+    anterior = database.activos.find_one_and_update(
+        {"_id": _parse_object_id(activo_id), "estado": {"$ne": nuevo}},
+        {"$set": {"estado": nuevo}},
+        return_document=ReturnDocument.BEFORE,
+    )
+    if anterior is None:
+        if database.activos.find_one({"_id": _parse_object_id(activo_id)}) is None:
+            _activo_no_encontrado(activo_id, "cambiar_estado")
+        logger.warning(
+            "Cambio de estado rechazado",
+            extra={
+                "activo_id": activo_id,
+                "estado": nuevo,
+                "usuario": usuario.email,
+                "status_code": 409,
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"El activo ya está {nuevo}",
+        )
+
+    logger.info(
+        "Estado de activo cambiado",
+        extra={
+            "activo_id": activo_id,
+            "estado_anterior": anterior.get("estado"),
+            "estado_nuevo": nuevo,
+            "usuario": usuario.email,
+            "status_code": 200,
+        },
+    )
+    # TODO (García): registrar_auditoria("cambiar_estado", activo, usuario)
+    return _to_activo({**anterior, "estado": nuevo})
