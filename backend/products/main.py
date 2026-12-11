@@ -19,7 +19,7 @@ from logging_config import ContextoRequestMiddleware, configurar_logging
 configurar_logging()
 
 import database
-from models import Activo, ActivoCreate, EstadoActivo
+from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, EstadoActivo
 from metrics import instrumentar
 
 # Logger de los eventos de dominio del módulo. El formato JSON y los campos
@@ -41,8 +41,28 @@ async def lifespan(app: FastAPI):
             "mongo_disponible": mongo_disponible,
         },
     )
+    if mongo_disponible:
+        _migrar_estados_anteriores()
     yield
     logger.info("Servicio detenido", extra={"version": app.version})
+
+
+def _migrar_estados_anteriores() -> None:
+    """Pasa los productos con estados del Parcial 2 a libre/prestado."""
+    equivalencias = {anterior: actual.value for anterior, actual in ESTADOS_ANTERIORES.items()}
+    try:
+        cambios = database.migrar_estados(equivalencias)
+    except PyMongoError as exc:
+        logger.error(
+            "No se pudieron migrar los estados de los activos",
+            extra={"error_type": type(exc).__name__, "error_detail": _detalle_seguro(exc)},
+        )
+        return
+    if cambios:
+        logger.info(
+            "Estados de activos migrados",
+            extra={"cambios": cambios, "total": sum(cambios.values())},
+        )
 
 
 app = FastAPI(

@@ -19,12 +19,16 @@ Cada activo lleva su categoría y su ubicación embebidas en el mismo documento.
 | `nombre`            | string    | Obligatorio, 1–120 caracteres                              |
 | `categoria`         | objeto    | `nombre` (obligatorio) y `descripcion` (opcional)          |
 | `ubicacion`         | objeto    | `nombre` y `sede` (obligatorios), `piso` (opcional, ≥ 0)   |
-| `estado`            | enum      | `disponible` (default), `en_uso`, `mantenimiento`, `baja`  |
+| `estado`            | enum      | `libre` (default) o `prestado`                             |
 | `valor_adquisicion` | número    | Obligatorio, mayor a 0                                     |
 | `descripcion`       | string    | Opcional, hasta 500 caracteres                             |
 
 Los modelos Pydantic están en [`models.py`](models.py) y validan tanto las
 entradas como las salidas del API.
+
+Al arrancar, el servicio convierte los estados del Parcial 2 que sigan en
+Mongo: `disponible`, `mantenimiento` y `baja` pasan a `libre`, y `en_uso` a
+`prestado`. Si ya no hay estados viejos, no cambia nada.
 
 ### Colecciones en MongoDB
 
@@ -57,7 +61,7 @@ de esto está escrito en el código: en Kubernetes llega por el ConfigMap
 
 Los filtros de texto (`categoria`, `ubicacion`, `codigo`, `nombre`) no
 distinguen mayúsculas y aceptan coincidencias parciales, por ejemplo
-`GET /activos?categoria=tecno&estado=disponible`.
+`GET /activos?categoria=tecno&estado=libre`.
 
 La documentación interactiva (Swagger) está en `/docs`.
 
@@ -181,7 +185,7 @@ curl -X POST http://localhost:8000/activos \
     "nombre": "Monitor Dell 27\"",
     "categoria": {"nombre": "Tecnología"},
     "ubicacion": {"nombre": "Biblioteca", "sede": "Campus Centro", "piso": 1},
-    "estado": "disponible",
+    "estado": "libre",
     "valor_adquisicion": 5200
   }'
 
@@ -194,7 +198,7 @@ curl -X PUT http://localhost:8000/activos/<id> \
     "nombre": "Monitor Dell 27\"",
     "categoria": {"nombre": "Tecnología"},
     "ubicacion": {"nombre": "Biblioteca", "sede": "Campus Centro", "piso": 1},
-    "estado": "en_uso",
+    "estado": "prestado",
     "valor_adquisicion": 5200
   }'
 curl -X DELETE http://localhost:8000/activos/<id>   # 204
@@ -273,6 +277,7 @@ requests hubo y cuánto tardaron ya lo dicen las métricas.
 | ------------------------------------- | --------- | ---------------------- | --------------------------------------------------------------- |
 | Arranque del servicio                 | `INFO` (`WARNING` si Mongo no responde) | `Servicio iniciado` | `version`, `database`, `mongo_disponible` (nunca la URI) |
 | Apagado del servicio                  | `INFO`    | `Servicio detenido`    | `version`                                                       |
+| Migración de estados viejos al arrancar | `INFO` (`ERROR` si falla) | `Estados de activos migrados` | `cambios` (por estado viejo), `total` |
 | `POST /activos` crea (201)            | `INFO`    | `Activo creado`        | `activo_id`, `codigo`, `status_code`                            |
 | `PUT /activos/{id}` actualiza (200)   | `INFO`    | `Activo actualizado`   | `activo_id`, `codigo`, `estado`, `status_code`                  |
 | `DELETE /activos/{id}` elimina (204)  | `INFO`    | `Activo eliminado`     | `activo_id`, `status_code`                                      |

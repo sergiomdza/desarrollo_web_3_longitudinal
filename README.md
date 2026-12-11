@@ -126,7 +126,7 @@ réplicas no deberían perder nada al reiniciar un pod):
 curl -X POST http://localhost:8000/activos -H 'Content-Type: application/json' -d '{
   "codigo":"TEST-001","nombre":"Prueba de persistencia",
   "categoria":{"nombre":"Infraestructura"},"ubicacion":{"nombre":"Rack 1","sede":"CDMX"},
-  "estado":"disponible","valor_adquisicion":1}'
+  "estado":"libre","valor_adquisicion":1}'
 
 # 2. Borra mongo-0 y uno de los dos pods del backend (copia un nombre del
 #    kubectl get pods de abajo)

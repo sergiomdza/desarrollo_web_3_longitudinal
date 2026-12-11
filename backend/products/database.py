@@ -26,6 +26,20 @@ ubicaciones = database[UBICACIONES_COLLECTION]
 activos = database[ACTIVOS_COLLECTION]
 
 
+def migrar_estados(equivalencias: dict[str, str]) -> dict[str, int]:
+    """Convierte los estados viejos guardados en Mongo a los actuales.
+
+    Es idempotente: si ya no quedan estados viejos, no modifica nada.
+    Regresa cuántos documentos cambió por cada estado viejo.
+    """
+    cambios = {}
+    for anterior, actual in equivalencias.items():
+        resultado = activos.update_many({"estado": anterior}, {"$set": {"estado": actual}})
+        if resultado.modified_count:
+            cambios[anterior] = resultado.modified_count
+    return cambios
+
+
 def ping() -> bool:
     """Regresa True si MongoDB responde."""
     try:

@@ -16,10 +16,20 @@ class Ubicacion(BaseModel):
 
 
 class EstadoActivo(str, Enum):
-    DISPONIBLE = "disponible"
-    EN_USO = "en_uso"
-    MANTENIMIENTO = "mantenimiento"
-    BAJA = "baja"
+    """Disponibilidad del producto: lo cambia Préstamos al prestarlo o devolverlo."""
+
+    LIBRE = "libre"
+    PRESTADO = "prestado"
+
+
+# Estados del Parcial 2 -> estado actual. database.migrar_estados() los convierte
+# al arrancar para que los productos ya guardados sigan siendo válidos.
+ESTADOS_ANTERIORES: dict[str, EstadoActivo] = {
+    "disponible": EstadoActivo.LIBRE,
+    "en_uso": EstadoActivo.PRESTADO,
+    "mantenimiento": EstadoActivo.LIBRE,
+    "baja": EstadoActivo.LIBRE,
+}
 
 
 class ActivoBase(BaseModel):
@@ -27,7 +37,7 @@ class ActivoBase(BaseModel):
     nombre: str = Field(..., min_length=1, max_length=120)
     categoria: Categoria
     ubicacion: Ubicacion
-    estado: EstadoActivo = EstadoActivo.DISPONIBLE
+    estado: EstadoActivo = EstadoActivo.LIBRE
     valor_adquisicion: float = Field(..., gt=0)
     descripcion: Optional[str] = Field(default=None, max_length=500)
 
