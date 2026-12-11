@@ -17,6 +17,7 @@ class Requests(BaseModel):
     id: str | None = Field(default=None, validation_alias=AliasChoices("_id", "id"))
 
     id_responsable: int
+    id_aprobador: int
     id_activos: list[int] = Field(..., min_length=1)
 
     approval: ApprovalState = Field(default=ApprovalState.PENDING)
@@ -32,6 +33,7 @@ class Requests(BaseModel):
         "json_schema_extra": {
             "example": {
                 "id_responsable": 1,
+                "id_responsable": 2,
                 "id_activos": [1, 2],
                 "approval": "Pending",
                 "status": "Requested",
