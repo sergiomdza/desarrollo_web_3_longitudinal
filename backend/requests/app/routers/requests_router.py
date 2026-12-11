@@ -4,6 +4,7 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import APIRouter, HTTPException, status
 from pydantic import ValidationError
+from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
 from ..models.request import Requests
 from ..database import requests_collection
@@ -128,6 +129,48 @@ def get_request_by_id(id: str):
             detail="imcumplimiento con el modelo pydantic",
         )
 
+@router.post(
+    "/requests",
+    response_model=Requests,
+    status_code=status.HTTP_201_CREATED,
+        responses={
+            500: {"error": "imcumplimiento con el modelo pydantic"},
+            503: {"error": "no hay conexion con al base de datos"},
+        },
+)
+def create_request(new_request: Requests):
+    try:
+        request_dict = new_request.model_dump(mode="json", exclude={"id"})
+        result = requests_collection.insert_one(request_dict)
+        created_document = requests_collection.find_one({"_id": result.inserted_id})
+    except PyMongoError:
+        logger.exception(
+            "Error al crear una solicitud en MongoDB",
+            extra={"event": "mongodb_error", "operation": "create_request"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudo conectar con la base de datos",
+        )
+
+    try:
+        created_request = Requests(**created_document)
+    except ValidationError:
+        logger.exception(
+            "La solicitud guardada no cumple con el modelo",
+            extra={"event": "data_validation_error", "operation": "create_request"},
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Incumplimiento con el modelo Pydantic",
+        )
+
+    logger.info(
+        "Solicitud creada correctamente",
+        extra={"event": "request_created", "request_id": str(result.inserted_id)},
+    )
+    return created_request
+
 
 @router.put(
     "/requests/{id}",
@@ -140,7 +183,9 @@ def get_request_by_id(id: str):
 )
 def update_request(id: str, updated_data: Requests):
     try:
-        update_dict = updated_data.model_dump(exclude={"id"})
+        update_dict = updated_data.model_dump(
+            mode="json", exclude={"id", "created_at"}
+        )
         result = requests_collection.find_one_and_update(
             {"_id": to_object_id(id)},
             {"$set": update_dict},
@@ -171,7 +216,23 @@ def update_request(id: str, updated_data: Requests):
         )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="No se encontró",
+            detail="No existe una solicitud con ese ID",
+        )
+
+    try:
+        updated_request = Requests(**result)
+    except ValidationError:
+        logger.exception(
+            "La solicitud actualizada no cumple con el modelo",
+            extra={
+                "event": "data_validation_error",
+                "operation": "update_request",
+                "request_id": id,
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Incumplimiento con el modelo Pydantic",
         )
 
     logger.info(
@@ -233,59 +294,3 @@ def delete_request(id: str):
     )
 
     return None
-
-
-@router.post(
-    "/requests",
-    response_model=Requests,
-    status_code=status.HTTP_201_CREATED,
-    responses={
-        400: {"description": "Datos de solicitud inválidos"},
-        503: {"description": "No hay conexión con la base de datos"},
-    },
-)
-def create_request(new_request: Requests):
-    try:
-        request_dict = new_request.model_dump(exclude={"id"})
-        result = requests_collection.insert_one(request_dict)
-        created_document = requests_collection.find_one(
-            {"_id": result.inserted_id}
-        )
-
-    except PyMongoError:
-        logger.exception(
-            "Error al crear una solicitud en MongoDB",
-            extra={
-                "event": "mongodb_error",
-                "operation": "create_request",
-            },
-        )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="No se pudo conectar con la base de datos o insertar el registro",
-        )
-
-    try:
-        created_request = Requests(**created_document)
-    except ValidationError:
-        logger.exception(
-            "La solicitud guardada no cumple con el modelo",
-            extra={
-                "event": "data_validation_error",
-                "operation": "create_request",
-            },
-        )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="El documento guardado no cumple con el modelo Pydantic",
-        )
-
-    logger.info(
-        "Solicitud creada correctamente",
-        extra={
-            "event": "request_created",
-            "request_id": str(result.inserted_id),
-        },
-    )
-
-    return created_request
