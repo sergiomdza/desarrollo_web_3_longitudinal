@@ -14,3 +14,6 @@ data:
   # Logger (backend/products/logging_config.py)
   SERVICE_NAME: categorias-ubicaciones   # campo "service" de cada log
   LOG_LEVEL: INFO                        # nivel mínimo que se escribe
+  # Autenticación (backend/products/auth.py): servicio de Usuarios del Equipo 5
+  USERS_SERVICE_URL: http://users-service:8000
+  USERS_TIMEOUT_SECONDS: "3"

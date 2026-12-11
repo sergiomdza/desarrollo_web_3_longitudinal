@@ -63,6 +63,9 @@ Los filtros de texto (`categoria`, `ubicacion`, `codigo`, `nombre`) no
 distinguen mayúsculas y aceptan coincidencias parciales, por ejemplo
 `GET /activos?categoria=tecno&estado=libre`.
 
+Todos los de `/activos` además pueden responder 401, 403 o 503 (ver
+[Autenticación y permisos](#autenticación-y-permisos)).
+
 La documentación interactiva (Swagger) está en `/docs`.
 
 ## Estructura de archivos
@@ -74,6 +77,8 @@ backend/products/
 ├── database.py              # Conexión a MongoDB (configuración por variables de entorno)
 ├── logging_config.py        # Logs en JSON (formatter + configuración de Uvicorn)
 ├── metrics.py               # Métricas de Prometheus y ruta /metrics
+├── auth.py                  # Token + permisos de PRODUCTOS (dependencia usuario_actual)
+├── usuarios_client.py       # Cliente HTTP hacia /auth/validate de Usuarios
 ├── scripts/seed_activos.py  # Crea las colecciones e inserta 10 activos
 ├── tests/                   # Pruebas con pytest
 ├── pyproject.toml           # Dependencias (Poetry)
@@ -232,6 +237,46 @@ poetry run pytest                 # pruebas
 docker compose up -d --build      # API + MongoDB en http://localhost:8000
 docker compose down -v            # apagar y borrar datos
 ```
+
+## Autenticación y permisos
+
+Todos los endpoints de `/activos` piden un token válido y permiso del módulo
+`PRODUCTOS`. `/`, `/health`, `/metrics` y `/docs` quedan libres.
+
+La dependencia `usuario_actual` de [`auth.py`](auth.py):
+
+1. Toma el token de la cookie `access_token` o del header `Authorization`
+   (`Bearer <token>`).
+2. Lo valida con `GET http://users-service:8000/auth/validate`
+   ([`usuarios_client.py`](usuarios_client.py)). Usuarios hoy solo lee la
+   cookie, así que el token se le reenvía como `access_token="Bearer <token>"`.
+3. Revisa que el usuario esté activo y que tenga permiso de `PRODUCTOS` para el
+   método HTTP. Si Usuarios regresa `"permisos": {"PRODUCTOS": [...]}`, se usa
+   eso; mientras no lo regrese, se usa esta tabla por rol:
+
+   | Rol       | Métodos permitidos en PRODUCTOS      |
+   | --------- | ------------------------------------ |
+   | `Admin`   | GET, POST, PUT, PATCH, DELETE        |
+   | `Mod`     | GET, POST, PUT, PATCH                |
+   | `Usuario` | GET                                  |
+
+4. Regresa un `UsuarioActual` (`id`, `email`, `nombre`, `apellido`, `rol`,
+   `permisos`). Los endpoints lo reciben como `usuario` y su email ya va en los
+   logs de crear, actualizar y eliminar (para la auditoría).
+
+| Caso                                              | Respuesta |
+| ------------------------------------------------- | --------- |
+| Sin token, token inválido o vencido               | 401       |
+| Token válido, usuario inactivo o rol sin permiso  | 403       |
+| Usuarios no responde, tarda más de 3 s o da 5xx   | 503       |
+
+Cada rechazo deja un log `WARNING` "Acceso rechazado" con `email` (si se
+conoce), `motivo` (`sin_token`, `token_invalido`, `usuario_inactivo`,
+`sin_permiso`, `usuarios_no_disponible`), `status_code`, `method` y `path`. El
+token nunca se escribe en los logs.
+
+Configuración (ConfigMap / docker-compose): `USERS_SERVICE_URL` (default
+`http://users-service:8000`) y `USERS_TIMEOUT_SECONDS` (default `3`).
 
 ## Logs
 

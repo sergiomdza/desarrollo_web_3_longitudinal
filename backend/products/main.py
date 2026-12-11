@@ -5,7 +5,7 @@ from typing import Any, NoReturn, Optional, Union
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import FastAPI, HTTPException, Query, Request, Response, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -19,6 +19,7 @@ from logging_config import ContextoRequestMiddleware, configurar_logging
 configurar_logging()
 
 import database
+from auth import UsuarioActual, usuario_actual
 from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, EstadoActivo
 from metrics import instrumentar
 
@@ -167,11 +168,16 @@ def health_check():
 
 
 @app.post("/activos", response_model=Activo, status_code=status.HTTP_201_CREATED)
-def create_activo(activo: ActivoCreate):
+def create_activo(activo: ActivoCreate, usuario: UsuarioActual = Depends(usuario_actual)):
     created_id = database.activos.insert_one(activo.model_dump(exclude_none=True)).inserted_id
     logger.info(
         "Activo creado",
-        extra={"activo_id": str(created_id), "codigo": activo.codigo, "status_code": 201},
+        extra={
+            "activo_id": str(created_id),
+            "codigo": activo.codigo,
+            "usuario": usuario.email,
+            "status_code": 201,
+        },
     )
     document = database.activos.find_one({"_id": created_id})
     return _to_activo(document)
@@ -184,6 +190,7 @@ def list_activos(
     ubicacion: Optional[str] = Query(default=None),
     codigo: Optional[str] = Query(default=None),
     nombre: Optional[str] = Query(default=None),
+    usuario: UsuarioActual = Depends(usuario_actual),
 ):
     filters: dict[str, Any] = {}
 
@@ -203,7 +210,7 @@ def list_activos(
 
 
 @app.get("/activos/{activo_id}", response_model=Activo)
-def get_activo(activo_id: str):
+def get_activo(activo_id: str, usuario: UsuarioActual = Depends(usuario_actual)):
     document = database.activos.find_one({"_id": _parse_object_id(activo_id)})
     if document is None:
         _activo_no_encontrado(activo_id, "get_activo")
@@ -211,7 +218,9 @@ def get_activo(activo_id: str):
 
 
 @app.put("/activos/{activo_id}", response_model=Activo)
-def update_activo(activo_id: str, activo: ActivoCreate):
+def update_activo(
+    activo_id: str, activo: ActivoCreate, usuario: UsuarioActual = Depends(usuario_actual)
+):
     document = database.activos.find_one_and_update(
         {"_id": _parse_object_id(activo_id)},
         {"$set": activo.model_dump(exclude_none=True)},
@@ -225,6 +234,7 @@ def update_activo(activo_id: str, activo: ActivoCreate):
             "activo_id": activo_id,
             "codigo": activo.codigo,
             "estado": activo.estado.value,
+            "usuario": usuario.email,
             "status_code": 200,
         },
     )
@@ -232,9 +242,12 @@ def update_activo(activo_id: str, activo: ActivoCreate):
 
 
 @app.delete("/activos/{activo_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_activo(activo_id: str):
+def delete_activo(activo_id: str, usuario: UsuarioActual = Depends(usuario_actual)):
     result = database.activos.delete_one({"_id": _parse_object_id(activo_id)})
     if result.deleted_count == 0:
         _activo_no_encontrado(activo_id, "delete_activo")
-    logger.info("Activo eliminado", extra={"activo_id": activo_id, "status_code": 204})
+    logger.info(
+        "Activo eliminado",
+        extra={"activo_id": activo_id, "usuario": usuario.email, "status_code": 204},
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

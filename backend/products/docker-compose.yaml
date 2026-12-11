@@ -25,6 +25,9 @@ services:
       ACTIVOS_COLLECTION: activos
       SERVICE_NAME: categorias-ubicaciones
       LOG_LEVEL: INFO
+      # Sin el servicio de Usuarios levantado, /activos responde 503
+      USERS_SERVICE_URL: http://users-service:8000
+      USERS_TIMEOUT_SECONDS: "3"
     ports:
       - "8000:8000"
     depends_on:
