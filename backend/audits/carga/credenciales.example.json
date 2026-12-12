@@ -1,0 +1,9 @@
+{
+  "_nota": "Copiar a credenciales.json (ignorado por Git) con tokens de PRUEBA emitidos por el verificador acordado (Kevin). Cada token debe corresponder a su actor_id y módulo: la API rechaza actor/módulo distintos a la identidad. No usar tokens reales de producción.",
+  "emisores": {
+    "usuarios":  [{"actor_id": "emisor-usuarios-1",  "token": "REEMPLAZAR"}],
+    "productos": [{"actor_id": "emisor-productos-1", "token": "REEMPLAZAR"}],
+    "prestamos": [{"actor_id": "emisor-prestamos-1", "token": "REEMPLAZAR"}]
+  },
+  "lectores": [{"actor_id": "auditor-1", "token": "REEMPLAZAR"}]
+}

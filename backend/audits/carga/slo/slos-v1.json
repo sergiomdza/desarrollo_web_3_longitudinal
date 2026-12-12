@@ -1,0 +1,49 @@
+{
+  "version": "1",
+  "estado": "propuesto",
+  "nota_estado": "PROPUESTA de Emiliano. No es un resultado ni un acuerdo: Juan Ake y Juan Felipe deben revisarla, ajustar cifras tras la corrida exploratoria y cambiar estado a 'acordado' con nombres y fecha ANTES de la medición formal. Cambiar cifras después de medir invalida la comparación; se crea slos-v2.json.",
+  "propuesto_por": "Emiliano",
+  "acordado_por": [],
+  "fecha_acuerdo": null,
+  "entorno": {
+    "cluster": "Kind del equipo (registrar en entorno.txt: hardware, Docker CPUs/memoria, versión de nodo)",
+    "api": "Deployment audits-api con la imagen por SHA medida, réplicas y recursos tal como están en los manifiestos del commit medido",
+    "mongodb": "una instancia (sin alta disponibilidad), mismo namespace",
+    "generador": "k6 dentro del cluster (MODO=cluster) para no medir el port-forward"
+  },
+  "condiciones": {
+    "perfil": "base",
+    "tasa_objetivo_rps": 40,
+    "calentamiento": "1m",
+    "rampa": "2m",
+    "sostenida": "10m",
+    "mezcla": {"usuarios": 0.2, "productos": 0.2, "prestamos": 0.2, "lectura": 0.4},
+    "mezcla_lectura": {"lista_filtrada": 0.6, "individual": 0.3, "lista_paginada": 0.1},
+    "volumen_minimo_documentos": 20000,
+    "datos_semilla": "PERFIL=semilla SEMILLA_TOTAL=20000 antes de medir; las lecturas usan IDs creados en setup()"
+  },
+  "slos": [
+    {
+      "id": "SLO-1",
+      "nombre": "Latencia p95 de endpoints de negocio en carga sostenida",
+      "metrica": "http_req_duration",
+      "filtro": {"fase": "sostenida", "clase": "negocio"},
+      "umbral": "p(95)<300",
+      "justificacion": "Los emisores registran la auditoría al confirmar su operación; 300 ms deja margen dentro de timeouts de cliente de 2-3 s con reintentos. Se mide solo en la fase sostenida (sin calentamiento ni rampa)."
+    },
+    {
+      "id": "SLO-2",
+      "nombre": "Tasa de respuestas 5xx",
+      "metrica": "tasa_5xx",
+      "filtro": {"fase": "sostenida"},
+      "umbral": "rate<0.01",
+      "formula": "respuestas HTTP 5xx / respuestas HTTP recibidas (las fallas de transporte se reportan aparte en tasa_errores_transporte)",
+      "justificacion": "Un 5xx obliga al emisor a reintentar o perder trazabilidad; 1 % es el presupuesto de error de la ventana de prueba."
+    }
+  ],
+  "validez_de_la_corrida": [
+    {"metrica": "errores_fixture", "umbral": "count==0", "motivo": "401/403/422 indican credenciales o datos mal hechos; la corrida no mide capacidad"},
+    {"metrica": "tasa_errores_transporte", "umbral": "rate<0.01", "motivo": "timeouts/conexión rechazada se analizan aparte de los 5xx"},
+    {"metrica": "errores_negocio", "umbral": "count==0", "motivo": "404 de un ID existente, 409 en evento nuevo o filtro incoherente"}
+  ]
+}
