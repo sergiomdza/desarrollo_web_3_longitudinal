@@ -36,6 +36,7 @@ Solo se aceptan `libre` y `prestado`.
 | 409    | El producto ya está en ese estado (p. ej. prestar uno que ya está prestado) | `{"detail": "El activo ya está prestado"}`  |
 | 422    | El body no trae `estado` o trae un valor distinto de `libre`/`prestado` | Error de validación de FastAPI          |
 | 503    | El servicio de Usuarios no responde y no se pudo validar el token | `{"detail": "El servicio de usuarios no está disponible"}` |
+| 502 / 503 / 504 | Auditoría respondió con error / no responde / tardó demasiado. El estado **no** cambia | `{"detail": "No se pudo registrar la operación en Auditoría; no se aplicó ningún cambio", "dependencia": "auditoria", "motivo": "respuesta_invalida" \| "sin_conexion" \| "timeout"}` |
 
 Ejemplo de respuesta 200:
 
@@ -54,6 +55,10 @@ Ejemplo de respuesta 200:
 
 ## Notas
 
+- Manden el encabezado `X-Request-Id` con el id de su petición: lo usamos en
+  nuestros logs, se lo pasamos a Auditoría y lo regresamos en la respuesta. Así
+  una misma petición se puede seguir en Loki a través de los servicios. Si no lo
+  mandan, generamos uno.
 - Si dos préstamos intentan prestar el mismo producto al mismo tiempo, solo uno
   recibe 200; el otro recibe 409.
 - Es una llamada por producto. Si un préstamo tiene varios productos, hay que

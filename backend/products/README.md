@@ -279,6 +279,72 @@ token nunca se escribe en los logs.
 Configuración (ConfigMap / docker-compose): `USERS_SERVICE_URL` (default
 `http://users-service:8000`) y `USERS_TIMEOUT_SECONDS` (default `3`).
 
+## Integración con Auditoría
+
+Cada cambio del catálogo se registra en **Auditoría & Cumplimiento (Equipo 1)**
+con `POST {AUDITORIA_URL}/auditorias` ([`auditoria_client.py`](auditoria_client.py)).
+
+| Operación                          | `accion`          |
+| ---------------------------------- | ----------------- |
+| `POST /activos`                    | `crear`           |
+| `PUT /activos/{id}`                | `modificar`       |
+| `DELETE /activos/{id}`             | `eliminar`        |
+| `PATCH /activos/{id}/estado`       | `cambiar_estado`  |
+
+El evento lleva `id` (numérico y único), `nombre` (`productos.<accion>`),
+`usuario` (email del token), `fecha`, `accion`, `modulo: "productos"` y
+`detalle` (id, código, nombre, estado, categoría y ubicación del activo).
+
+**Configuración** (ConfigMap `categorias-ubicaciones-config`):
+
+| Variable                     | Valor                       | Para qué                                     |
+| ---------------------------- | --------------------------- | -------------------------------------------- |
+| `AUDITORIA_URL`              | `http://audits-service:8001`| Nombre del Service de Auditoría              |
+| `AUDITORIA_TIMEOUT_SEGUNDOS` | `2`                         | Timeout de cada intento                      |
+| `AUDITORIA_REINTENTOS`       | `2`                         | Reintentos extra, con espera de 0.2 s y 0.4 s |
+| `AUDITORIA_MODO`             | `estricto`                  | Qué hacer si Auditoría falla (ver abajo)     |
+
+**Si Auditoría falla:**
+
+- Se reintenta solo cuando es seguro: sin conexión, timeout o error 5xx. El
+  reintento manda el mismo `id`, así que si el primer intento sí llegó,
+  Auditoría responde 409 y se toma como registrado. Un 4xx no se reintenta.
+- **Modo `estricto`** (default): el cambio se **revierte** (no queda ningún
+  cambio del catálogo sin su registro) y la API responde con un error
+  controlado y un log `ERROR` con `destino`, `motivo` e `intentos`:
+
+  | Causa                               | Código | `motivo`             |
+  | ----------------------------------- | ------ | -------------------- |
+  | Auditoría tardó más que el timeout  | 504    | `timeout`            |
+  | No hay conexión (caída, sin pods)   | 503    | `sin_conexion`       |
+  | Auditoría respondió con error       | 502    | `respuesta_invalida` |
+
+  ```json
+  {"detail": "No se pudo registrar la operación en Auditoría; no se aplicó ningún cambio",
+   "dependencia": "auditoria", "motivo": "sin_conexion"}
+  ```
+
+- **Modo `degradado`**: el cambio se conserva y queda un log `ERROR`
+  "Auditoría no disponible: operación conservada sin registro" con
+  `modo: "degradado"`, para poder reconstruir la bitácora después.
+
+Las lecturas (`GET`) no llaman a Auditoría.
+
+### X-Request-Id
+
+Cada request tiene un id: si llega el encabezado `X-Request-Id` (por ejemplo,
+desde Préstamos) se usa ese; si no, se genera. El id:
+
+- aparece como `request_id` en todos los logs de la request;
+- se regresa en el encabezado `X-Request-Id` de la respuesta;
+- se manda a Auditoría y a Usuarios en las llamadas salientes.
+
+Para seguir una petición en Grafana → Explore → Loki:
+
+```logql
+{namespace="proyecto-final"} | json | request_id="<id>"
+```
+
 ## Logs
 
 Todo lo que el servicio escribe sale por la salida estándar en **JSON, una
@@ -286,7 +352,7 @@ línea por evento**, incluyendo los mensajes de Uvicorn. La configuración está
 [`logging_config.py`](logging_config.py) y `main.py` la aplica al arrancar.
 
 ```json
-{"timestamp": "2026-11-14T23:44:23.379+00:00", "level": "INFO", "service": "categorias-ubicaciones", "logger": "categorias_ubicaciones", "message": "Activo creado", "activo_id": "6af8f257645f8381ea36531c", "codigo": "TEC-900", "status_code": 201, "method": "POST", "path": "/activos", "duration_ms": 4.12}
+{"timestamp": "2026-11-14T23:44:23.379+00:00", "level": "INFO", "service": "categorias-ubicaciones", "logger": "categorias_ubicaciones", "message": "Activo creado", "activo_id": "6af8f257645f8381ea36531c", "codigo": "TEC-900", "status_code": 201, "request_id": "9f1c2a7e4b0d4e5f8a3b6c1d2e7f9a0b", "method": "POST", "path": "/activos", "duration_ms": 4.12}
 ```
 
 | Campo       | Contenido                                                             |
@@ -296,11 +362,11 @@ línea por evento**, incluyendo los mensajes de Uvicorn. La configuración está
 | `service`   | Nombre del servicio (`SERVICE_NAME`)                                  |
 | `logger`    | Quién lo escribió: `categorias_ubicaciones` (nosotros) o `uvicorn.error` |
 | `message`   | Qué pasó                                                              |
-| `method`, `path`, `duration_ms` | Solo en logs de una request: método, ruta **plantilla** (`/activos/{activo_id}`) y milisegundos desde que llegó la request |
+| `request_id`, `method`, `path`, `duration_ms` | Solo en logs de una request: id de la request (`X-Request-Id`), método, ruta **plantilla** (`/activos/{activo_id}`) y milisegundos desde que llegó la request |
 | otros       | Contexto que se pasa en `extra={...}`: `activo_id`, `status_code`...  |
 | `exception` | Solo en errores: el traceback completo, dentro del mismo registro     |
 
-`method`, `path` y `duration_ms` los agrega solo el filtro `ContextoRequestFilter`
+`request_id`, `method`, `path` y `duration_ms` los agrega solo el filtro `ContextoRequestFilter`
 de `logging_config.py`: el middleware `ContextoRequestMiddleware` guarda la
 request en un `ContextVar` y el filtro la lee al escribir cada log. Así los
 endpoints solo pasan el contexto de dominio.

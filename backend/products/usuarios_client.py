@@ -16,6 +16,8 @@ import urllib.error
 import urllib.request
 from typing import Any, Optional
 
+from logging_config import request_id_actual
+
 USERS_SERVICE_URL = os.environ.get("USERS_SERVICE_URL", "http://users-service:8000").rstrip("/")
 USERS_TIMEOUT_SECONDS = float(os.environ.get("USERS_TIMEOUT_SECONDS", "3"))
 
@@ -47,6 +49,9 @@ def validar_token(token: str) -> Optional[dict[str, Any]]:
             "Accept": "application/json",
         },
     )
+    request_id = request_id_actual()
+    if request_id:
+        peticion.add_header("X-Request-Id", request_id)
     try:
         with urllib.request.urlopen(peticion, timeout=USERS_TIMEOUT_SECONDS) as respuesta:
             cuerpo = respuesta.read()

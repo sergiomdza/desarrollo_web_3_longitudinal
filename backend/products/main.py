@@ -1,7 +1,7 @@
 import logging
 import re
 from contextlib import asynccontextmanager
-from typing import Any, NoReturn, Optional, Union
+from typing import Any, Callable, NoReturn, Optional, Union
 
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -18,6 +18,7 @@ from logging_config import ContextoRequestMiddleware, configurar_logging
 # variable de entorno), el error ya sale en JSON.
 configurar_logging()
 
+import auditoria_client
 import database
 from auth import UsuarioActual, usuario_actual
 from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, CambioEstado, EstadoActivo
@@ -117,6 +118,87 @@ async def log_mongo_error(request: Request, exc: PyMongoError):
     return JSONResponse(status_code=status_code, content={"detail": detail})
 
 
+@app.exception_handler(auditoria_client.AuditoriaNoDisponible)
+async def log_auditoria_no_disponible(request: Request, exc: auditoria_client.AuditoriaNoDisponible):
+    """Auditoría caída (modo estricto): el cambio ya se revirtió; responde 502/503/504."""
+    logger.error(
+        "Auditoría no disponible: operación revertida",
+        extra={
+            "operacion": _operacion(request),
+            "status_code": exc.status_code,
+            "destino": auditoria_client.DESTINO,
+            "motivo": exc.motivo,
+            "intentos": exc.intentos,
+            "duracion_llamada_ms": exc.duracion_ms,
+            "error_detail": exc.detalle,
+        },
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "detail": "No se pudo registrar la operación en Auditoría; no se aplicó ningún cambio",
+            "dependencia": auditoria_client.DESTINO,
+            "motivo": exc.motivo,
+        },
+    )
+
+
+def _detalle_auditoria(documento: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "activo_id": str(documento["_id"]),
+        "codigo": documento.get("codigo"),
+        "nombre": documento.get("nombre"),
+        "estado": documento.get("estado"),
+        "categoria": (documento.get("categoria") or {}).get("nombre"),
+        "ubicacion": (documento.get("ubicacion") or {}).get("nombre"),
+    }
+
+
+def _auditar(
+    accion: str,
+    documento: dict[str, Any],
+    usuario: UsuarioActual,
+    revertir: Callable[[], Any],
+) -> None:
+    """Registra el cambio en Auditoría.
+
+    Si falla: en modo estricto revierte el cambio y relanza el error; en modo
+    degradado conserva el cambio y deja un log ERROR.
+    """
+    try:
+        auditoria_client.registrar(accion, _detalle_auditoria(documento), usuario.email)
+    except auditoria_client.AuditoriaNoDisponible as exc:
+        if auditoria_client.AUDITORIA_MODO == "degradado":
+            logger.error(
+                "Auditoría no disponible: operación conservada sin registro",
+                extra={
+                    "accion": accion,
+                    "activo_id": str(documento["_id"]),
+                    "usuario": usuario.email,
+                    "destino": auditoria_client.DESTINO,
+                    "motivo": exc.motivo,
+                    "intentos": exc.intentos,
+                    "duracion_llamada_ms": exc.duracion_ms,
+                    "error_detail": exc.detalle,
+                    "modo": "degradado",
+                },
+            )
+            return
+        try:
+            revertir()
+        except PyMongoError as error_mongo:
+            logger.critical(
+                "No se pudo revertir el cambio tras fallar Auditoría",
+                extra={
+                    "accion": accion,
+                    "activo_id": str(documento["_id"]),
+                    "error_type": type(error_mongo).__name__,
+                    "error_detail": _detalle_seguro(error_mongo),
+                },
+            )
+        raise
+
+
 def _operacion(request: Request) -> Optional[str]:
     """Nombre del endpoint que atendía la request (p. ej. "create_activo")."""
     endpoint = request.scope.get("endpoint")
@@ -170,6 +252,8 @@ def health_check():
 @app.post("/activos", response_model=Activo, status_code=status.HTTP_201_CREATED)
 def create_activo(activo: ActivoCreate, usuario: UsuarioActual = Depends(usuario_actual)):
     created_id = database.activos.insert_one(activo.model_dump(exclude_none=True)).inserted_id
+    document = database.activos.find_one({"_id": created_id})
+    _auditar("crear", document, usuario, lambda: database.activos.delete_one({"_id": created_id}))
     logger.info(
         "Activo creado",
         extra={
@@ -179,7 +263,6 @@ def create_activo(activo: ActivoCreate, usuario: UsuarioActual = Depends(usuario
             "status_code": 201,
         },
     )
-    document = database.activos.find_one({"_id": created_id})
     return _to_activo(document)
 
 
@@ -221,13 +304,21 @@ def get_activo(activo_id: str, usuario: UsuarioActual = Depends(usuario_actual))
 def update_activo(
     activo_id: str, activo: ActivoCreate, usuario: UsuarioActual = Depends(usuario_actual)
 ):
-    document = database.activos.find_one_and_update(
+    cambios = activo.model_dump(exclude_none=True)
+    anterior = database.activos.find_one_and_update(
         {"_id": _parse_object_id(activo_id)},
-        {"$set": activo.model_dump(exclude_none=True)},
-        return_document=ReturnDocument.AFTER,
+        {"$set": cambios},
+        return_document=ReturnDocument.BEFORE,
     )
-    if document is None:
+    if anterior is None:
         _activo_no_encontrado(activo_id, "update_activo")
+    document = {**anterior, **cambios}
+    _auditar(
+        "modificar",
+        document,
+        usuario,
+        lambda: database.activos.replace_one({"_id": anterior["_id"]}, anterior),
+    )
     logger.info(
         "Activo actualizado",
         extra={
@@ -243,9 +334,10 @@ def update_activo(
 
 @app.delete("/activos/{activo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_activo(activo_id: str, usuario: UsuarioActual = Depends(usuario_actual)):
-    result = database.activos.delete_one({"_id": _parse_object_id(activo_id)})
-    if result.deleted_count == 0:
+    anterior = database.activos.find_one_and_delete({"_id": _parse_object_id(activo_id)})
+    if anterior is None:
         _activo_no_encontrado(activo_id, "delete_activo")
+    _auditar("eliminar", anterior, usuario, lambda: database.activos.insert_one(anterior))
     logger.info(
         "Activo eliminado",
         extra={"activo_id": activo_id, "usuario": usuario.email, "status_code": 204},
@@ -287,6 +379,16 @@ def cambiar_estado(
             detail=f"El activo ya está {nuevo}",
         )
 
+    document = {**anterior, "estado": nuevo}
+    _auditar(
+        "cambiar_estado",
+        document,
+        usuario,
+        lambda: database.activos.update_one(
+            {"_id": anterior["_id"], "estado": nuevo},
+            {"$set": {"estado": anterior.get("estado")}},
+        ),
+    )
     logger.info(
         "Estado de activo cambiado",
         extra={
@@ -297,5 +399,4 @@ def cambiar_estado(
             "status_code": 200,
         },
     )
-    # TODO (García): registrar_auditoria("cambiar_estado", activo, usuario)
-    return _to_activo({**anterior, "estado": nuevo})
+    return _to_activo(document)

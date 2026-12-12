@@ -17,3 +17,8 @@ data:
   # Autenticación (backend/products/auth.py): servicio de Usuarios del Equipo 5
   USERS_SERVICE_URL: http://users-service:8000
   USERS_TIMEOUT_SECONDS: "3"
+  # Auditoría (Equipo 1)
+  AUDITORIA_URL: http://audits-service:8001
+  AUDITORIA_TIMEOUT_SEGUNDOS: "2"
+  AUDITORIA_REINTENTOS: "2"
+  AUDITORIA_MODO: estricto   # estricto | degradado

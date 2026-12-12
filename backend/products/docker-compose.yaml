@@ -28,6 +28,10 @@ services:
       # Sin el servicio de Usuarios levantado, /activos responde 503
       USERS_SERVICE_URL: http://users-service:8000
       USERS_TIMEOUT_SECONDS: "3"
+      AUDITORIA_URL: http://audits-service:8001
+      AUDITORIA_TIMEOUT_SEGUNDOS: "2"
+      AUDITORIA_REINTENTOS: "2"
+      AUDITORIA_MODO: estricto
     ports:
       - "8000:8000"
     depends_on:

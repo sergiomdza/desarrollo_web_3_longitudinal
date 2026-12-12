@@ -12,6 +12,7 @@ import os
 import re
 import sys
 import time
+import uuid
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -70,15 +71,34 @@ class JsonFormatter(logging.Formatter):
 # --- Contexto de la request ---------------------------------------------------
 # El middleware guarda aquí la request que se está atendiendo. Un ContextVar es
 # propio de cada request (aunque se atiendan varias a la vez), y el filtro lo
-# lee para agregar method, path y duration_ms a todo log emitido durante ella.
+# lee para agregar request_id, method, path y duration_ms a todo log emitido durante ella.
 # Así los endpoints solo pasan el contexto de dominio (activo_id, codigo...).
 _request_actual: ContextVar[Optional[dict[str, Any]]] = ContextVar("request_actual", default=None)
 
 SIN_RUTA = "sin_ruta"
 
+# Se reutiliza el X-Request-Id que llega; si no viene o no es válido, se genera.
+ENCABEZADO_REQUEST_ID = b"x-request-id"
+_REQUEST_ID_VALIDO = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+def _request_id_de(scope: Scope) -> str:
+    for nombre, valor in scope.get("headers", []):
+        if nombre == ENCABEZADO_REQUEST_ID:
+            candidato = valor.decode("latin-1").strip()
+            if _REQUEST_ID_VALIDO.match(candidato):
+                return candidato
+            break
+    return uuid.uuid4().hex
+
+
+def request_id_actual() -> Optional[str]:
+    contexto = _request_actual.get()
+    return contexto.get("request_id") if contexto else None
+
 
 class ContextoRequestMiddleware:
-    """Middleware ASGI que marca el inicio de cada request para los logs."""
+    """Middleware ASGI: marca el inicio de cada request y le asigna su request id."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -88,15 +108,30 @@ class ContextoRequestMiddleware:
             await self.app(scope, receive, send)
             return
 
-        token = _request_actual.set({"scope": scope, "inicio": time.perf_counter()})
+        request_id = _request_id_de(scope)
+        token = _request_actual.set(
+            {"scope": scope, "inicio": time.perf_counter(), "request_id": request_id}
+        )
+
+        async def send_con_request_id(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                encabezados = [
+                    (nombre, valor)
+                    for nombre, valor in message.get("headers", [])
+                    if nombre.lower() != ENCABEZADO_REQUEST_ID
+                ]
+                encabezados.append((ENCABEZADO_REQUEST_ID, request_id.encode("latin-1")))
+                message = {**message, "headers": encabezados}
+            await send(message)
+
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, send_con_request_id)
         finally:
             _request_actual.reset(token)
 
 
 class ContextoRequestFilter(logging.Filter):
-    """Agrega method, path y duration_ms a los logs emitidos durante una request."""
+    """Agrega request_id, method, path y duration_ms a los logs de una request."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         contexto = _request_actual.get()
@@ -108,6 +143,7 @@ class ContextoRequestFilter(logging.Filter):
         # PLANTILLA (/activos/{activo_id}), igual que en las métricas.
         ruta = scope.get("route")
         valores = {
+            "request_id": contexto.get("request_id"),
             "method": scope["method"],
             "path": getattr(ruta, "path", SIN_RUTA),
             "duration_ms": round((time.perf_counter() - contexto["inicio"]) * 1000, 2),

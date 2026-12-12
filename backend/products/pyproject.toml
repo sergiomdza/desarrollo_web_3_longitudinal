@@ -18,6 +18,7 @@ pytest = "^8.4.2"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = ["auditoria_real: usa el cliente de Auditoría real (sin el doble de pruebas)"]
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
