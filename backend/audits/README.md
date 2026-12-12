@@ -2,33 +2,62 @@
 
 ## Descripción
 
-El módulo de **Auditoría y Cumplimiento** implementa una API REST desarrollada con **FastAPI** y **MongoDB** para administrar una bitácora de acciones realizadas en el sistema.
+API FastAPI + MongoDB para registrar acciones de Usuarios, Productos y Préstamos.
+Cada evento conserva módulo, acción, actor, recurso, fecha y detalles. Las
+consultas permiten filtrar por módulo, actor y acción con paginación.
 
-La entidad principal es `Auditoria`, compuesta por los siguientes campos:
+La creación admite reintentos sin duplicados mediante un índice único de MongoDB.
+Los registros del CRUD anterior se conservan en su colección y se atienden con
+rutas de compatibilidad; no se inventa un módulo para sus datos históricos.
 
-- `id`: identificador único de la auditoría.
-- `nombre`: nombre o descripción de la acción registrada.
-- `usuario`: usuario relacionado con la acción.
-- `fecha`: fecha y hora en que se realizó.
-
-El módulo permite realizar operaciones CRUD sobre las auditorías, valida los datos mediante Pydantic y utiliza variables de entorno para la configuración de MongoDB.
-
----
+- [API, esquema, seguridad y pruebas](docs/api_mongodb.md).
+- [Entrega e interfaces para los siguientes integrantes](docs/entrega_api_mongodb.md).
 
 ## Endpoints
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/` | Comprueba que la API está funcionando |
-| GET | `/health` | Comprueba el estado del servicio |
-| GET | `/metrics` | Expone las métricas para Prometheus |
-| GET | `/auditorias` | Obtiene todas las auditorías |
-| GET | `/auditorias/{id}` | Obtiene una auditoría por ID |
-| POST | `/auditorias` | Crea una nueva auditoría |
-| PUT | `/auditorias/{id}` | Actualiza los campos de una auditoría |
-| DELETE | `/auditorias/{id}` | Elimina una auditoría |
+| GET | `/` | Estado del proceso |
+| GET | `/health` | Salud del proceso; no comprueba MongoDB |
+| GET | `/metrics` | Instrumentación Prometheus existente |
+| POST | `/auditorias` | Evento nuevo (`201`) o reintento idéntico (`200`) |
+| GET | `/auditorias` | Lista paginada con filtros `modulo`, `actor_id`, `accion` |
+| GET | `/auditorias/{id}` | Consulta de un evento por UUID |
+| GET / POST | `/legacy/auditorias` | Lista/creación del formato histórico |
+| GET / PUT / DELETE | `/legacy/auditorias/{id}` | CRUD histórico por ID entero |
 
-La documentación interactiva de la API está disponible en `/docs`.
+Documentación interactiva: `/docs`; definición real de la API: `/openapi.json`.
+Los eventos nuevos no se editan ni borran. Los clientes del CRUD anterior deben
+usar el prefijo `/legacy/auditorias`; los detalles de compatibilidad están en la guía.
+
+Las operaciones requieren identidad y permisos. El punto de integración para el
+verificador de Kevin está preparado y falla cerrado: sin credenciales `401`, con
+credenciales todavía no verificadas `503`. No hay un token de prueba habilitado
+para la aplicación. La suite usa identidades aisladas solo dentro de tests.
+
+## Desarrollo local y pruebas
+
+Desde `backend/audits`:
+
+```bash
+poetry install --no-root
+# Copiar .env.example a .env y configurar conexión/DB/colección del entorno.
+poetry run python -m app.schema
+poetry run uvicorn app.main:app --host 0.0.0.0 --port 8001
+```
+
+Esquema e índices se preparan sin insertar o reemplazar datos. El hostname Mongo
+debe ser accesible desde el proceso; el DNS del Service se usa dentro de Kubernetes.
+
+```bash
+poetry run pytest -m 'not integration' --cov=app --cov-report=term-missing --cov-fail-under=70
+# Toda la suite, con MongoDB temporal aislado y limpieza automática:
+bash scripts/probar_api_mongo.sh
+```
+
+Los manifiestos, pipeline y dashboard siguientes describen la infraestructura
+previa. Sus cambios para la entrega final corresponden a las otras partes del
+equipo; todavía no prueban cumplimiento de SHA, carga, HPA o SLOs.
 
 ---
 
@@ -47,7 +76,7 @@ Si el namespace ya existe, este paso puede omitirse.
 Desde la raíz del repositorio:
 
 ```bash
-kubectl apply -f kubernetes/audits/mongo_statefulset.yaml
+kubectl apply -f kubernetes/mongo_statefulset.yaml
 ```
 
 Verificar que MongoDB esté corriendo:
@@ -64,7 +93,7 @@ mongo-0
 
 con estado `Running`.
 
-### 3. Crear la colección de auditorías
+### 3. Preparar la inicialización
 
 Entrar a la carpeta del módulo:
 
@@ -72,13 +101,9 @@ Entrar a la carpeta del módulo:
 cd backend/audits
 ```
 
-Ejecutar el script:
-
-```bash
-bash crear_auditorias.sh
-```
-
-El script crea la colección `auditorias` en `DB_Proyecto` e inserta los registros iniciales.
+El script actualizado prepara el esquema sin insertar registros. En Kubernetes
+necesita que la API con la nueva imagen esté desplegada: ejecutarlo al terminar
+el paso 4. La alternativa local está descrita arriba.
 
 Regresar a la raíz del repositorio:
 
@@ -117,6 +142,14 @@ kubectl get deployments -n proyecto-final
 kubectl get services -n proyecto-final
 ```
 
+Después de que la API esté disponible, preparar el esquema:
+
+```bash
+bash backend/audits/crear_auditorias.sh
+```
+
+No usar el antiguo script de semillas que reemplazaba documentos por ID.
+
 ### 5. Probar la API
 
 Realizar un port-forward del servicio:
@@ -143,7 +176,8 @@ Documentación Swagger:
 http://localhost:8001/docs
 ```
 
-Desde `/docs` se pueden probar todos los endpoints CRUD.
+Desde `/docs` se pueden consultar los modelos y probar las rutas con una
+identidad validada cuando el adaptador de autenticación esté integrado.
 
 ### 6. Ver los logs
 
@@ -205,25 +239,31 @@ kubectl rollout restart deployment/audits-api -n proyecto-final
 ```text
 backend/audits/
 ├── app/
-│   ├── __init__.py
+│   ├── dependencies.py
+│   ├── models.py
+│   ├── repository.py
+│   ├── schema.py
+│   ├── routers/
+│   │   ├── auditorias.py
+│   │   └── legacy.py
 │   ├── database.py
 │   ├── main.py
-│   └── models.py
-├── .dockerignore
-├── .gitignore
+│   └── logging_config.py
+├── docs/
+│   ├── api_mongodb.md
+│   └── entrega_api_mongodb.md
+├── tests/
+├── scripts/probar_api_mongo.sh
+├── .env.example
 ├── crear_auditorias.sh
 ├── Dockerfile
 ├── poetry.lock
 ├── pyproject.toml
 └── README.md
-
-kubernetes/audits/
-├── backend_deployment.yaml
-└── mongo_statefulset.yaml
-
-.github/workflows/
-└── cicd_equipo_1_audits.yaml
 ```
+
+Las carpetas de contrato, despliegue final, simuladores y carga se integrarán por
+sus responsables; su ausencia no se presenta como trabajo terminado en esta parte.
 
 ---
 
@@ -237,7 +277,7 @@ kubectl apply -f monitoring_tools.yaml -n proyecto-final
 
 ## Métricas (Prometheus + Grafana)
 
-La instrumentación está en `app/main.py` (librería `prometheus-fastapi-instrumentator`) y se expone en `/metrics`. Las rutas se registran con su plantilla (`/auditorias/{id}`) y se excluyen `/health` y `/metrics`.
+La instrumentación está en `app/main.py` (librería `prometheus-fastapi-instrumentator`) y se expone en `/metrics`. Las rutas se registran con su plantilla (`/auditorias` y `/auditorias/{id}`) y se excluyen `/health` y `/metrics`.
 
 | Métrica | Tipo | Labels | Panel |
 |---|---|---|---|

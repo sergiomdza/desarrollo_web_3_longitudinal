@@ -6,16 +6,16 @@ setup_logging()
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from prometheus_client import Histogram
 from pymongo.errors import PyMongoError
 from prometheus_fastapi_instrumentator import Instrumentator, metrics
 
-from app.models import Auditoria, AuditoriaUpdate
-from app.database import auditorias_collection
+from app.routers.auditorias import router as auditorias_router
+from app.routers.legacy import router as legacy_router
 
 logger = get_logger("app")
 
@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
     logger.info("Servicio de auditorías detenido")
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="Auditorías", version="2.0.0", lifespan=lifespan)
 
 
 # Validaciones fallidas (422): se loggea qué campos fallaron, sin los valores enviados.
@@ -45,7 +45,13 @@ async def validacion_fallida(request: Request, exc: RequestValidationError):
             ],
         },
     )
-    return await request_validation_exception_handler(request, exc)
+    # No devolver valores de entrada ni excepciones de validadores: pueden
+    # contener datos sensibles o números que no son representables en JSON.
+    errores = [
+        {campo: valor for campo, valor in error.items() if campo not in {"input", "ctx"}}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errores)})
 
 
 # Errores con MongoDB: la causa va dentro del mismo registro JSON (campo "error").
@@ -92,63 +98,6 @@ def root():
 def health_check():
     return {"status": "workflow funcionando correctamente"}
 
-## Crud basico
-
-@app.get("/auditorias", response_model=list[Auditoria])
-def get_auditorias():
-    return list(auditorias_collection.find({},{"_id": 0}))
-
-@app.get("/auditorias/{id}", response_model=Auditoria)
-def get_auditoria(id: int):
-    
-    auditoria = auditorias_collection.find_one(
-        {"id": id},
-        {"_id": 0}
-    )
-
-    if auditoria is None: 
-        logger.warning("Auditoría no encontrada", extra={"auditoria_id": id, "method": "GET"})
-        raise HTTPException(status_code=404,detail="Auditoría no encontrada")
-
-    return auditoria
-
-@app.post("/auditorias", response_model=Auditoria, status_code=201)
-def create_auditoria(auditoria: Auditoria):
-
-    if auditorias_collection.find_one({"id": auditoria.id}):
-        logger.warning("Ya existe una auditoría con ese ID", extra={"auditoria_id": auditoria.id})
-        raise HTTPException(status_code=409,detail="Ya existe una auditoría con ese ID")
-
-    auditorias_collection.insert_one(auditoria.model_dump())
-    logger.info("Auditoría creada", extra={"auditoria_id": auditoria.id, "nombre": auditoria.nombre})
-
-    return auditoria
-
-@app.put("/auditorias/{id}", response_model=Auditoria)
-def update_auditoria(id: int, auditoria: AuditoriaUpdate):
-
-    if auditorias_collection.find_one({"id": id}) is None:
-        logger.warning("Auditoría no encontrada", extra={"auditoria_id": id, "method": "PUT"})
-        raise HTTPException(status_code=404,detail="Auditoría no encontrada")
-
-    datos = auditoria.model_dump(exclude_unset=True)
-
-    if datos:
-        auditorias_collection.update_one({"id": id},{"$set": datos})
-
-    logger.info("Auditoría actualizada", extra={"auditoria_id": id, "campos": list(datos)})
-
-    return auditorias_collection.find_one({"id": id},{"_id": 0})
-
-@app.delete("/auditorias/{id}", status_code=200)
-def delete_auditoria(id: int):
-    
-    resultado = auditorias_collection.delete_one({"id": id})
-
-    if resultado.deleted_count == 0:
-        logger.warning("Auditoría no encontrada", extra={"auditoria_id": id, "method": "DELETE"})
-        raise HTTPException(status_code=404,detail="Auditoría no encontrada")
-
-    logger.info("Auditoría eliminada", extra={"auditoria_id": id})
-
-    return {"message": "Auditoría eliminada correctamente"}
+# Se mantiene la instrumentación y los handlers anteriores para todas las rutas.
+app.include_router(auditorias_router)
+app.include_router(legacy_router)
