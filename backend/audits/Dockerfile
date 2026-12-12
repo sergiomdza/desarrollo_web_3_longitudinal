@@ -2,7 +2,8 @@ FROM python:3.14-slim
 
 WORKDIR /app
 
-RUN pip install --no-cache-dir poetry
+# Misma versión de Poetry que generó poetry.lock (build reproducible).
+RUN pip install --no-cache-dir "poetry==2.4.1"
 
 COPY pyproject.toml poetry.lock ./
 

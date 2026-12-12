@@ -1,0 +1,7 @@
+# Namespace desechable del humo de CI (backend/audits/ci/smoke_kind.sh).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: audits-smoke
+  labels:
+    proposito: ci-smoke

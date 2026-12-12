@@ -1,0 +1,59 @@
+# MongoDB SOLO para el humo de CI: emptyDir, se destruye con el cluster Kind.
+# No es el StatefulSet compartido ni representa alta disponibilidad.
+# Credenciales: Secret audits-smoke-mongo creado por smoke_kind.sh con valores aleatorios.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-smoke
+  labels:
+    app: mongo-smoke
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongo-smoke
+  template:
+    metadata:
+      labels:
+        app: mongo-smoke
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7.0
+          args: ["--bind_ip_all"]
+          ports:
+            - name: mongo
+              containerPort: 27017
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              valueFrom:
+                secretKeyRef: {name: audits-smoke-mongo, key: username}
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: audits-smoke-mongo, key: password}
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 768Mi}
+          volumeMounts:
+            - name: datos
+              mountPath: /data/db
+      volumes:
+        - name: datos
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo-smoke
+spec:
+  selector:
+    app: mongo-smoke
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: mongo

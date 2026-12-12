@@ -1,69 +1,390 @@
+# CI/CD exclusivo de Auditorías (equipo 1). Responsable: Emiliano.
+# Documentación: backend/audits/docs/calidad_cicd.md
 #
-name: BACKEND audits - Create and publish a Docker image
+# Orden bloqueante (cualquier falla detiene lo que sigue y NO se publica):
+#   checkout -> Python/Poetry -> lint -> pytest + cobertura >= 70 % -> build multi-arquitectura
+#   -> Trivy por plataforma -> humo en Kind efímero (amd64 y arm64) -> publicar el MISMO artefacto en GHCR
+# La imagen se identifica solo con el SHA completo del commit; no hay latest ni etiquetas de rama.
+name: "Auditorías (equipo 1) - CI/CD"
 
-# Configures this workflow to run on any branch when the service code (or this workflow) changes.
 on:
   push:
+    branches: [equipo_1_final]
+    # Todo lo que usa o despliega Auditorías: app, tests, contrato/, k8s/, carga/, ci/,
+    # manifiestos previos en kubernetes/audits y este workflow. No filtra subcarpetas.
     paths:
       - "backend/audits/**"
+      - "kubernetes/audits/**"
       - ".github/workflows/cicd_equipo_1_audits.yaml"
+  # Corrida manual. Los parámetros solo pueden ENDURECER las puertas (para demostrar una
+  # corrida fallida sin cambiar código): nunca bajan la cobertura ni quitan CRITICAL.
+  workflow_dispatch:
+    inputs:
+      cobertura_minima:
+        description: "Cobertura mínima (%) — 70 o más"
+        required: false
+        default: "70"
+      trivy_severidad:
+        description: "Severidades que bloquean (con corrección disponible)"
+        type: choice
+        options: ["CRITICAL", "CRITICAL,HIGH"]
+        default: "CRITICAL"
 
-# Defines two custom environment variables for the workflow. These are used for the Container registry domain, and a name for the Docker image that this workflow builds.
+permissions: {}
+
+concurrency:
+  group: audits-cicd-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}-audits
+  PYTHON_VERSION: "3.14"
+  POETRY_VERSION: "2.4.1"          # la misma que generó poetry.lock
+  PLATFORMS: "linux/amd64,linux/arm64"
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+  K6_VERSION: "2.4.0"
+  K6_SHA256: "5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87"
+  KIND_VERSION: "v0.33.0"
+  KIND_SHA256_AMD64: "aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d"
+  KIND_SHA256_ARM64: "20022bee6cfcd5086cb7234d218e3454e6090022f2a8f55d1fa7fcf42c3867a2"
+  KIND_NODE_IMAGE: "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
+  COBERTURA_MINIMA: ${{ inputs.cobertura_minima || '70' }}
+  TRIVY_SEVERIDAD: ${{ inputs.trivy_severidad || 'CRITICAL' }}
 
-# There is a single job in this workflow. It's configured to run on the latest available version of Ubuntu.
 jobs:
-  build-and-push-image:
-    runs-on: ubuntu-latest
-    # Sets the permissions granted to the `GITHUB_TOKEN` for the actions in this job.
+  verificar:
+    name: Lint, pruebas, build, Trivy y humo amd64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    services:
+      # Mongo desechable solo para las pruebas de integración (cada prueba usa una base aleatoria).
+      mongo:
+        image: mongo:7.0
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend/audits
+    outputs:
+      image_ref: ${{ steps.ref.outputs.image_ref }}
+      oci_sha256: ${{ steps.artefacto.outputs.oci_sha256 }}
+      indice_digest: ${{ steps.artefacto.outputs.indice_digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validar parámetros (solo endurecen)
+        run: |
+          if [[ ! "$COBERTURA_MINIMA" =~ ^[0-9]+$ ]] || (( COBERTURA_MINIMA < 70 || COBERTURA_MINIMA > 100 )); then
+            echo "::error::cobertura_minima debe ser un entero entre 70 y 100"; exit 1
+          fi
+          [[ "$TRIVY_SEVERIDAD" == CRITICAL* ]] || { echo "::error::trivy_severidad debe incluir CRITICAL"; exit 1; }
+          echo "Cobertura mínima: $COBERTURA_MINIMA % | Trivy bloquea: $TRIVY_SEVERIDAD (con corrección)"
+
+      - name: Referencia inmutable de la imagen (SHA del commit)
+        id: ref
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}-audits"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::SHA inesperado"; exit 1; }
+          echo "IMAGE_REPO=$repo" >> "$GITHUB_ENV"
+          echo "IMAGE_REF=$repo:$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "image_ref=$repo:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/dist" "$RUNNER_TEMP/evidencias"
+
+      # ------------------------------------------------------------ Poetry
+      - name: Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Instalar dependencias con Poetry
+        run: |
+          python -m pip install --disable-pip-version-check "poetry==${POETRY_VERSION}"
+          poetry --version
+          poetry check --lock
+          poetry sync --no-root --no-interaction
+
+      # ------------------------------------------------------------ Lint
+      - name: Instalar k6 (verificación de scripts de carga)
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo k6.tgz "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/k6-v${K6_VERSION}-linux-amd64.tar.gz"
+          echo "${K6_SHA256}  k6.tgz" | sha256sum -c -
+          tar -xzf k6.tgz && sudo install "k6-v${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
+
+      - name: Lint
+        run: |
+          exec > >(tee "$RUNNER_TEMP/evidencias/lint.txt") 2>&1
+          echo "== ruff"; poetry run ruff check app tests
+          echo "== bash -n / shellcheck"
+          for f in ci/*.sh carga/*.sh scripts/*.sh crear_auditorias.sh; do bash -n "$f"; done
+          command -v shellcheck >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck; }
+          shellcheck -S warning ci/*.sh carga/*.sh scripts/*.sh crear_auditorias.sh
+          echo "== JSON de carga/SLO"; for f in carga/slo/*.json carga/*.json; do jq empty "$f"; done
+          echo "== k6 inspect por perfil"
+          for p in humo estres continuo semilla; do k6 inspect -e PERFIL=$p carga/k6/auditorias.js > /dev/null; done
+          k6 inspect -e PERFIL=base -e PERMITIR_SLO_PROPUESTO=1 carga/k6/auditorias.js > /dev/null
+          echo "== render de manifiestos por SHA"
+          bash ci/render.sh --sha "$GITHUB_SHA" > "$RUNNER_TEMP/evidencias/deploy-render.yaml"
+          AUDITS_IMAGE_REPO="$IMAGE_REPO" bash ci/render.sh --sha "$GITHUB_SHA" --perfil smoke > /dev/null
+          echo "lint OK"
+
+      # ------------------------------------------------------------ Pruebas
+      - name: Pytest con cobertura bloqueante
+        env:
+          MONGO_TEST_URI: mongodb://localhost:27017
+          AUDITS_REQUIRE_INTEGRATION: "1"   # las integraciones no pueden omitirse en CI
+        run: |
+          poetry run pytest -rxXs \
+            --cov --cov-report=term-missing \
+            --cov-report="xml:$RUNNER_TEMP/evidencias/coverage.xml" \
+            --cov-fail-under="$COBERTURA_MINIMA" \
+            --junitxml="$RUNNER_TEMP/evidencias/junit.xml" 2>&1 | tee "$RUNNER_TEMP/evidencias/pytest.txt"
+
+      # ------------------------------------------------------------ Build
+      - name: QEMU (arm64)
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - name: Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Construir imagen multi-arquitectura (sin publicar)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend/audits
+          platforms: ${{ env.PLATFORMS }}
+          push: false
+          provenance: false
+          sbom: false
+          tags: ${{ env.IMAGE_REF }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.title=audits-api
+          outputs: type=oci,dest=${{ runner.temp }}/dist/audits-oci.tar
+          cache-from: type=gha,scope=audits
+          cache-to: type=gha,scope=audits,mode=max
+
+      - name: Separar plataformas y registrar digests del artefacto
+        id: artefacto
+        run: |
+          command -v skopeo >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq skopeo; }
+          skopeo --version
+          bash ci/artefacto.sh separar "$RUNNER_TEMP/dist/audits-oci.tar" "$IMAGE_REF" "$RUNNER_TEMP/dist" "$PLATFORMS"
+          cp "$RUNNER_TEMP/dist/artefacto.json" "$RUNNER_TEMP/evidencias/"
+          echo "oci_sha256=$(jq -r .oci_tar_sha256 "$RUNNER_TEMP/dist/artefacto.json")" >> "$GITHUB_OUTPUT"
+          echo "indice_digest=$(jq -r .indice_digest "$RUNNER_TEMP/dist/artefacto.json")" >> "$GITHUB_OUTPUT"
+
+      # ------------------------------------------------------------ Trivy
+      - name: Instalar Trivy ${{ env.TRIVY_VERSION }} (checksum fijado)
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tgz" | sha256sum -c -
+          tar -xzf trivy.tgz trivy && sudo install trivy /usr/local/bin/trivy
+          trivy --version
+
+      - name: Trivy - reporte completo por plataforma (evidencia)
+        run: |
+          for p in ${PLATFORMS//,/ }; do
+            a="${p#linux/}"
+            trivy image --quiet --input "$RUNNER_TEMP/dist/audits-$a.tar" --format json \
+              --output "$RUNNER_TEMP/evidencias/trivy-$a.json"
+            trivy convert --format table --output "$RUNNER_TEMP/evidencias/trivy-$a.txt" "$RUNNER_TEMP/evidencias/trivy-$a.json"
+            # El ImageID escaneado debe ser el registrado para esa plataforma del índice.
+            escaneada="$(jq -r .Metadata.ImageID "$RUNNER_TEMP/evidencias/trivy-$a.json")"
+            esperada="$(jq -r --arg p "$p" '.plataformas[] | select(.plataforma==$p) | .config_image_id' "$RUNNER_TEMP/dist/artefacto.json")"
+            [[ "$escaneada" == "$esperada" ]] || { echo "::error::Trivy escaneó $escaneada y el artefacto $p es $esperada"; exit 1; }
+            echo "$p: escaneado $escaneada"
+            jq -r '[.Results[]?.Vulnerabilities[]?] | group_by(.Severity) | map("\(.[0].Severity)=\(length)") | join(" ")' "$RUNNER_TEMP/evidencias/trivy-$a.json"
+          done
+
+      - name: Trivy - puerta (falla con ${{ env.TRIVY_SEVERIDAD }} corregibles)
+        run: |
+          estado=0
+          for p in ${PLATFORMS//,/ }; do
+            a="${p#linux/}"
+            echo "== $p"
+            trivy image --quiet --skip-db-update --input "$RUNNER_TEMP/dist/audits-$a.tar" \
+              --severity "$TRIVY_SEVERIDAD" --ignore-unfixed --exit-code 1 --format table \
+              | tee "$RUNNER_TEMP/evidencias/trivy-puerta-$a.txt" || estado=1
+          done
+          exit $estado
+
+      # ------------------------------------------------------------ Humo Kind
+      - name: Instalar Kind ${{ env.KIND_VERSION }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_SHA256_AMD64}  kind" | sha256sum -c -
+          sudo install kind /usr/local/bin/kind
+
+      - name: Humo en Kind efímero (imagen candidata amd64, aún no publicada)
+        env:
+          IMAGE_ARCHIVE: ${{ runner.temp }}/dist/audits-amd64.tar
+          SMOKE_ARTIFACTS_DIR: ${{ runner.temp }}/evidencias/humo-amd64
+          SMOKE_TIMEOUT: 180s
+        run: bash ci/smoke_kind.sh
+
+      - name: Guardar artefacto aprobado (para publicarlo sin reconstruir)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audits-imagen-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/dist/audits-oci.tar
+            ${{ runner.temp }}/dist/artefacto.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Evidencias (lint, pytest, cobertura, Trivy, humo)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audits-evidencias-verificar-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidencias
+          retention-days: 30
+          if-no-files-found: warn
+
+  humo-arm64:
+    name: Humo arm64 en Kind efímero
+    needs: verificar
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend/audits
+    env:
+      IMAGE_REF: ${{ needs.verificar.outputs.image_ref }}
+      OCI_SHA256: ${{ needs.verificar.outputs.oci_sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Descargar artefacto aprobado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: audits-imagen-${{ github.sha }}
+          path: ${{ runner.temp }}/dist
+      - name: Verificar integridad y extraer arm64 del mismo índice
+        run: |
+          echo "${OCI_SHA256#sha256:}  $RUNNER_TEMP/dist/audits-oci.tar" | sha256sum -c -
+          command -v skopeo >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq skopeo; }
+          bash ci/artefacto.sh separar "$RUNNER_TEMP/dist/audits-oci.tar" "$IMAGE_REF" "$RUNNER_TEMP/arm64" linux/arm64
+          esperado="$(jq -r '.plataformas[] | select(.plataforma=="linux/arm64") | .config_image_id' "$RUNNER_TEMP/dist/artefacto.json")"
+          obtenido="$(jq -r '.plataformas[0].config_image_id' "$RUNNER_TEMP/arm64/artefacto.json")"
+          [[ "$esperado" == "$obtenido" ]] || { echo "::error::arm64 no coincide con el artefacto escaneado"; exit 1; }
+      - name: Instalar Kind ${{ env.KIND_VERSION }} (arm64)
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-arm64"
+          echo "${KIND_SHA256_ARM64}  kind" | sha256sum -c -
+          sudo install kind /usr/local/bin/kind
+          if ! command -v kubectl >/dev/null; then
+            curl -fsSLo kubectl "https://dl.k8s.io/release/v1.36.4/bin/linux/arm64/kubectl"
+            echo "$(curl -fsSL https://dl.k8s.io/release/v1.36.4/bin/linux/arm64/kubectl.sha256)  kubectl" | sha256sum -c -
+            sudo install kubectl /usr/local/bin/kubectl
+          fi
+      - name: Humo en Kind efímero (imagen candidata arm64, aún no publicada)
+        env:
+          IMAGE_ARCHIVE: ${{ runner.temp }}/arm64/audits-arm64.tar
+          SMOKE_ARTIFACTS_DIR: ${{ runner.temp }}/evidencias/humo-arm64
+          SMOKE_TIMEOUT: 180s
+        run: bash ci/smoke_kind.sh
+      - name: Evidencias humo arm64
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audits-evidencias-humo-arm64-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidencias
+          retention-days: 30
+          if-no-files-found: warn
+
+  publicar:
+    name: Publicar en GHCR (mismo artefacto aprobado)
+    needs: [verificar, humo-arm64]
+    # Solo la rama del equipo publica; nunca main ni otras ramas.
+    if: github.ref == 'refs/heads/equipo_1_final'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
-      attestations: write
-      id-token: write
-      #
+    defaults:
+      run:
+        working-directory: backend/audits
+    env:
+      IMAGE_REF: ${{ needs.verificar.outputs.image_ref }}
+      INDICE_DIGEST: ${{ needs.verificar.outputs.indice_digest }}
+      OCI_SHA256: ${{ needs.verificar.outputs.oci_sha256 }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-      # Uses the `docker/login-action` action to log in to the Container registry registry using the account and password that will publish the packages. Once published, the packages are scoped to the account defined here.
-      - name: Log in to the Container registry
-        uses: docker/login-action@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      # Branch name usable as a tag (lowercase, "/" and other invalid characters -> "-").
-      - name: Branch name for tags
-        id: branch
-        run: echo "slug=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')" >> "$GITHUB_OUTPUT"
-      # This step uses [docker/metadata-action](https://github.com/docker/metadata-action#about) to extract tags and labels that will be applied to the specified image. The `id` "meta" allows the output of this step to be referenced in a subsequent step. The `images` value provides the base name for the tags and labels.
-      # Tags: `<branch>-<run_number>` identifies the version; `<branch>-latest` is the one used by the Kubernetes Deployment.
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v6
+          persist-credentials: false
+      - name: Descargar artefacto aprobado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ steps.branch.outputs.slug }}-${{ github.run_number }}
-            type=raw,value=${{ steps.branch.outputs.slug }}-latest
-      # QEMU + Buildx let us also publish linux/arm64 (Apple Silicon Macs / Kind on arm64).
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      # This step uses the `docker/build-push-action` action to build the image, based on the module's `Dockerfile`. If the build succeeds, it pushes the image to GitHub Packages.
-      # It uses the `context` parameter to define the build's context as the set of files located in the specified path. For more information, see [Usage](https://github.com/docker/build-push-action#usage) in the README of the `docker/build-push-action` repository.
-      # It uses the `tags` and `labels` parameters to tag and label the image with the output from the "meta" step.
-      - name: Build and push Docker image
-        id: push
-        uses: docker/build-push-action@v7
+          name: audits-imagen-${{ github.sha }}
+          path: ${{ runner.temp }}/dist
+      - name: Verificar que es el artefacto que pasó las puertas
+        run: |
+          oci="$RUNNER_TEMP/dist/audits-oci.tar"
+          echo "${OCI_SHA256#sha256:}  $oci" | sha256sum -c -
+          local_d="$(tar -xOf "$oci" index.json | jq -r '.manifests[] | select(.mediaType=="application/vnd.oci.image.index.v1+json") | .digest')"
+          [[ "$local_d" == "$INDICE_DIGEST" ]] || { echo "::error::índice $local_d != aprobado $INDICE_DIGEST"; exit 1; }
+          command -v skopeo >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq skopeo; }
+      - name: Login GHCR (GITHUB_TOKEN efímero, sin secretos en el repo)
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Publicar índice OCI sin reconstruir ni reescribir digests
+        run: |
+          if remoto="$(skopeo inspect --raw "docker://$IMAGE_REF" 2>/dev/null)"; then
+            remoto_d="sha256:$(printf '%s' "$remoto" | sha256sum | cut -d' ' -f1)"
+            if [[ "$remoto_d" == "$INDICE_DIGEST" ]]; then
+              echo "La etiqueta $IMAGE_REF ya contiene exactamente este artefacto; no se vuelve a publicar."
+            else
+              echo "::error::$IMAGE_REF ya existe con otro contenido ($remoto_d). Una etiqueta por SHA no se sobrescribe: corregir con un commit nuevo."
+              exit 1
+            fi
+          else
+            skopeo copy --all --preserve-digests "oci-archive:$RUNNER_TEMP/dist/audits-oci.tar" "docker://$IMAGE_REF"
+          fi
+          bash ci/artefacto.sh verificar-remoto "$RUNNER_TEMP/dist/audits-oci.tar" "$IMAGE_REF"
+      - name: Manifiesto de despliegue con el SHA publicado
+        run: |
+          mkdir -p "$RUNNER_TEMP/despliegue"
+          repo="${IMAGE_REF%:*}"
+          AUDITS_IMAGE_REPO="$repo" bash ci/render.sh --sha "$GITHUB_SHA" > "$RUNNER_TEMP/despliegue/audits-deploy-$GITHUB_SHA.yaml"
+          jq -n --arg commit "$GITHUB_SHA" --arg imagen "$IMAGE_REF" --arg digest "$INDICE_DIGEST" \
+                --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+                --arg fecha "$(date -u +%FT%TZ)" --argjson art "$(cat "$RUNNER_TEMP/dist/artefacto.json")" \
+            '{commit:$commit, imagen:$imagen, imagen_por_digest:($imagen|sub(":[0-9a-f]{40}$";"")+"@"+$digest), indice_digest:$digest, run:$run, publicada_utc:$fecha, plataformas:$art.plataformas}' \
+            > "$RUNNER_TEMP/despliegue/despliegue.json"
+          cat "$RUNNER_TEMP/despliegue/despliegue.json"
+          {
+            echo "## Imagen publicada de Auditorías"
+            echo ""
+            echo "| Campo | Valor |"
+            echo "|---|---|"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Imagen | \`$IMAGE_REF\` |"
+            echo "| Digest del índice | \`$INDICE_DIGEST\` |"
+            echo "| Plataformas | $PLATFORMS (ambas escaneadas con Trivy y probadas en Kind) |"
+            echo ""
+            echo "Desplegar (Juan Ake): \`bash backend/audits/ci/render.sh --sha $GITHUB_SHA | kubectl apply -f -\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Subir manifiesto de despliegue
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          context: ./backend/audits
-          platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=audits
-          cache-to: type=gha,scope=audits,mode=max
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          name: audits-despliegue-${{ github.sha }}
+          path: ${{ runner.temp }}/despliegue
+          retention-days: 90

@@ -1,0 +1,6 @@
+# Única diferencia del humo frente al Deployment real del módulo (parche JSON 6902,
+# independiente del namespace de la base): la imagen candidata se carga en Kind
+# antes de publicarse, así que nunca se descarga del registro.
+- op: add
+  path: /spec/template/spec/containers/0/imagePullPolicy
+  value: Never
