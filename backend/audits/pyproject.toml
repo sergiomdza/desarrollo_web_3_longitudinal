@@ -24,10 +24,38 @@ build-backend = "poetry.core.masonry.api"
 dev = [
     "pytest (>=8,<10)",
     "pytest-cov (>=6,<8)",
-    "httpx (>=0.28,<1)"
+    "httpx (>=0.28,<1)",
+    "ruff (>=0.14,<1)"
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["integration: necesita MongoDB de pruebas aislado mediante MONGO_TEST_URI"]
+
+# Lint reproducible (Emiliano, CI/CD): reglas fijadas explícitamente para que una
+# versión nueva de ruff no cambie el resultado. Errores de sintaxis/import (E4,
+# E7, E9), pyflakes (F: nombres no definidos, imports sin uso) y bugbear (B).
+[tool.ruff]
+target-version = "py314"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declara dependencias con Depends()/Query() en los argumentos por diseño.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.per-file-ignores]
+# main.py configura los logs JSON ANTES de importar el resto (documentado allí).
+"app/main.py" = ["E402"]
+
+# Cobertura (Emiliano, CI/CD): solo se mide el código del servicio (app/); ni tests
+# ni fixtures cuentan. Sin exclusiones del dominio. CI falla por debajo del 70 %.
+[tool.coverage.run]
+source = ["app"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true

@@ -38,6 +38,9 @@ def client(principal):
 def mongo_database():
     uri = os.getenv("MONGO_TEST_URI")
     if not uri:
+        # En CI las integraciones son obligatorias: omitirlas en silencio inflaría el verde.
+        if os.getenv("AUDITS_REQUIRE_INTEGRATION") == "1":
+            pytest.fail("AUDITS_REQUIRE_INTEGRATION=1 exige MONGO_TEST_URI (Mongo aislado de pruebas)")
         pytest.skip("Definir MONGO_TEST_URI para las pruebas de integración reales")
     # Solo se crea y elimina esta base aleatoria; se ignora la base de la URI.
     cliente = MongoClient(uri, tz_aware=True, serverSelectionTimeoutMS=3000, timeoutMS=5000)
