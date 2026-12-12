@@ -197,40 +197,25 @@ kubectl logs -n proyecto-final <nombre-del-pod>
 
 ## CI/CD
 
-El workflow:
+Workflow exclusivo: `.github/workflows/cicd_equipo_1_audits.yaml`. Corre en cada push a
+`equipo_1_final` que toque Auditorías, en este orden bloqueante: Poetry → lint → pytest con
+cobertura ≥ 70 % → build linux/amd64 + linux/arm64 → Trivy (CRITICAL corregibles) → humo en
+Kind efímero → publicación en GHCR del mismo artefacto aprobado.
+
+La imagen se identifica solo con el SHA completo del commit:
 
 ```text
-.github/workflows/cicd_equipo_1_audits.yaml
+ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:<sha de 40 caracteres>
 ```
 
-se ejecuta automáticamente al realizar un push a la rama `equipo_1`.
-
-El pipeline construye la imagen Docker del módulo y la publica en GitHub Container Registry:
-
-```text
-ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits
-```
-
-Las imágenes utilizan los tags (`<rama>` en minúsculas, con `/` convertido a `-`):
-
-```text
-<rama>-<run>
-<rama>-latest
-```
-
-El Deployment utiliza `main-latest` con:
-
-```yaml
-imagePullPolicy: Always
-```
-
-por lo que Kubernetes obtiene la imagen publicada en GHCR.
-
-Cuando se publique una nueva versión, se puede reiniciar el Deployment con:
+No se publican `latest` ni etiquetas de rama. Para desplegar un SHA publicado:
 
 ```bash
-kubectl rollout restart deployment/audits-api -n proyecto-final
+bash backend/audits/ci/render.sh --sha <sha> | kubectl apply -f -
 ```
+
+Detalle, matriz de pruebas, Trivy, humo, evidencias y checklist: [docs/calidad_cicd.md](docs/calidad_cicd.md).
+Pruebas de carga y SLO: [carga/README.md](carga/README.md).
 
 ---
 
@@ -251,8 +236,11 @@ backend/audits/
 │   └── logging_config.py
 ├── docs/
 │   ├── api_mongodb.md
+│   ├── calidad_cicd.md
 │   └── entrega_api_mongodb.md
 ├── tests/
+├── ci/                 # render por SHA, humo Kind, trazabilidad del artefacto
+├── carga/              # k6, SLO versionado, runner
 ├── scripts/probar_api_mongo.sh
 ├── .env.example
 ├── crear_auditorias.sh
