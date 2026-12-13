@@ -22,6 +22,7 @@ import auditoria_client
 import database
 from auth import UsuarioActual, usuario_actual
 from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, CambioEstado, EstadoActivo
+import metrics
 from metrics import instrumentar
 
 # Logger de los eventos de dominio del módulo. El formato JSON y los campos
@@ -45,7 +46,12 @@ async def lifespan(app: FastAPI):
     )
     if mongo_disponible:
         _migrar_estados_anteriores()
+    # Métrica de negocio activos_por_estado: un hilo la lee de Mongo cada 15 s.
+    detener_inventario = metrics.iniciar_inventario(
+        database.contar_por_estado, [estado.value for estado in EstadoActivo]
+    )
     yield
+    detener_inventario.set()
     logger.info("Servicio detenido", extra={"version": app.version})
 
 
@@ -167,8 +173,10 @@ def _auditar(
     """
     try:
         auditoria_client.registrar(accion, _detalle_auditoria(documento), usuario.email)
+        metrics.registrar_operacion(accion, "ok")
     except auditoria_client.AuditoriaNoDisponible as exc:
         if auditoria_client.AUDITORIA_MODO == "degradado":
+            metrics.registrar_operacion(accion, "sin_auditoria")
             logger.error(
                 "Auditoría no disponible: operación conservada sin registro",
                 extra={
@@ -184,6 +192,7 @@ def _auditar(
                 },
             )
             return
+        metrics.registrar_operacion(accion, "revertida")
         try:
             revertir()
         except PyMongoError as error_mongo:
@@ -365,6 +374,7 @@ def cambiar_estado(
     if anterior is None:
         if database.activos.find_one({"_id": _parse_object_id(activo_id)}) is None:
             _activo_no_encontrado(activo_id, "cambiar_estado")
+        metrics.registrar_operacion("cambiar_estado", "conflicto")
         logger.warning(
             "Cambio de estado rechazado",
             extra={
@@ -389,6 +399,7 @@ def cambiar_estado(
             {"$set": {"estado": anterior.get("estado")}},
         ),
     )
+    metrics.registrar_cambio_estado(nuevo)
     logger.info(
         "Estado de activo cambiado",
         extra={

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from logging_config import request_id_actual
+from metrics import registrar_llamada
 
 AUDITORIA_URL = os.environ.get("AUDITORIA_URL", "http://audits-service:8001").rstrip("/")
 AUDITORIA_TIMEOUT_SEGUNDOS = float(os.environ.get("AUDITORIA_TIMEOUT_SEGUNDOS", "2"))
@@ -67,6 +68,20 @@ def _sin_conexion(causa: Any) -> AuditoriaNoDisponible:
 
 
 def _enviar_una_vez(evento: dict[str, Any]) -> None:
+    """Un intento HTTP; cuenta su resultado y duración en las métricas de dependencias."""
+    inicio = time.perf_counter()
+    resultado = "respuesta_invalida"  # si algo inesperado revienta, no cuenta como ok
+    try:
+        _post(evento)
+        resultado = "ok"
+    except AuditoriaNoDisponible as exc:
+        resultado = exc.motivo
+        raise
+    finally:
+        registrar_llamada(DESTINO, resultado, time.perf_counter() - inicio)
+
+
+def _post(evento: dict[str, Any]) -> None:
     encabezados = {"Content-Type": "application/json", "Accept": "application/json"}
     request_id = request_id_actual()
     if request_id:

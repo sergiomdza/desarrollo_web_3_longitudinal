@@ -104,6 +104,8 @@ kubernetes/equipo_2/
     ├── alloy_config.yaml        # Config del profesor + namespace proyecto-final
     ├── alloy_rbac.yaml          # Permisos de Alloy en proyecto-final
     ├── grafana_dashboard.json   # Dashboard del módulo, listo para importar en Grafana
+    ├── grafana_alerta_slo.json  # Regla de alerta del SLO de errores 5xx
+    ├── crear_alerta_slo.sh      # Crea la alerta en Grafana por su API
     └── setup_observabilidad.sh  # Aplica todo y reinicia Prometheus y Alloy
 
 .github/workflows/
@@ -273,8 +275,11 @@ La dependencia `usuario_actual` de [`auth.py`](auth.py):
 
 Cada rechazo deja un log `WARNING` "Acceso rechazado" con `email` (si se
 conoce), `motivo` (`sin_token`, `token_invalido`, `usuario_inactivo`,
-`sin_permiso`, `usuarios_no_disponible`), `status_code`, `method` y `path`. El
-token nunca se escribe en los logs.
+`sin_permiso`), `status_code`, `method` y `path`. Si el que falla es Usuarios
+(503), el log es `ERROR` "Usuarios no disponible: acceso rechazado" con
+`destino: "usuarios"`, `motivo` (`timeout`, `sin_conexion` o
+`respuesta_invalida`) y `error_detail`: no es culpa del cliente, es una
+dependencia caída. El token nunca se escribe en los logs.
 
 Configuración (ConfigMap / docker-compose): `USERS_SERVICE_URL` (default
 `http://users-service:8000`) y `USERS_TIMEOUT_SECONDS` (default `3`).
@@ -396,6 +401,9 @@ requests hubo y cuánto tardaron ya lo dicen las métricas.
 | GET/PUT/DELETE de un ID que no existe | `WARNING` | `Activo no encontrado` | `activo_id`, `operacion`, `status_code: 404`                    |
 | Body o query inválido (422)           | `WARNING` | `Validación fallida`   | `operacion`, `errores` (campo + motivo, sin los valores)        |
 | Falla de MongoDB (503 o 500)          | `ERROR`   | `Error de MongoDB`     | `operacion`, `error_type`, `mongo_code`, `error_detail` recortado |
+| Reintento de una llamada a Auditoría  | `WARNING` | `Reintentando llamada a Auditoría` | `destino`, `accion`, `intento`, `motivo`               |
+| Auditoría falla (modo estricto)       | `ERROR`   | `Auditoría no disponible: operación revertida` | `destino`, `motivo`, `intentos`, `duracion_llamada_ms`, `error_detail` |
+| Usuarios falla (503)                  | `ERROR`   | `Usuarios no disponible: acceso rechazado` | `destino`, `motivo`, `error_detail`                     |
 
 - **Los cambios al catálogo van en `INFO`** con el `activo_id`, para poder
   reconstruir la historia de un activo sin leer el código.
@@ -423,12 +431,52 @@ El servicio expone métricas en formato Prometheus en `GET /metrics`. Están
 definidas en [`metrics.py`](metrics.py); `main.py` solo llama a
 `instrumentar(app)`.
 
+**HTTP** (todas las requests que recibe el servicio):
+
 | Métrica                         | Tipo      | Labels                 |
 | ------------------------------- | --------- | ---------------------- |
 | `http_requests_total`           | Counter   | `method`, `path`       |
 | `http_responses_total`          | Counter   | `path`, `status_code`  |
 | `http_request_duration_seconds` | Histogram | `method`, `path`       |
 | `http_response_size_bytes`      | Histogram | `method`, `path`       |
+
+**Negocio** (catálogo de activos):
+
+| Métrica                        | Tipo    | Labels y valores posibles                                                                 | Qué responde |
+| ------------------------------ | ------- | ----------------------------------------------------------------------------------------- | ------------ |
+| `catalogo_operaciones_total`   | Counter | `operacion`: `crear`, `modificar`, `eliminar`, `cambiar_estado` · `resultado`: `ok`, `sin_auditoria`, `revertida`, `conflicto` | ¿Cuántos cambios al catálogo hubo y cuántos se perdieron por Auditoría? |
+| `activos_cambios_estado_total` | Counter | `estado`: `prestado` (un préstamo), `libre` (una devolución)                              | ¿Cuántos préstamos y devoluciones hizo Préstamos? |
+| `activos_por_estado`           | Gauge   | `estado`: `libre`, `prestado`                                                             | ¿Cuántos activos hay prestados y libres ahora? |
+
+- `resultado` de `catalogo_operaciones_total`: `ok` = guardado y auditado;
+  `revertida` = Auditoría falló y el cambio se deshizo (modo estricto);
+  `sin_auditoria` = se guardó sin registro (modo degradado); `conflicto` =
+  `PATCH /estado` a un estado que ya tenía (409, p. ej. prestar algo prestado).
+- **Counter** para lo que solo se acumula (operaciones, préstamos): en Grafana
+  se ve con `increase()`/`rate()`. **Gauge** para el inventario, que sube y baja.
+- `activos_por_estado` lo actualiza un hilo cada 15 s con un `$group` en Mongo
+  (`database.contar_por_estado`), **no** en cada scrape: si Mongo no responde,
+  `/metrics` no se queda esperando 3 s y Prometheus no marca el pod como caído.
+  Si Mongo falla, la métrica se vacía ("Sin datos") en lugar de mostrar un número
+  viejo. Las 2 réplicas leen el mismo Mongo, por eso en Grafana va `max()`, no `sum()`.
+
+**Dependencias** (llamadas salientes a Usuarios y Auditoría):
+
+| Métrica                                 | Tipo      | Labels y valores posibles |
+| --------------------------------------- | --------- | ------------------------- |
+| `dependencia_llamadas_total`            | Counter   | `destino`: `usuarios`, `auditoria` · `resultado`: `ok`, `token_invalido`, `timeout`, `sin_conexion`, `respuesta_invalida` |
+| `dependencia_llamada_duracion_seconds`  | Histogram | `destino` · buckets de 5 ms a 5 s (los timeouts son 2 s y 3 s) |
+
+- Se cuenta **cada intento HTTP**: si Auditoría se reintenta 2 veces, son 3
+  llamadas. Así se ven los reintentos en el dashboard.
+- `resultado` es el mismo valor que el `motivo` de los logs ERROR, para pasar
+  de la métrica al log sin traducir nada.
+- `token_invalido` no es una falla de Usuarios: respondió bien que el token no
+  sirve. Por eso no cuenta en el "% de llamadas fallidas".
+
+**Labels acotados:** ninguna métrica lleva IDs, emails, códigos de activo ni
+nombres de categoría o ubicación (los escribe el usuario): cada valor distinto
+sería una serie nueva en Prometheus.
 
 - **`path` es la ruta plantilla** (`/activos/{activo_id}`), nunca el ID real:
   una serie por endpoint, no una por activo. Las rutas que no existen se
@@ -508,7 +556,67 @@ probes no tapen el tráfico real.
 | Logs del servicio (extra)                | Loki                            | `{app="categorias-ubicaciones"}`                                                                                       |
 
 Arriba hay una fila de resumen: réplicas en UP, requests por segundo, latencia
-p95 y respuestas 4xx/5xx de los últimos 5 minutos.
+p95 y respuestas 4xx/5xx de los últimos 5 minutos. Debajo, antes de las
+métricas HTTP, van las filas del proyecto final:
+
+| Fila         | Panel                                          | Consulta principal |
+| ------------ | ---------------------------------------------- | ------------------ |
+| SLOs         | SLO latencia p95 (stat) y p95 vs línea de 500 ms | `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{...}[5m])))` |
+| SLOs         | SLO errores 5xx (stat) y % 5xx vs línea de 1 %  | `100 * (sum(rate(http_responses_total{..., status_code=~"5.."}[5m])) or vector(0)) / sum(rate(http_responses_total{...}[5m]))` |
+| Negocio      | Activos por estado (inventario actual)         | `max by (estado) (activos_por_estado{app="categorias-ubicaciones"})` |
+| Negocio      | Cambios al catálogo por operación y resultado  | `sum by (operacion, resultado) (increase(catalogo_operaciones_total{...}[1m]))` |
+| Negocio      | Préstamos y devoluciones                       | `sum by (estado) (increase(activos_cambios_estado_total{...}[5m]))` |
+| Dependencias | Llamadas por segundo, por destino y resultado  | `sum by (destino, resultado) (rate(dependencia_llamadas_total{...}[1m]))` |
+| Dependencias | % de llamadas fallidas por destino             | fallidas (`timeout\|sin_conexion\|respuesta_invalida`) / todas, por `destino`, 5 min |
+| Dependencias | Latencia p95 de las llamadas, por destino      | `histogram_quantile(0.95, sum by (le, destino) (rate(dependencia_llamada_duracion_seconds_bucket{...}[5m])))` |
+| Dependencias | Logs de llamadas fallidas (Loki)               | `{app="categorias-ubicaciones"} \| json \| destino != "" \| level=~"WARNING\|ERROR\|CRITICAL"` |
+| Rastreo      | Petición `$request_id` en todos los servicios (Loki) | `{namespace="proyecto-final"} \|= "$request_id"` |
+
+Todas las consultas de Prometheus filtran por `app="categorias-ubicaciones"`.
+
+#### Rastrear una petición entre servicios (request_id)
+
+1. Haz una request y copia el encabezado `X-Request-Id` de la respuesta (o
+   manda tú uno):
+
+   ```bash
+   curl -si localhost:8000/activos -H "Authorization: Bearer <token>" \
+     -H "X-Request-Id: demo-rastreo-001" | grep -i x-request-id
+   ```
+
+2. En el dashboard, escribe ese id en el cuadro **request_id** de arriba. El
+   panel **Petición … en todos los servicios** muestra las líneas de todos los
+   servicios del namespace con ese id; la etiqueta `app` dice de cuál es cada
+   una. Con cualquier `GET /activos` aparecen al menos 2 servicios:
+   `categorias-ubicaciones` y `users-backend` (la validación del token). En las
+   escrituras también se manda a Auditoría.
+
+Se busca como **texto** (`|= "<id>"`) y no como campo JSON porque cada equipo
+lo nombra distinto (`request_id` nosotros, `id_peticion` Usuarios). En
+Explore → Loki es la misma consulta:
+
+```logql
+{namespace="proyecto-final"} |= "demo-rastreo-001"
+```
+
+#### Alerta del SLO de errores (extra)
+
+[`grafana_alerta_slo.json`](../../kubernetes/products/observabilidad/grafana_alerta_slo.json)
+define una regla de Grafana: **más del 1 % de respuestas 5xx (ventana de 1 min)
+durante 2 minutos**, evaluada cada 30 s. Sin tráfico no se dispara
+(`noDataState: OK`). Para crearla (o actualizarla) en el Grafana del cluster:
+
+```bash
+./kubernetes/products/observabilidad/crear_alerta_slo.sh
+```
+
+El script abre un port-forward a `grafana-service`, toma las credenciales del
+Secret `grafana-secret`, busca el datasource de Prometheus y crea la regla en la
+carpeta *Equipo 2 · Categorías & Ubicaciones* (Alerting → Alert rules). Para
+verla dispararse: `kubectl scale deployment/audits-api -n proyecto-final
+--replicas=0`, genera escrituras (todas responden 503) y en 2–3 minutos pasa de
+*Normal* a *Pending* y a *Firing*. Al regresar Auditoría a 1 réplica vuelve a
+*Normal*.
 
 - **`rate()` en lugar del contador directo:** el contador solo crece y vuelve a
   cero si el pod se reinicia. `rate()` lo convierte en requests por segundo y
@@ -538,6 +646,23 @@ desde `/docs` o con los `curl` del paso 4: crear, listar, obtener, actualizar,
 eliminar, un GET del ID borrado (404) y un POST inválido (422). En unos 15
 segundos aparecen en el dashboard; el panel de status codes debe mostrar 200,
 201, 204, 404 y 422 por separado.
+
+## Runbook
+
+Primero el dashboard **Categorías & Ubicaciones**: la fila **SLOs** dice si hay
+problema y la fila **Dependencias** casi siempre dice dónde.
+
+| Síntoma | Qué revisar primero | Causa probable | Acción |
+| ------- | ------------------- | -------------- | ------ |
+| 5xx arriba del 1 % y "% de llamadas fallidas" de `auditoria` en rojo | Panel *Logs de llamadas fallidas*: `Auditoría no disponible` con `motivo` | Auditoría caída (`sin_conexion`) o lenta (`timeout`) | `kubectl get pods -n proyecto-final -l app=audits-api`; si tiene 0 réplicas, `kubectl scale deployment/audits-api -n proyecto-final --replicas=1`. Mientras, `catalogo_operaciones_total{resultado="revertida"}` dice cuántos cambios se rechazaron. |
+| Todas las rutas de `/activos` responden 503 y `usuarios` en rojo | Loki: `{app="categorias-ubicaciones"} \| json \| destino="usuarios"` | Usuarios caído o lento: sin él no se valida ningún token | `kubectl get pods -n proyecto-final` (deployment `backend` de Usuarios); escalarlo o revisar sus logs. |
+| 503/500 sin errores de dependencias | Loki: `{app="categorias-ubicaciones"} \| json \| message="Error de MongoDB"`; *Activos por estado* en "Sin datos" | MongoDB no disponible | `kubectl get pods -n proyecto-final -l app=mongo`; `kubectl rollout status statefulset/mongo -n proyecto-final`. `/health` responde `"database": "unreachable"`. |
+| p95 arriba de 500 ms | *Latencia p95 de las llamadas, por destino* y *Latencia p95, por método y ruta* | Si la p95 de un destino se acerca a su timeout (2 s / 3 s): dependencia lenta. Si no: nuestro pod o Mongo | Dependencia: revisar ese servicio. Propio: `kubectl top pods -n proyecto-final -l app=categorias-ubicaciones` (¿CPU en el límite?) y la ruta más lenta. |
+| *Réplicas en UP* menor a 2 | `kubectl get pods -n proyecto-final -l app=categorias-ubicaciones` | Pod reiniciando (liveness) o sin recursos | `kubectl describe pod ...` (eventos, OOMKilled) y `kubectl logs ... --previous`. |
+
+Para seguir una request concreta que falló, copia su `request_id` del log ERROR
+y pégalo en el cuadro **request_id** del dashboard (ver *Rastrear una petición
+entre servicios*).
 
 ## CI/CD
 

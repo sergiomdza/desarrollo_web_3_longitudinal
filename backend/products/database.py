@@ -40,6 +40,12 @@ def migrar_estados(equivalencias: dict[str, str]) -> dict[str, int]:
     return cambios
 
 
+def contar_por_estado() -> dict[str, int]:
+    """Cuántos activos hay en cada estado (para la métrica activos_por_estado)."""
+    grupos = activos.aggregate([{"$group": {"_id": "$estado", "total": {"$sum": 1}}}], maxTimeMS=2000)
+    return {grupo["_id"]: grupo["total"] for grupo in grupos}
+
+
 def ping() -> bool:
     """Regresa True si MongoDB responde."""
     try:

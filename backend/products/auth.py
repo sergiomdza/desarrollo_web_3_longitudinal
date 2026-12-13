@@ -14,7 +14,8 @@ Respuestas:
        de PRODUCTOS para el método HTTP de la request.
 - 503: Usuarios no responde.
 
-Cada rechazo deja un log WARNING con el email (si se conoce) y el motivo.
+Cada rechazo deja un log WARNING con el email (si se conoce) y el motivo. Si
+Usuarios no responde, el log es ERROR con `destino` y `motivo` de la falla.
 El token NUNCA se escribe en los logs.
 """
 
@@ -109,14 +110,16 @@ def usuario_actual(request: Request) -> UsuarioActual:
     try:
         datos = usuarios_client.validar_token(token)
     except usuarios_client.UsuariosNoDisponible as exc:
-        logger.warning(
-            "Acceso rechazado",
+        # ERROR y no WARNING: no es culpa del cliente, falló una dependencia.
+        # La causa y el servicio destino van en el mismo registro; el token nunca.
+        logger.error(
+            "Usuarios no disponible: acceso rechazado",
             extra={
-                "email": None,
-                "motivo": "usuarios_no_disponible",
                 "status_code": 503,
                 "method": request.method,
-                "error_detail": str(exc),
+                "destino": usuarios_client.DESTINO,
+                "motivo": getattr(exc, "motivo", "sin_conexion"),
+                "error_detail": str(exc)[:300],
             },
         )
         raise HTTPException(

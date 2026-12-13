@@ -1,0 +1,62 @@
+{
+  "uid": "cu-slo-errores-5xx",
+  "title": "Categorías & Ubicaciones · errores 5xx por encima del SLO (1 %)",
+  "ruleGroup": "categorias-ubicaciones-slo",
+  "folderUID": "equipo-2",
+  "condition": "C",
+  "for": "2m",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "isPaused": false,
+  "labels": {
+    "app": "categorias-ubicaciones",
+    "slo": "errores-5xx",
+    "severidad": "critica"
+  },
+  "annotations": {
+    "summary": "Más del 1 % de las respuestas de Categorías & Ubicaciones son 5xx desde hace 2 minutos.",
+    "description": "Tasa de 5xx actual: {{ $values.B.Value | printf \"%.1f\" }} %. Revisar en el dashboard la fila Dependencias (% de llamadas fallidas por destino) y el panel de logs de llamadas fallidas: 503/504 con destino=auditoria o destino=usuarios = dependencia caída; 'Error de MongoDB' = Mongo.",
+    "runbook_url": "https://github.com/sergiomdza/desarrollo_web_3_longitudinal/blob/equipo_2_final/backend/products/README.md#runbook",
+    "__dashboardUid__": "categorias-ubicaciones",
+    "__panelId__": "105"
+  },
+  "data": [
+    {
+      "refId": "A",
+      "relativeTimeRange": { "from": 600, "to": 0 },
+      "datasourceUid": "${DS_PROMETHEUS}",
+      "model": {
+        "refId": "A",
+        "editorMode": "code",
+        "expr": "100 * (sum(rate(http_responses_total{app=\"categorias-ubicaciones\", path!~\"/health|/metrics\", status_code=~\"5..\"}[1m])) or vector(0)) / sum(rate(http_responses_total{app=\"categorias-ubicaciones\", path!~\"/health|/metrics\"}[1m]))",
+        "instant": true,
+        "range": false,
+        "intervalMs": 1000,
+        "maxDataPoints": 43200
+      }
+    },
+    {
+      "refId": "B",
+      "relativeTimeRange": { "from": 0, "to": 0 },
+      "datasourceUid": "__expr__",
+      "model": {
+        "refId": "B",
+        "type": "reduce",
+        "expression": "A",
+        "reducer": "last",
+        "settings": { "mode": "dropNN" }
+      }
+    },
+    {
+      "refId": "C",
+      "relativeTimeRange": { "from": 0, "to": 0 },
+      "datasourceUid": "__expr__",
+      "model": {
+        "refId": "C",
+        "type": "threshold",
+        "expression": "B",
+        "conditions": [{ "evaluator": { "type": "gt", "params": [1] } }]
+      }
+    }
+  ]
+}
