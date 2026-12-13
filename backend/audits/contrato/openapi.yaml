@@ -1,0 +1,1166 @@
+# Contrato OpenAPI de Auditorías (equipo 1). GENERADO desde la aplicación con
+#   poetry run python -m contrato.sincronizar --escribir
+# No editar a mano: tests/test_contrato.py falla si difiere de app.openapi().
+# Los ejemplos son ilustrativos (UUID 00000000-...), no eventos reales.
+openapi: 3.1.0
+info:
+  title: Auditorías
+  description: |-
+    Bitácora de acciones de la plataforma (equipo 1, Auditoría y Cumplimiento).
+
+    **Quién llama:** Usuarios y Autenticación, Categorías/Productos y Préstamos envían
+    eventos con `POST /auditorias` **después de confirmar** su cambio. Auditorías no
+    llama a otros servicios.
+
+    **Autenticación:** `Authorization: Bearer <JWT>`; firma, `iss`, `aud`, `exp` e `iat`
+    verificados localmente. El actor del evento es el `sub` del token; `permisos`
+    debe incluir `AUDITORIAS:POST` (escritura) o `AUDITORIAS:GET` (consulta) y
+    `modulos` debe incluir el módulo de origen del evento. Sin configuración de
+    verificación la API responde 503 (falla cerrada).
+
+    **Idempotencia:** `(modulo, id_evento)` es único. Reenviar el MISMO cuerpo devuelve
+    `200` con el registro original; reutilizar el `id_evento` con otros datos devuelve
+    `409`. El emisor conserva `id_evento` y `fecha` en cada reintento.
+
+    **Correlación:** `X-Request-Id` opcional (8-128 caracteres `[A-Za-z0-9._:-]`). Si
+    falta o no es válido se genera uno. Siempre se devuelve en la respuesta y aparece
+    como `request_id` en los logs JSON. Es distinto de `id_evento`.
+
+    Los ejemplos son ilustrativos, no eventos reales.
+  version: 2.0.0
+servers:
+- url: http://audits-service.proyecto-final.svc.cluster.local:8001
+  description: Service de Kubernetes (DNS interno). Los emisores lo reciben por ConfigMap.
+paths:
+  /metrics:
+    get:
+      summary: Metrics
+      description: Endpoint that serves Prometheus metrics.
+      operationId: metrics_metrics_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      parameters:
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+  /:
+    get:
+      summary: Root
+      operationId: root__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      parameters:
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+  /health:
+    get:
+      summary: Health Check
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      parameters:
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+  /auditorias:
+    post:
+      tags:
+      - Eventos de auditoría
+      summary: Registrar un evento de auditoría
+      operationId: crear_auditoria_auditorias_post
+      security:
+      - BearerJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditoriaCreate'
+            examples:
+              usuarios_crear:
+                summary: 'Usuarios: alta de cuenta (snapshot después)'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000001
+                  modulo: usuarios
+                  accion: crear
+                  actor_id: admin-ejemplo
+                  recurso_id: usuario-ejemplo-7
+                  fecha: '2026-01-15T10:00:00-06:00'
+                  detalles:
+                    despues:
+                      rol: Usuario
+                      activo: true
+              usuarios_cambiar_rol:
+                summary: 'Usuarios: cambio de rol (antes/después)'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000002
+                  modulo: usuarios
+                  accion: cambiar_rol
+                  actor_id: admin-ejemplo
+                  recurso_id: usuario-ejemplo-7
+                  fecha: '2026-01-15T10:05:00Z'
+                  detalles:
+                    antes:
+                      rol: Usuario
+                    despues:
+                      rol: Mod
+              usuarios_eliminar:
+                summary: 'Usuarios: baja (snapshot capturado ANTES de borrar)'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000003
+                  modulo: usuarios
+                  accion: eliminar
+                  actor_id: admin-ejemplo
+                  recurso_id: usuario-ejemplo-7
+                  fecha: '2026-01-15T10:10:00Z'
+                  detalles:
+                    antes:
+                      rol: Mod
+                      activo: true
+              productos_modificar:
+                summary: 'Productos: modificación del catálogo'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000004
+                  modulo: productos
+                  accion: modificar
+                  actor_id: catalogo-ejemplo
+                  recurso_id: producto-ejemplo-42
+                  fecha: '2026-01-15T11:00:00Z'
+                  detalles:
+                    antes:
+                      ubicacion: Almacén A
+                      cantidad: 5
+                    despues:
+                      ubicacion: Laboratorio 3
+                      cantidad: 4
+              productos_eliminar:
+                summary: 'Productos: eliminación (snapshot antes)'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000005
+                  modulo: productos
+                  accion: eliminar
+                  actor_id: catalogo-ejemplo
+                  recurso_id: producto-ejemplo-42
+                  fecha: '2026-01-15T11:30:00Z'
+                  detalles:
+                    antes:
+                      nombre: Proyector
+                      categoria: Audiovisual
+              prestamos_aprobar:
+                summary: 'Préstamos: aprobación con varios productos; actor distinto del solicitante'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000006
+                  modulo: prestamos
+                  accion: aprobar
+                  actor_id: encargado-ejemplo
+                  recurso_id: prestamo-ejemplo-9
+                  fecha: '2026-01-15T12:00:00Z'
+                  detalles:
+                    solicitante_id: usuario-ejemplo-7
+                    productos_ids:
+                    - producto-ejemplo-42
+                    - producto-ejemplo-43
+                    antes:
+                      estado: solicitado
+                    despues:
+                      estado: aprobado
+              prestamos_devolver:
+                summary: 'Préstamos: devolución'
+                value:
+                  id_evento: 00000000-0000-4000-8000-000000000007
+                  modulo: prestamos
+                  accion: devolver
+                  actor_id: encargado-ejemplo
+                  recurso_id: prestamo-ejemplo-9
+                  fecha: '2026-01-20T09:00:00Z'
+                  detalles:
+                    solicitante_id: usuario-ejemplo-7
+                    productos_ids:
+                    - producto-ejemplo-42
+                    - producto-ejemplo-43
+                    antes:
+                      estado: prestado
+                    despues:
+                      estado: completado
+      responses:
+        '201':
+          description: Evento nuevo confirmado en MongoDB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditoriaEvento'
+              example:
+                id_evento: 00000000-0000-4000-8000-000000000006
+                modulo: prestamos
+                accion: aprobar
+                actor_id: encargado-ejemplo
+                recurso_id: prestamo-ejemplo-9
+                fecha: '2026-01-15T12:00:00Z'
+                detalles:
+                  solicitante_id: usuario-ejemplo-7
+                  productos_ids:
+                  - producto-ejemplo-42
+                  - producto-ejemplo-43
+                  antes:
+                    estado: solicitado
+                  despues:
+                    estado: aprobado
+                id: 00000000-0000-4000-9000-000000000006
+                registrada_en: '2026-01-15T18:00:00.000Z'
+                version_esquema: 2
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '200':
+          description: 'Reintento idéntico: devuelve el registro original (mismo `id`).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditoriaEvento'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '409':
+          description: '`id_evento` ya registrado para ese módulo con datos distintos.'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                detail: El id_evento ya fue utilizado con otros datos
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      parameters:
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      description: Registra un evento ya confirmado por el módulo emisor. El cuerpo no admite campos extra.
+        `actor_id` debe ser el `sub` del token y `modulo` uno de sus `modulos`. Reintentar con el mismo
+        cuerpo es seguro (200).
+    get:
+      tags:
+      - Eventos de auditoría
+      summary: Consultar eventos con filtros combinables
+      operationId: listar_auditorias_auditorias_get
+      security:
+      - BearerJWT: []
+      parameters:
+      - name: modulo
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Modulo'
+          - type: 'null'
+          title: Modulo
+      - name: actor_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 200
+          - type: 'null'
+          title: Actor Id
+      - name: accion
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Accion'
+          - type: 'null'
+          title: Accion
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100000
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaAuditorias'
+              example:
+                items:
+                - id_evento: 00000000-0000-4000-8000-000000000006
+                  modulo: prestamos
+                  accion: aprobar
+                  actor_id: encargado-ejemplo
+                  recurso_id: prestamo-ejemplo-9
+                  fecha: '2026-01-15T12:00:00Z'
+                  detalles:
+                    solicitante_id: usuario-ejemplo-7
+                    productos_ids:
+                    - producto-ejemplo-42
+                    - producto-ejemplo-43
+                    antes:
+                      estado: solicitado
+                    despues:
+                      estado: aprobado
+                  id: 00000000-0000-4000-9000-000000000006
+                  registrada_en: '2026-01-15T18:00:00.000Z'
+                  version_esquema: 2
+                total: 1
+                limit: 50
+                offset: 0
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      description: Filtros opcionales combinables `modulo`, `actor_id` y `accion`; paginación `limit`/`offset`.
+        Orden estable `fecha` desc, `id` desc. `total` cuenta el filtro antes de paginar. Requiere `AUDITORIAS:GET`.
+  /auditorias/{id}:
+    get:
+      tags:
+      - Eventos de auditoría
+      summary: Consultar un evento por su id de auditoría
+      operationId: obtener_auditoria_auditorias__id__get
+      security:
+      - BearerJWT: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Id
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditoriaEvento'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '404':
+          description: No existe un evento con ese id.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      description: '`id` es el UUID asignado por Auditorías (no el `id_evento`). Requiere `AUDITORIAS:GET`.'
+  /legacy/auditorias:
+    get:
+      tags:
+      - CRUD histórico
+      summary: Listar
+      operationId: listar_legacy_auditorias_get
+      deprecated: true
+      security:
+      - BearerJWT: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100000
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Auditoria'
+                title: Response Listar Legacy Auditorias Get
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+    post:
+      tags:
+      - CRUD histórico
+      summary: Crear
+      operationId: crear_legacy_auditorias_post
+      deprecated: true
+      security:
+      - BearerJWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Auditoria'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auditoria'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+      parameters:
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+  /legacy/auditorias/{id}:
+    get:
+      tags:
+      - CRUD histórico
+      summary: Obtener
+      operationId: obtener_legacy_auditorias__id__get
+      deprecated: true
+      security:
+      - BearerJWT: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Id
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auditoria'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+    put:
+      tags:
+      - CRUD histórico
+      summary: Actualizar
+      operationId: actualizar_legacy_auditorias__id__put
+      deprecated: true
+      security:
+      - BearerJWT: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Id
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuditoriaUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Auditoria'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+    delete:
+      tags:
+      - CRUD histórico
+      summary: Eliminar
+      operationId: eliminar_legacy_auditorias__id__delete
+      deprecated: true
+      security:
+      - BearerJWT: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Id
+      - name: X-Request-Id
+        in: header
+        required: false
+        description: Identificador de correlación de transporte. Se genera si falta o es inválido.
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$
+        example: sim-usuarios-00000000-0000-4000-8000-000000000001
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          description: 'Falta `Authorization: Bearer`, o el token es inválido, expiró, o su emisor/audiencia
+            no corresponde.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '403':
+          description: Token válido sin el permiso requerido, o actor/módulo del evento distinto de la
+            identidad del token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '503':
+          description: MongoDB no disponible, o verificación de tokens no configurada (falla cerrada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+components:
+  schemas:
+    Accion:
+      type: string
+      enum:
+      - crear
+      - modificar
+      - eliminar
+      - cambiar_rol
+      - solicitar
+      - aprobar
+      - devolver
+      title: Accion
+    Auditoria:
+      properties:
+        id:
+          type: integer
+          maximum: 2147483647.0
+          exclusiveMinimum: 0.0
+          title: Id
+        nombre:
+          type: string
+          minLength: 1
+          title: Nombre
+        usuario:
+          type: string
+          minLength: 1
+          title: Usuario
+        fecha:
+          type: string
+          format: date-time
+          title: Fecha
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - nombre
+      - usuario
+      - fecha
+      title: Auditoria
+    AuditoriaCreate:
+      properties:
+        id_evento:
+          type: string
+          format: uuid
+          title: Id Evento
+        modulo:
+          $ref: '#/components/schemas/Modulo'
+        accion:
+          $ref: '#/components/schemas/Accion'
+        actor_id:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Actor Id
+        recurso_id:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Recurso Id
+        fecha:
+          type: string
+          format: date-time
+          title: Fecha
+        detalles:
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+          type: object
+          minProperties: 1
+          title: Detalles
+      additionalProperties: false
+      type: object
+      required:
+      - id_evento
+      - modulo
+      - accion
+      - actor_id
+      - recurso_id
+      - fecha
+      - detalles
+      title: AuditoriaCreate
+    AuditoriaEvento:
+      properties:
+        id_evento:
+          type: string
+          format: uuid
+          title: Id Evento
+        modulo:
+          $ref: '#/components/schemas/Modulo'
+        accion:
+          $ref: '#/components/schemas/Accion'
+        actor_id:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Actor Id
+        recurso_id:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Recurso Id
+        fecha:
+          type: string
+          format: date-time
+          title: Fecha
+        detalles:
+          additionalProperties:
+            $ref: '#/components/schemas/JsonValue'
+          type: object
+          minProperties: 1
+          title: Detalles
+        id:
+          type: string
+          format: uuid
+          title: Id
+        registrada_en:
+          type: string
+          format: date-time
+          title: Registrada En
+        version_esquema:
+          type: integer
+          const: 2
+          title: Version Esquema
+          default: 2
+      additionalProperties: false
+      type: object
+      required:
+      - id_evento
+      - modulo
+      - accion
+      - actor_id
+      - recurso_id
+      - fecha
+      - detalles
+      - id
+      - registrada_en
+      title: AuditoriaEvento
+    AuditoriaUpdate:
+      properties:
+        nombre:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Nombre
+        usuario:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          title: Usuario
+        fecha:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Fecha
+      additionalProperties: false
+      type: object
+      title: AuditoriaUpdate
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    JsonValue: {}
+    Modulo:
+      type: string
+      enum:
+      - usuarios
+      - productos
+      - prestamos
+      title: Modulo
+    PaginaAuditorias:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AuditoriaEvento'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        limit:
+          type: integer
+          title: Limit
+        offset:
+          type: integer
+          title: Offset
+      type: object
+      required:
+      - items
+      - total
+      - limit
+      - offset
+      title: PaginaAuditorias
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    Error:
+      title: Error
+      type: object
+      required:
+      - detail
+      properties:
+        detail:
+          type: string
+          description: Motivo legible del error.
+  securitySchemes:
+    BearerJWT:
+      type: http
+      description: 'JWT firmado (algoritmo único configurado: RS256 o HS256). Claims obligatorios: `iss`,
+        `aud`, `sub` (actor), `exp`, `iat`. Autorización: `permisos` (lista con `AUDITORIAS:GET`/`AUDITORIAS:POST`;
+        `AUDITORIAS:PUT`/`AUDITORIAS:DELETE` solo para el CRUD histórico) y `modulos` (módulos de origen
+        permitidos).'
+      scheme: bearer
+      bearerFormat: JWT
+  headers:
+    XRequestId:
+      description: Identificador de correlación usado en los logs de esta petición.
+      schema:
+        type: string
+tags:
+- name: Eventos de auditoría
+  description: Contrato vigente para emisores y consultas.
+- name: CRUD histórico
+  description: Compatibilidad con el Proyecto 1 (obsoleto).
