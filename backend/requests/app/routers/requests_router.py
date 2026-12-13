@@ -1,10 +1,12 @@
 import logging
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from bson import ObjectId
 from bson.errors import InvalidId
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 from pymongo import ReturnDocument
 from pymongo.errors import PyMongoError
@@ -18,6 +20,7 @@ from ..models.request import (
 )
 
 from ..database import requests_collection
+import httpx
 
 from ..users_service import (
     User,
@@ -33,6 +36,26 @@ router = APIRouter()
 
 logger = logging.getLogger("requests-backend")
 
+NOTIFICATIONS_URL = "http://notificaciones.proyecto-final.svc.cluster.local:80"
+
+def notify(destinatario_id: str, request_id: str, titulo: str, mensaje: str):
+    payload = {
+        "codigo": f"REQ-{request_id}-{uuid4().hex[:8]}",
+        "tipo": "notificacion_general",
+        "canal": "in_app",
+        "destinatario_id": str(destinatario_id),
+        "prestamo_id": request_id,
+        "titulo": titulo,
+        "mensaje": mensaje,
+    }
+    try:
+        response = httpx.post(f"{NOTIFICATIONS_URL}/notificaciones", json=payload, timeout=5.0)
+        response.raise_for_status()
+    except httpx.HTTPError:
+        logger.exception(
+            "Error al enviar notificación",
+            extra={"request_id": request_id, "destinatario_id": str(destinatario_id)},
+        )
 
 def to_object_id(id: str) -> ObjectId:
     try:
@@ -253,6 +276,12 @@ async def create_request(
         },
     )
 
+    title="Nueva solicitud"
+    message=f"La solicitud {created_request.id} ha sido registrada y espera aprobación."
+
+    await run_in_threadpool(notify, created_request.id_solicitante, created_request.id, title, message)
+    await run_in_threadpool(notify, created_request.id_responsable, created_request.id, title, message)
+
     return created_request
 
 
@@ -360,7 +389,15 @@ def decide_request(
         },
     )
 
-    return Requests(**updated)
+    updated_request = Requests(**updated)
+
+    title="Actualización de solicitud"
+    message=f"La solicitud {updated_request.id} ha sido actualizada a {updated_request.approval.value} - {updated_request.status.value}."
+
+    notify(updated_request.id_solicitante, updated_request.id, title, message)
+    notify(updated_request.id_responsable, updated_request.id, title, message)
+
+    return updated_request
 
 
 @router.put(
@@ -441,7 +478,15 @@ def complete_request(
         },
     )
 
-    return Requests(**updated)
+    updated_request = Requests(**updated)
+
+    title="Actualización de solicitud"
+    message=f"La solicitud {updated_request.id} ha sido actualizada a {updated_request.approval.value} - {updated_request.status.value}."
+
+    notify(updated_request.id_solicitante, updated_request.id, title, message)
+    notify(updated_request.id_responsable, updated_request.id, title, message)
+
+    return updated_request
 
 
 @router.delete(
