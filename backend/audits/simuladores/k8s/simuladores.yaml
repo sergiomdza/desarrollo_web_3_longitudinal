@@ -1,0 +1,156 @@
+# EMISORES SIMULADOS de Auditorías (herramienta de prueba; responsable: Kevin).
+# Tres servicios separados con la misma imagen; NO son los backends de Usuarios,
+# Productos o Préstamos. Se aplican con simuladores/k8s/desplegar.sh, que sustituye
+# IMAGEN_SIMULADORES por audits-simuladores:<sha> cargada en Kind y crea los Secrets
+# de tokens de PRUEBA (no versionados). No forman parte del despliegue normal.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: simuladores-config
+  namespace: proyecto-final
+  labels: {tipo: simulador}
+data:
+  # DNS del Service de Auditorías (nada de IPs ni localhost en el código).
+  AUDITORIAS_URL: http://audits-service.proyecto-final.svc.cluster.local:8001
+  AUDITORIAS_TIMEOUT_CONEXION_S: "2"
+  AUDITORIAS_TIMEOUT_LECTURA_S: "5"
+  SIMULADOR_REINTENTOS: "3"
+  SIMULADOR_ESPERA_BASE_S: "0.25"
+  SIMULADOR_ESPERA_MAX_S: "2"
+  LOG_LEVEL: INFO
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulador-usuarios
+  namespace: proyecto-final
+  labels: {app: simulador-usuarios, tipo: simulador}
+spec:
+  replicas: 1   # estado ficticio en memoria: una réplica para que /simulacion/pendientes sea coherente
+  selector: {matchLabels: {app: simulador-usuarios}}
+  template:
+    metadata:
+      labels: {app: simulador-usuarios, tipo: simulador}
+    spec:
+      containers:
+        - name: simulador
+          image: IMAGEN_SIMULADORES
+          imagePullPolicy: Never
+          ports: [{name: http, containerPort: 8080}]
+          envFrom: [{configMapRef: {name: simuladores-config}}]
+          env:
+            - {name: SIMULADOR_MODULO, value: usuarios}
+            - {name: SERVICE_NAME, value: simulador-usuarios}
+            - {name: SIMULADOR_SEMILLA, value: "11"}
+            - {name: SIMULADOR_TOKENS_FILE, value: /secretos/tokens.json}
+          volumeMounts: [{name: tokens, mountPath: /secretos, readOnly: true}]
+          readinessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 3, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 10, periodSeconds: 20}
+          # Herramienta de prueba ligera; valores modestos, no medidos como los de la API.
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+      volumes:
+        - name: tokens
+          secret: {secretName: simulador-usuarios-tokens, items: [{key: tokens.json, path: tokens.json}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulador-productos
+  namespace: proyecto-final
+  labels: {app: simulador-productos, tipo: simulador}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: simulador-productos}}
+  template:
+    metadata:
+      labels: {app: simulador-productos, tipo: simulador}
+    spec:
+      containers:
+        - name: simulador
+          image: IMAGEN_SIMULADORES
+          imagePullPolicy: Never
+          ports: [{name: http, containerPort: 8080}]
+          envFrom: [{configMapRef: {name: simuladores-config}}]
+          env:
+            - {name: SIMULADOR_MODULO, value: productos}
+            - {name: SERVICE_NAME, value: simulador-productos}
+            - {name: SIMULADOR_SEMILLA, value: "22"}
+            - {name: SIMULADOR_TOKENS_FILE, value: /secretos/tokens.json}
+          volumeMounts: [{name: tokens, mountPath: /secretos, readOnly: true}]
+          readinessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 3, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 10, periodSeconds: 20}
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+      volumes:
+        - name: tokens
+          secret: {secretName: simulador-productos-tokens, items: [{key: tokens.json, path: tokens.json}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulador-prestamos
+  namespace: proyecto-final
+  labels: {app: simulador-prestamos, tipo: simulador}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: simulador-prestamos}}
+  template:
+    metadata:
+      labels: {app: simulador-prestamos, tipo: simulador}
+    spec:
+      containers:
+        - name: simulador
+          image: IMAGEN_SIMULADORES
+          imagePullPolicy: Never
+          ports: [{name: http, containerPort: 8080}]
+          envFrom: [{configMapRef: {name: simuladores-config}}]
+          env:
+            - {name: SIMULADOR_MODULO, value: prestamos}
+            - {name: SERVICE_NAME, value: simulador-prestamos}
+            - {name: SIMULADOR_SEMILLA, value: "33"}
+            - {name: SIMULADOR_TOKENS_FILE, value: /secretos/tokens.json}
+          volumeMounts: [{name: tokens, mountPath: /secretos, readOnly: true}]
+          readinessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 3, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: http}, initialDelaySeconds: 10, periodSeconds: 20}
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+      volumes:
+        - name: tokens
+          secret: {secretName: simulador-prestamos-tokens, items: [{key: tokens.json, path: tokens.json}]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: simulador-usuarios
+  namespace: proyecto-final
+  labels: {tipo: simulador}
+spec:
+  selector: {app: simulador-usuarios}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: simulador-productos
+  namespace: proyecto-final
+  labels: {tipo: simulador}
+spec:
+  selector: {app: simulador-productos}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: simulador-prestamos
+  namespace: proyecto-final
+  labels: {tipo: simulador}
+spec:
+  selector: {app: simulador-prestamos}
+  ports: [{name: http, port: 8080, targetPort: http}]

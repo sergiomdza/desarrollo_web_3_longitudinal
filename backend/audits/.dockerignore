@@ -6,3 +6,6 @@ __pycache__
 *.pyc
 *.pyo
 .DS_Store
+# Kevin: claves/tokens de PRUEBA y ejecuciones locales de simuladores nunca entran al contexto de build.
+simuladores/.secretos
+simuladores/.ejecuciones

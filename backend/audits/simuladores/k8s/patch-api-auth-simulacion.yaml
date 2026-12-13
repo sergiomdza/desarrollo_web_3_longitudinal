@@ -1,0 +1,23 @@
+# Parche SOLO para el entorno aislado de simulación: hace que audits-api verifique
+# los tokens del emisor de PRUEBA (clave pública en el ConfigMap audits-auth-config,
+# creado por desplegar.sh). NO incluir en el despliegue normal: allí audits-auth-config
+# debe contener el emisor/audiencia/clave de Usuarios y Autenticación real (ver
+# docs/integracion.md). Sin ningún ConfigMap la API falla cerrada (503).
+#
+# Juan Ake: en los manifiestos finales (backend/audits/k8s/) basta con agregar a
+# audits-api el envFrom de abajo; el contenido del ConfigMap cambia por entorno.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audits-api
+  namespace: proyecto-final
+spec:
+  template:
+    spec:
+      containers:
+        - name: audits-api
+          envFrom:
+            - configMapRef:
+                name: audits-config
+            - configMapRef:
+                name: audits-auth-config

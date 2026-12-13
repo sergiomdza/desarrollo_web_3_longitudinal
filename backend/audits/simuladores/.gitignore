@@ -1,0 +1,4 @@
+# Claves y tokens de PRUEBA generados por simuladores/tokens.py: nunca se versionan.
+.secretos/
+# Logs y resultados de ejecuciones locales (las evidencias elegidas se copian a ../evidencias/).
+.ejecuciones/
