@@ -1,0 +1,275 @@
+{
+  "tipo_evidencia": "simulador -> Auditorías (tokens del emisor de PRUEBA, no de Usuarios real)",
+  "escenario": "recuperacion",
+  "inicio_utc": "2026-12-13T00:29:03+00:00",
+  "urls": {
+    "auditorias": "http://127.0.0.1:18001",
+    "usuarios": "http://127.0.0.1:18101",
+    "productos": "http://127.0.0.1:18102",
+    "prestamos": "http://127.0.0.1:18103"
+  },
+  "pasos": [
+    {
+      "paso": "recuperacion-lista-prestamos",
+      "destino": "prestamos GET /simulacion/pendientes",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-lista-prestamos",
+      "request_id_eco": "esc-20261213T002903-recuperacion-lista-prestamos",
+      "respuesta": {
+        "simulacion": true,
+        "durable": false,
+        "pendientes": [
+          {
+            "id_evento": "27283a71-b186-4fd9-96a5-b38370bf5209",
+            "modulo": "prestamos",
+            "accion": "solicitar",
+            "actor_id": "solicitante-sim-1",
+            "recurso_id": "prestamo-sim-7",
+            "fecha": "2026-12-13T00:28:42.583+00:00",
+            "detalles": {
+              "solicitante_id": "solicitante-sim-1",
+              "productos_ids": [
+                "producto-sim-28",
+                "producto-sim-38",
+                "producto-sim-40"
+              ],
+              "antes": {
+                "estado": "nuevo"
+              },
+              "despues": {
+                "estado": "solicitado"
+              },
+              "simulacion": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "paso": "recuperacion-reintentar-prestamos",
+      "destino": "prestamos POST /simulacion/pendientes/reintentar",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-reintentar-prestamos",
+      "request_id_eco": "esc-20261213T002903-recuperacion-reintentar-prestamos",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261213T002903-recuperacion-reintentar-prestamos",
+        "resultados": [
+          {
+            "id_evento": "27283a71-b186-4fd9-96a5-b38370bf5209",
+            "entregado": true,
+            "estado_http": 201,
+            "auditoria_id": "067e0439-7124-465b-b69a-9a5fbb2e2d3c",
+            "causa": null
+          }
+        ],
+        "pendientes_restantes": 0
+      }
+    },
+    {
+      "paso": "recuperacion-reintentar-otra-vez-prestamos",
+      "destino": "prestamos POST /simulacion/pendientes/reintentar",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-reintentar-otra-vez-prestamos",
+      "request_id_eco": "esc-20261213T002903-recuperacion-reintentar-otra-vez-prestamos",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261213T002903-recuperacion-reintentar-otra-vez-prestamos",
+        "resultados": [],
+        "pendientes_restantes": 0
+      }
+    },
+    {
+      "paso": "recuperacion-lista-usuarios",
+      "destino": "usuarios GET /simulacion/pendientes",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-lista-usuarios",
+      "request_id_eco": "esc-20261213T002903-recuperacion-lista-usuarios",
+      "respuesta": {
+        "simulacion": true,
+        "durable": false,
+        "pendientes": [
+          {
+            "id_evento": "40b2e025-2ea1-47c8-b7d4-f9dd297d0301",
+            "modulo": "usuarios",
+            "accion": "cambiar_rol",
+            "actor_id": "admin-sim-1",
+            "recurso_id": "usuario-sim-4",
+            "fecha": "2026-12-13T00:28:52.107+00:00",
+            "detalles": {
+              "antes": {
+                "rol": "Usuario"
+              },
+              "despues": {
+                "rol": "Admin"
+              },
+              "simulacion": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "paso": "recuperacion-reintentar-usuarios",
+      "destino": "usuarios POST /simulacion/pendientes/reintentar",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-reintentar-usuarios",
+      "request_id_eco": "esc-20261213T002903-recuperacion-reintentar-usuarios",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261213T002903-recuperacion-reintentar-usuarios",
+        "resultados": [
+          {
+            "id_evento": "40b2e025-2ea1-47c8-b7d4-f9dd297d0301",
+            "entregado": true,
+            "estado_http": 201,
+            "auditoria_id": "05b70f1d-68ec-4ade-a05b-7f3defe6d8a2",
+            "causa": null
+          }
+        ],
+        "pendientes_restantes": 0
+      }
+    },
+    {
+      "paso": "recuperacion-reintentar-otra-vez-usuarios",
+      "destino": "usuarios POST /simulacion/pendientes/reintentar",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-reintentar-otra-vez-usuarios",
+      "request_id_eco": "esc-20261213T002903-recuperacion-reintentar-otra-vez-usuarios",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261213T002903-recuperacion-reintentar-otra-vez-usuarios",
+        "resultados": [],
+        "pendientes_restantes": 0
+      }
+    },
+    {
+      "paso": "sin-duplicado-27283a71",
+      "destino": "auditorias GET /auditorias?modulo=prestamos&actor_id=solicitante-sim-1&accion=solicitar&limit=100",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-sin-duplicado-27283a71",
+      "request_id_eco": "esc-20261213T002903-sin-duplicado-27283a71",
+      "respuesta": {
+        "resumen": "{\"items\": [{\"id_evento\": \"27283a71-b186-4fd9-96a5-b38370bf5209\", \"modulo\": \"prestamos\", \"accion\": \"solicitar\", \"actor_id\": \"solicitante-sim-1\", \"recurso_id\": \"prestamo-sim-7\", \"fecha\": \"2026-12-13T00:28:42.583000Z\", \"detalles\": {\"solicitante_id\": \"solicitante-sim-1\", \"productos_ids\": [\"producto-sim-28\", \"producto-sim-38\", \"producto-sim-40\"], \"antes\": {\"estado\": \"nuevo\"}, \"despues\": {\"estado\": \"solicitado\"}, \"simulacion\": true}, \"id\": \"067e0439-7124-465b-b69a-9a5fbb2e2d3c\", \"registrada_en\": \"2026-12-13T00:29:03.337000Z\", \"version_esquema\": 2}, {\"id_evento\": \"3dd11804-b35d-434a-97a9-9a6b587bb93c\", \"modulo\": \"prestamos\", \"accion\": \"solicitar\", \"actor_id\": \"solicitante-sim-1\", \"recurso_id\": \"prestamo-sim-6\", \"fecha\": \"2026-12-13T00:28:42.562000Z\", \"detalles\": {\"solicitante_id\": \"solicitante-sim-1\", \"productos_ids\": [\"producto-sim-16\", \"producto-sim-22\", \"producto-sim-28\", \"producto-sim-52\"], \"antes\": {\"estado\": \"nuevo\"}, \"despues\": {\"estado\": \"solicitado\"}, \"simulacion\": true}, \"id\": \"793e4f1c-5c6c-4048-9c87-634c56d68d02\", \"registrada_en\": \"2026-12-13T00:28:42.565000Z\", \"version_esquema\": 2}, {\"id_evento\": \"6ee8f84d-28e2-41c2-b443-d5f66fb41de9\", \"modulo\": \"prestamos\", \"accion\": \"solicitar\", \"actor_id\": \"solicitante-sim-1\", \"recurso_id\": \"prestamo-sim-5\", \"fecha\": \"2026-12-13T00:28:42.541000Z\", \"detalles\": {\"solicitante_id\": \"solicitante-sim-1\", \"productos_ids\": [\"producto-sim-2\", \"producto-sim-30\", \"producto-sim-32\"], \"antes\": {\"estado\": \"nuevo\"}, \"despues\": {\"estado\": \"solicitad..."
+      }
+    },
+    {
+      "paso": "sin-duplicado-40b2e025",
+      "destino": "auditorias GET /auditorias?modulo=usuarios&actor_id=admin-sim-1&accion=cambiar_rol&limit=100",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002903-sin-duplicado-40b2e025",
+      "request_id_eco": "esc-20261213T002903-sin-duplicado-40b2e025",
+      "respuesta": {
+        "items": [
+          {
+            "id_evento": "40b2e025-2ea1-47c8-b7d4-f9dd297d0301",
+            "modulo": "usuarios",
+            "accion": "cambiar_rol",
+            "actor_id": "admin-sim-1",
+            "recurso_id": "usuario-sim-4",
+            "fecha": "2026-12-13T00:28:52.107000Z",
+            "detalles": {
+              "antes": {
+                "rol": "Usuario"
+              },
+              "despues": {
+                "rol": "Admin"
+              },
+              "simulacion": true
+            },
+            "id": "05b70f1d-68ec-4ade-a05b-7f3defe6d8a2",
+            "registrada_en": "2026-12-13T00:29:03.355000Z",
+            "version_esquema": 2
+          },
+          {
+            "id_evento": "aaf5cee2-1d5e-4738-a464-a534c3448c8b",
+            "modulo": "usuarios",
+            "accion": "cambiar_rol",
+            "actor_id": "admin-sim-1",
+            "recurso_id": "usuario-sim-4",
+            "fecha": "2026-12-13T00:28:42.433000Z",
+            "detalles": {
+              "antes": {
+                "rol": "Mod"
+              },
+              "despues": {
+                "rol": "Usuario"
+              },
+              "simulacion": true
+            },
+            "id": "0083a778-0f14-4f61-825a-ce79781ff3bd",
+            "registrada_en": "2026-12-13T00:28:42.436000Z",
+            "version_esquema": 2
+          }
+        ],
+        "total": 2,
+        "limit": 100,
+        "offset": 0
+      }
+    },
+    {
+      "paso": "recuperacion-operacion-nueva",
+      "destino": "prestamos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261213T002903-recuperacion-operacion-nueva",
+      "request_id_eco": "esc-20261213T002903-recuperacion-operacion-nueva",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-prestamos",
+        "request_id": "esc-20261213T002903-recuperacion-operacion-nueva",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "prestamo-sim-8",
+          "estado": "solicitado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "c7a6a39f-45b9-4631-90ef-d2299f3b334c",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "4a9aa214-b5b4-4b87-9666-1f6ec6701af9",
+          "nuevo": true
+        }
+      }
+    }
+  ]
+}

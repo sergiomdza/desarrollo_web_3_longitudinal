@@ -30,10 +30,12 @@ Documentación interactiva: `/docs`; definición real de la API: `/openapi.json`
 Los eventos nuevos no se editan ni borran. Los clientes del CRUD anterior deben
 usar el prefijo `/legacy/auditorias`; los detalles de compatibilidad están en la guía.
 
-Las operaciones requieren identidad y permisos. El punto de integración para el
-verificador de Kevin está preparado y falla cerrado: sin credenciales `401`, con
-credenciales todavía no verificadas `503`. No hay un token de prueba habilitado
-para la aplicación. La suite usa identidades aisladas solo dentro de tests.
+Las operaciones requieren un JWT en `Authorization: Bearer`, verificado localmente
+(firma, emisor, audiencia, expiración). `AUDITORIAS:POST` para registrar y
+`AUDITORIAS:GET` para consultar; el actor del evento debe ser el `sub` del token.
+Sin configuración `AUDITS_JWT_*` la API falla cerrada (`503`). Todas las respuestas
+llevan `X-Request-Id`. Contrato versionado en `contrato/openapi.yaml`. Detalles,
+guía para emisores, simuladores y pendientes: [docs/integracion.md](docs/integracion.md).
 
 ## Desarrollo local y pruebas
 
@@ -239,6 +241,9 @@ backend/audits/
 │   ├── calidad_cicd.md
 │   └── entrega_api_mongodb.md
 ├── tests/
+├── contrato/           # openapi.yaml generado desde la app + sincronizar.py
+├── simuladores/        # 3 emisores SIMULADOS, emisor de tokens de prueba, escenarios, k8s
+├── evidencias/         # resultados de ejecuciones reales (sin secretos)
 ├── ci/                 # render por SHA, humo Kind, trazabilidad del artefacto
 ├── carga/              # k6, SLO versionado, runner
 ├── scripts/probar_api_mongo.sh
@@ -250,8 +255,8 @@ backend/audits/
 └── README.md
 ```
 
-Las carpetas de contrato, despliegue final, simuladores y carga se integrarán por
-sus responsables; su ausencia no se presenta como trabajo terminado en esta parte.
+El despliegue final (`k8s/`) lo integra su responsable; su ausencia no se presenta
+como trabajo terminado.
 
 ---
 

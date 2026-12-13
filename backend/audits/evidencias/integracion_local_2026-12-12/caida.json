@@ -1,0 +1,135 @@
+{
+  "tipo_evidencia": "simulador -> Auditorías (tokens del emisor de PRUEBA, no de Usuarios real)",
+  "escenario": "caida",
+  "inicio_utc": "2026-12-13T00:28:42+00:00",
+  "urls": {
+    "auditorias": "http://127.0.0.1:18001",
+    "usuarios": "http://127.0.0.1:18101",
+    "productos": "http://127.0.0.1:18102",
+    "prestamos": "http://127.0.0.1:18103"
+  },
+  "pasos": [
+    {
+      "paso": "caida-prestamos-solicitar",
+      "destino": "prestamos POST /simulacion/operaciones",
+      "esperado": [
+        503,
+        504,
+        502
+      ],
+      "obtenido": 504,
+      "ok": true,
+      "request_id": "esc-20261213T002842-caida-prestamos-solicitar",
+      "request_id_eco": "esc-20261213T002842-caida-prestamos-solicitar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-prestamos",
+        "request_id": "esc-20261213T002842-caida-prestamos-solicitar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "prestamo-sim-7",
+          "estado": "solicitado"
+        },
+        "auditoria": {
+          "entregada": false,
+          "pendiente": true,
+          "id_evento": "27283a71-b186-4fd9-96a5-b38370bf5209",
+          "intentos": 4,
+          "estado_http": null,
+          "esperas_s": [
+            0.167,
+            0.418,
+            0.846
+          ]
+        },
+        "error": "auditorias_no_disponible",
+        "detail": "El cambio de negocio simulado se aplicó, pero el evento NO se entregó a Auditorías",
+        "destino": "http://127.0.0.1:18001/auditorias",
+        "causa": "ConnectTimeout: tiempo de espera agotado",
+        "tipo_falla": "timeout"
+      }
+    },
+    {
+      "paso": "caida-usuarios-cambiar-rol",
+      "destino": "usuarios POST /simulacion/operaciones",
+      "esperado": [
+        503,
+        504,
+        502
+      ],
+      "obtenido": 504,
+      "ok": true,
+      "request_id": "esc-20261213T002842-caida-usuarios-cambiar-rol",
+      "request_id_eco": "esc-20261213T002842-caida-usuarios-cambiar-rol",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-usuarios",
+        "request_id": "esc-20261213T002842-caida-usuarios-cambiar-rol",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "usuario-sim-4",
+          "estado": "rol_cambiado"
+        },
+        "auditoria": {
+          "entregada": false,
+          "pendiente": true,
+          "id_evento": "40b2e025-2ea1-47c8-b7d4-f9dd297d0301",
+          "intentos": 4,
+          "estado_http": null,
+          "esperas_s": [
+            0.167,
+            0.345,
+            0.509
+          ]
+        },
+        "error": "auditorias_no_disponible",
+        "detail": "El cambio de negocio simulado se aplicó, pero el evento NO se entregó a Auditorías",
+        "destino": "http://127.0.0.1:18001/auditorias",
+        "causa": "ConnectTimeout: tiempo de espera agotado",
+        "tipo_falla": "timeout"
+      }
+    },
+    {
+      "paso": "caida-pendientes-no-durables",
+      "destino": "prestamos GET /simulacion/pendientes",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261213T002842-caida-pendientes-no-durables",
+      "request_id_eco": "esc-20261213T002842-caida-pendientes-no-durables",
+      "respuesta": {
+        "simulacion": true,
+        "durable": false,
+        "pendientes": [
+          {
+            "id_evento": "27283a71-b186-4fd9-96a5-b38370bf5209",
+            "modulo": "prestamos",
+            "accion": "solicitar",
+            "actor_id": "solicitante-sim-1",
+            "recurso_id": "prestamo-sim-7",
+            "fecha": "2026-12-13T00:28:42.583+00:00",
+            "detalles": {
+              "solicitante_id": "solicitante-sim-1",
+              "productos_ids": [
+                "producto-sim-28",
+                "producto-sim-38",
+                "producto-sim-40"
+              ],
+              "antes": {
+                "estado": "nuevo"
+              },
+              "despues": {
+                "estado": "solicitado"
+              },
+              "simulacion": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
