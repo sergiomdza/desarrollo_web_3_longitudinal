@@ -12,6 +12,9 @@ rutas de compatibilidad; no se inventa un módulo para sus datos históricos.
 
 - [API, esquema, seguridad y pruebas](docs/api_mongodb.md).
 - [Entrega e interfaces para los siguientes integrantes](docs/entrega_api_mongodb.md).
+- [Observabilidad: métricas de negocio, dashboard, SLO, alertas y Loki](docs/observabilidad.md).
+- [Runbook por falla probable](docs/runbook.md) · [Ensayo de incidente y preguntas de defensa](docs/ensayo_incidente.md).
+- [Estado de la entrega: matriz requisito → responsable → evidencia](docs/estado_entrega.md).
 
 ## Endpoints
 
@@ -235,11 +238,16 @@ backend/audits/
 │   │   └── legacy.py
 │   ├── database.py
 │   ├── main.py
+│   ├── observabilidad.py     # métricas de negocio y contexto de errores
 │   └── logging_config.py
 ├── docs/
 │   ├── api_mongodb.md
 │   ├── calidad_cicd.md
-│   └── entrega_api_mongodb.md
+│   ├── entrega_api_mongodb.md
+│   ├── observabilidad.md
+│   ├── runbook.md
+│   ├── ensayo_incidente.md
+│   └── estado_entrega.md
 ├── tests/
 ├── contrato/           # openapi.yaml generado desde la app + sincronizar.py
 ├── simuladores/        # 3 emisores SIMULADOS, emisor de tokens de prueba, escenarios, k8s
@@ -279,12 +287,35 @@ La instrumentación está en `app/main.py` (librería `prometheus-fastapi-instru
 | `http_requests_inprogress` | Gauge | handler, method | Requests en curso |
 | `http_response_size_bytes` | Histogram (bytes) | handler, method | Tamaño de las respuestas |
 
-Prometheus agrega el label `app="audits-api"` al job `auditorias`, y el dashboard (`kubernetes/audits/grafana/audits-dashboard.json`, uid `audits-api`) filtra por ese label.
+El histograma de latencia incluye el bucket 0.3 s (umbral del SLO-1).
 
-Para levantar todo en Kind e importar el dashboard:
+Métricas de negocio (proyecto final, `app/observabilidad.py`; labels de catálogo cerrado, nunca IDs ni actor):
+
+| Métrica | Tipo | Labels | Qué cuenta |
+|---|---|---|---|
+| `auditorias_eventos_registrados_total` | Counter | modulo, accion | eventos nuevos confirmados en MongoDB (201) |
+| `auditorias_eventos_duplicados_total` | Counter | modulo | reintentos idempotentes (200) |
+| `auditorias_eventos_rechazados_total` | Counter | motivo | `POST /auditorias` no registrado (422, 401, 403, 409, 503…) |
+| `auditorias_mongo_errores_total` | Counter | operacion, tipo_error | fallas de MongoDB atendidas por la API |
+
+Auditorías no hace llamadas salientes: está exento de las métricas de dependencias (detalle en
+[docs/observabilidad.md](docs/observabilidad.md#5-dependencias-exención-de-métricas-salientes)).
+
+Prometheus agrega el label `app="audits-api"` al job `auditorias`, y el dashboard (`kubernetes/audits/grafana/audits-dashboard.json`, uid `audits-api`) filtra por ese label (constante, no editable). Secciones: SLO (p95 de negocio y tasa 5xx), negocio, operación/dependencias, logs Loki y los paneles HTTP del Proyecto 2.
+
+Importar dashboard y reglas de alerta en el Grafana compartido (idempotente):
 
 ```bash
-bash kubernetes/audits/levantar_metricas_audits.sh
+bash kubernetes/audits/importar_dashboard_audits.sh
+```
+
+Herramientas de diagnóstico y evidencia (detalle en la guía):
+
+```bash
+kubectl apply -f kubernetes/audits/observabilidad/alloy-simuladores.yaml          # logs de simuladores (entorno aislado)
+bash kubernetes/audits/observabilidad/rastrear_request_id.sh                      # misma petición en 2 servicios (Loki)
+bash kubernetes/audits/observabilidad/consultar_slo.sh <inicio UTC> <fin UTC>     # SLO de una ventana fija
+bash kubernetes/audits/observabilidad/probar_alerta_slo.sh --confirmar            # EXTRA alerta: Mongo caído y recuperación
 ```
 
 ---
@@ -317,6 +348,20 @@ logger.info("Auditoría creada", extra={"auditoria_id": 5})
 En Grafana (Explore -> Loki): `{app="audits-api"} | json`
 
 ---
+
+## Runbook (resumen)
+
+Detalle de cada escenario (síntomas, consulta, comprobación, acción, verificación y riesgos): [docs/runbook.md](docs/runbook.md).
+
+| Falla | Primer panel (dashboard `audits-api`) | Consulta Loki | Acción |
+|---|---|---|---|
+| MongoDB no disponible | SLO-2 tasa 5xx; Errores de MongoDB | `{app="audits-api"} \| json \| message="Error en la operación con MongoDB"` | revisar `statefulset/mongo` y endpoints; escalar a 1; nunca borrar el PVC |
+| Latencia alta | SLO-1 p95/p99; latencia por ruta | `{app="audits-api"} \| json \| message="Petición HTTP atendida" \| duracion_ms > 300` | `kubectl top`; réplicas/limits; índices de Mongo |
+| Pod caído o reiniciando | Réplicas que exponen métricas | `{app="audits-api"} \| json \| message=~"Servicio de auditorías.*"` | `describe`/`logs --previous`; escalar o `rollout undo` |
+| OOM / recurso saturado | Réplicas; requests en curso | (arranque posterior al OOM) | `kubectl top`; ajustar limits con lo medido |
+| Rechazos 401/403 | Rechazos por motivo | `{app="audits-api"} \| json \| message="Token rechazado"` | revisar emisor/audiencia/clave; renovar token de prueba |
+| Errores de contrato 422/409 | Rechazos por motivo | `{app="audits-api"} \| json \| message="Validación fallida"` | el emisor corrige su cuerpo según `contrato/openapi.yaml` |
+| Un emisor no contacta a Auditorías | Réplicas; eventos nuevos por módulo | `{app=~"simulador-.+"} \| json \| level="ERROR"` | escalar `audits-api`, revisar Service/URL del emisor; reenviar pendientes |
 
 ## Integrantes del equipo
 

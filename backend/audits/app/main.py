@@ -4,6 +4,7 @@ from app.logging_config import get_logger, setup_logging
 
 setup_logging()
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -17,6 +18,7 @@ from prometheus_fastapi_instrumentator import Instrumentator, metrics
 from app import autenticacion
 from app.contrato import construir_openapi
 from app.correlacion import CorrelacionMiddleware, instalar_en_logs
+from app import observabilidad
 from app.routers.auditorias import router as auditorias_router
 from app.routers.legacy import router as legacy_router
 
@@ -62,12 +64,24 @@ async def validacion_fallida(request: Request, exc: RequestValidationError):
 
 
 # Errores con MongoDB: la causa va dentro del mismo registro JSON (campo "error").
+# Juan Felipe: destino (host:puerto, sin credenciales), operación y tipo de error acotados,
+# más el contador auditorias_mongo_errores_total. La URI completa nunca se escribe.
 @app.exception_handler(PyMongoError)
 async def error_mongodb(request: Request, exc: PyMongoError):
+    ruta = getattr(request.scope.get("route"), "path", None)
+    operacion = observabilidad.operacion_mongo(request.method, ruta)
+    tipo_error = observabilidad.tipo_error_mongo(exc)
+    observabilidad.registrar_error_mongo(operacion, tipo_error)
+    setattr(request.state, observabilidad.ESTADO_MOTIVO, "persistencia_no_disponible")
     logger.error(
         "Error en la operación con MongoDB",
         exc_info=exc,
-        extra={"method": request.method, "path": request.url.path, "status_code": 503},
+        extra={
+            "method": request.method, "path": request.url.path, "status_code": 503,
+            "dependencia": "mongodb", "destino": observabilidad.destino_mongo(),
+            "base_datos": os.getenv("MONGO_DB"), "coleccion": os.getenv("MONGO_COLLECTION"),
+            "operacion": operacion, "tipo_error": tipo_error,
+        },
     )
     return JSONResponse(status_code=503, content={"detail": "Error al comunicarse con la base de datos"})
 
@@ -88,7 +102,11 @@ Instrumentator(
 ).add(
     metrics.requests()                            # total y por status code
 ).add(
-    metrics.latency(should_include_status=False)  # latencia (histograma, segundos)
+    # latencia (histograma, segundos). Buckets por defecto de la librería + 0.3 s (Juan
+    # Felipe): 0.3 es el umbral del SLO-1, así la fracción de peticiones <= 300 ms es exacta.
+    metrics.latency(should_include_status=False, buckets=(
+        0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.3, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, float("inf"),
+    ))
 ).add(
     lambda info: response_size.labels(info.modified_handler, info.method).observe(
         int(info.response.headers.get("Content-Length", 0))
@@ -111,5 +129,8 @@ app.include_router(legacy_router)
 
 # Kevin: X-Request-Id en todas las respuestas (el middleware más externo, después
 # de la instrumentación) y contrato OpenAPI enriquecido = contrato/openapi.yaml.
+# Juan Felipe: rechazos de POST /auditorias por motivo (dentro de la correlación, así
+# un error no controlado se cuenta como error_interno antes de que Kevin lo convierta en 500).
+app.add_middleware(observabilidad.RechazosMiddleware)
 app.add_middleware(CorrelacionMiddleware)
 app.openapi = lambda: construir_openapi(app)

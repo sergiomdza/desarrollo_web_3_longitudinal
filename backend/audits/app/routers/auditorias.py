@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
+from app import observabilidad
 from app.dependencies import Principal, escritura, get_collection, lectura
 from app.logging_config import get_logger
 from app.models import (
@@ -32,6 +33,11 @@ def crear_auditoria(
     repository: Annotated[AuditoriasRepository, Depends(get_repository)],
 ):
     if evento.actor_id != principal.actor_id or evento.modulo not in principal.modulos:
+        # Juan Felipe: causa acotada para el runbook 401/403 (sin el token ni el actor).
+        logger.warning("Evento rechazado: actor o módulo distinto de la identidad", extra={
+            "modulo": evento.modulo, "status_code": 403,
+            "causa": "actor_distinto" if evento.actor_id != principal.actor_id else "modulo_no_autorizado",
+        })
         raise HTTPException(403, "El actor o módulo no corresponde a la identidad autorizada")
     try:
         registrado, nuevo = repository.crear(evento)
@@ -39,7 +45,12 @@ def crear_auditoria(
         logger.warning("Conflicto de evento de auditoría", extra={"modulo": evento.modulo, "status_code": 409})
         raise HTTPException(409, "El id_evento ya fue utilizado con otros datos") from None
     response.status_code = 201 if nuevo else 200
-    # Punto de instrumentación para Juan Felipe: nuevo=False no es otro evento.
+    # Juan Felipe: se cuenta DESPUÉS de que el repositorio confirmó la inserción;
+    # nuevo=False (reintento idéntico) no es otro evento y va a su propio contador.
+    if nuevo:
+        observabilidad.evento_registrado(evento.modulo, evento.accion)
+    else:
+        observabilidad.evento_duplicado(evento.modulo)
     logger.info("Auditoría creada" if nuevo else "Auditoría ya registrada", extra={
         "auditoria_id": str(registrado.id), "modulo": evento.modulo,
         "accion": evento.accion, "nuevo": nuevo,
@@ -59,7 +70,13 @@ def listar_auditorias(
 ):
     if modulo is not None and accion is not None and accion not in ACCIONES_POR_MODULO[modulo]:
         raise HTTPException(422, "La acción no corresponde al módulo indicado")
-    return repository.listar(modulo=modulo, actor_id=actor_id, accion=accion, limit=limit, offset=offset)
+    pagina = repository.listar(modulo=modulo, actor_id=actor_id, accion=accion, limit=limit, offset=offset)
+    # Juan Felipe: log de consulta con filtros acotados; el valor de actor_id no se escribe.
+    logger.info("Consulta de auditorías", extra={
+        "modulo": modulo, "accion": accion, "filtro_actor": actor_id is not None,
+        "limit": limit, "offset": offset, "total": pagina.total, "devueltos": len(pagina.items),
+    })
+    return pagina
 
 
 @router.get("/{id}", response_model=AuditoriaEvento)
@@ -69,7 +86,9 @@ def obtener_auditoria(
     repository: Annotated[AuditoriasRepository, Depends(get_repository)],
 ):
     try:
-        return repository.obtener(str(id))
+        evento = repository.obtener(str(id))
     except AuditoriaNoEncontrada:
         logger.warning("Auditoría no encontrada", extra={"auditoria_id": str(id), "method": "GET"})
         raise HTTPException(404, "Auditoría no encontrada") from None
+    logger.info("Auditoría consultada", extra={"auditoria_id": str(id), "modulo": evento.modulo})
+    return evento

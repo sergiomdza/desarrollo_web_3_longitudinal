@@ -1,0 +1,105 @@
+{
+  "_descripcion": "Reglas de alerta de Grafana exclusivas de Auditorías (equipo 1). Responsable: Juan Felipe. Las importa kubernetes/audits/importar_dashboard_audits.sh por la API de provisioning; __PROMETHEUS_UID__ se sustituye por el UID real del datasource 'Prometheus' de la instalación (no se fija un ID de una máquina). Detalle y procedimiento de prueba: backend/audits/docs/observabilidad.md, sección 7.",
+  "carpeta": {"uid": "audits-equipo1", "title": "Auditorías (equipo 1)"},
+  "grupo": {"nombre": "audits-slo", "intervalo_s": 30},
+  "reglas": [
+    {
+      "uid": "audits-slo2-5xx",
+      "title": "Auditorías SLO-2: tasa 5xx > 1 %",
+      "ruleGroup": "audits-slo",
+      "folderUID": "audits-equipo1",
+      "condition": "C",
+      "for": "2m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "isPaused": false,
+      "labels": {"equipo": "1", "servicio": "audits-api", "slo": "SLO-2", "severidad": "critica"},
+      "annotations": {
+        "summary": "audits-api responde más de 1 % de 5xx durante 2 minutos",
+        "description": "Tasa 5xx (ventana 2 m) = {{ humanizePercentage $values.A.Value }}. Umbral SLO-2: 1 %. Primer paso: panel 'Errores de MongoDB' y Loki {app=\"audits-api\"} | json | level=\"ERROR\".",
+        "runbook_url": "backend/audits/docs/runbook.md#1-mongodb-no-disponible",
+        "__dashboardUid__": "audits-api",
+        "__panelId__": "107"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {"from": 300, "to": 0},
+          "datasourceUid": "__PROMETHEUS_UID__",
+          "model": {
+            "refId": "A",
+            "expr": "(sum(rate(http_requests_total{app=\"audits-api\",status=~\"5..\"}[2m])) or vector(0)) / sum(rate(http_requests_total{app=\"audits-api\"}[2m]))",
+            "instant": true,
+            "range": false,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {"from": 300, "to": 0},
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "datasource": {"type": "__expr__", "uid": "__expr__"},
+            "conditions": [
+              {
+                "type": "query",
+                "evaluator": {"type": "gt", "params": [0.01]},
+                "unloadEvaluator": {"type": "lt", "params": [0.005]}
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "audits-sin-replicas",
+      "title": "Auditorías: ninguna réplica expone métricas",
+      "ruleGroup": "audits-slo",
+      "folderUID": "audits-equipo1",
+      "condition": "C",
+      "for": "1m",
+      "noDataState": "Alerting",
+      "execErrState": "Error",
+      "isPaused": false,
+      "labels": {"equipo": "1", "servicio": "audits-api", "severidad": "critica"},
+      "annotations": {
+        "summary": "Prometheus no logra scrapear ningún pod de audits-api",
+        "description": "Pods arriba = {{ $values.A.Value }}. Sin réplicas no hay métricas HTTP y la regla SLO-2 queda sin datos (por eso esta regla existe). Revisar kubectl -n proyecto-final get pods -l app=audits-api.",
+        "runbook_url": "backend/audits/docs/runbook.md#3-pod-caído-o-reiniciando",
+        "__dashboardUid__": "audits-api",
+        "__panelId__": "114"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": {"from": 300, "to": 0},
+          "datasourceUid": "__PROMETHEUS_UID__",
+          "model": {
+            "refId": "A",
+            "expr": "count(up{app=\"audits-api\"} == 1) or vector(0)",
+            "instant": true,
+            "range": false,
+            "intervalMs": 1000,
+            "maxDataPoints": 43200
+          }
+        },
+        {
+          "refId": "C",
+          "relativeTimeRange": {"from": 300, "to": 0},
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "datasource": {"type": "__expr__", "uid": "__expr__"},
+            "conditions": [{"type": "query", "evaluator": {"type": "lt", "params": [1]}}]
+          }
+        }
+      ]
+    }
+  ]
+}

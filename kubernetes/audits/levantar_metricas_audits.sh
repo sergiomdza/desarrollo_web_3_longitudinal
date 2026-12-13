@@ -12,21 +12,15 @@
 #   2. Actualiza el Deployment audits-api para usar esa imagen.
 #   3. Aplica monitoring_tools.yaml (Prometheus + Grafana) en proyecto-final
 #      y reinicia ambos para que tomen la configuración nueva.
-#   4. Importa el dashboard kubernetes/audits/grafana/audits-dashboard.json.
-#   5. Genera tráfico de prueba para que los paneles tengan datos.
+#   4. Importa dashboard y alertas con importar_dashboard_audits.sh.
+#   NOTA: la imagen audits-api:local es solo para desarrollo; el despliegue entregable
+#   usa la imagen por SHA (backend/audits/ci/render.sh).
 # =============================================================================
 set -euo pipefail
 
 NS="proyecto-final"
 IMAGE="audits-api:local"
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-DASHBOARD="$REPO_ROOT/kubernetes/audits/grafana/audits-dashboard.json"
-GRAFANA_USER="grafana_admin"
-GRAFANA_PASS="web3"
-PF_PIDS=()
-
-cleanup() { for p in "${PF_PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done; }
-trap cleanup EXIT
 
 paso() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
@@ -80,42 +74,12 @@ kubectl -n "$NS" rollout restart deployment prometheus grafana
 kubectl -n "$NS" rollout status deployment prometheus --timeout=180s
 kubectl -n "$NS" rollout status deployment grafana --timeout=180s
 
-# --- 4. Port-forwards ----------------------------------------------------------
-paso "Abriendo port-forwards (temporales)"
-kubectl -n "$NS" port-forward svc/grafana-service 3000:3000 >/dev/null 2>&1 & PF_PIDS+=($!)
-kubectl -n "$NS" port-forward svc/audits-service 8001:8001 >/dev/null 2>&1 & PF_PIDS+=($!)
-for i in $(seq 1 30); do
-  curl -s -o /dev/null http://localhost:3000/api/health && curl -s -o /dev/null http://localhost:8001/health && break
-  sleep 1
-done
-
-# --- 5. Dashboard --------------------------------------------------------------
-paso "Importando dashboard en Grafana"
-printf '{"dashboard": %s, "overwrite": true}' "$(cat "$DASHBOARD")" \
-  | curl -sS -u "$GRAFANA_USER:$GRAFANA_PASS" -H 'Content-Type: application/json' \
-      -X POST http://localhost:3000/api/dashboards/db --data-binary @-
-echo
-
-# --- 6. Tráfico de prueba --------------------------------------------------------
-paso "Generando tráfico de prueba (~1 minuto)"
-API=http://localhost:8001
-for ronda in $(seq 1 30); do
-  id=$((900000 + RANDOM))
-  curl -s -o /dev/null -X POST "$API/auditorias" -H 'Content-Type: application/json' \
-    -d '{"id":'"$id"',"nombre":"Prueba metricas","usuario":"juan.cervantes","fecha":"2026-11-13T10:00:00"}'
-  curl -s -o /dev/null "$API/auditorias"
-  curl -s -o /dev/null "$API/auditorias/$id"
-  curl -s -o /dev/null -X PUT "$API/auditorias/$id" -H 'Content-Type: application/json' -d '{"nombre":"Editada"}'
-  curl -s -o /dev/null "$API/auditorias/999999999"                      # 404
-  curl -s -o /dev/null -X POST "$API/auditorias" -H 'Content-Type: application/json' -d '{"id":"x"}'  # 422
-  curl -s -o /dev/null -X DELETE "$API/auditorias/$id"
-  sleep 2
-done
+# --- 4. Dashboard y alertas ---------------------------------------------------
+# (Juan Felipe, proyecto final) La importación vive en un solo script; el tráfico de
+# prueba del Proyecto 2 usaba el CRUD anterior sin autenticación y ya no aplica.
+paso "Importando dashboard y alertas de Auditorías"
+bash "$REPO_ROOT/kubernetes/audits/importar_dashboard_audits.sh"
 
 paso "Listo"
-cat <<EOF
-- Prometheus (Targets):  kubectl -n $NS port-forward svc/prometheus-service 9090:9090
-                         -> http://localhost:9090/targets  (job "auditorias" en UP)
-- Grafana:               kubectl -n $NS port-forward svc/grafana-service 3000:3000
-                         -> http://localhost:3000/d/audits-api  (usuario $GRAFANA_USER / $GRAFANA_PASS)
-EOF
+echo "Tráfico con datos de negocio: simuladores (backend/audits/docs/integracion.md) o k6 (backend/audits/carga/README.md)."
+echo "Guía de observabilidad: backend/audits/docs/observabilidad.md"

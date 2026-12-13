@@ -1,0 +1,142 @@
+# Colector de logs EXCLUSIVO de los emisores simulados de Auditorías (responsable: Juan Felipe).
+#
+# Por qué existe: el Alloy compartido (kubernetes/logging.yaml, stack de todo el grupo) solo
+# recoge pods cuyo label app está en su lista fija, que incluye audits-api pero NO
+# simulador-*. Sin este colector, Loki no tendría el lado del emisor y no se podría mostrar
+# una petición a través de dos servicios con el mismo request_id.
+#
+# No modifica el stack compartido: es un Deployment aparte, con nombres propios, que solo
+# descubre pods con el label tipo=simulador y envía al MISMO Loki (loki-service) con las
+# mismas etiquetas (namespace, app, pod, container) que usa el Alloy compartido.
+# Se aplica solo en el entorno aislado de pruebas, junto con los simuladores:
+#   kubectl apply -f kubernetes/audits/observabilidad/alloy-simuladores.yaml
+# Se retira con:
+#   kubectl delete -f kubernetes/audits/observabilidad/alloy-simuladores.yaml
+# Alternativa definitiva (requiere al dueño del stack compartido): agregar
+# simulador-usuarios,simulador-productos,simulador-prestamos al selector de logging.yaml.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: audits-alloy-simuladores
+  namespace: proyecto-final
+  labels: {tipo: simulador-observabilidad}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: audits-alloy-simuladores
+  namespace: proyecto-final
+  labels: {tipo: simulador-observabilidad}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: audits-alloy-simuladores
+  namespace: proyecto-final
+  labels: {tipo: simulador-observabilidad}
+subjects:
+  - kind: ServiceAccount
+    name: audits-alloy-simuladores
+    namespace: proyecto-final
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: audits-alloy-simuladores
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audits-alloy-simuladores-config
+  namespace: proyecto-final
+  labels: {tipo: simulador-observabilidad}
+data:
+  config.alloy: |
+    // Solo pods de los emisores SIMULADOS (label tipo=simulador) en proyecto-final.
+    discovery.kubernetes "simuladores" {
+      role = "pod"
+      namespaces {
+        names = ["proyecto-final"]
+      }
+      selectors {
+        role  = "pod"
+        label = "tipo=simulador"
+      }
+    }
+
+    // Mismas etiquetas que el Alloy compartido, para consultar ambos servicios juntos.
+    discovery.relabel "simuladores" {
+      targets = discovery.kubernetes.simuladores.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label  = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_label_app"]
+        target_label  = "app"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_name"]
+        target_label  = "pod"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label  = "container"
+      }
+    }
+
+    loki.source.kubernetes "simuladores" {
+      targets    = discovery.relabel.simuladores.output
+      forward_to = [loki.write.compartido.receiver]
+    }
+
+    loki.write "compartido" {
+      endpoint {
+        url = "http://loki-service.proyecto-final.svc.cluster.local:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audits-alloy-simuladores
+  namespace: proyecto-final
+  labels: {app: audits-alloy-simuladores, tipo: simulador-observabilidad}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: audits-alloy-simuladores}
+  template:
+    metadata:
+      labels: {app: audits-alloy-simuladores, tipo: simulador-observabilidad}
+    spec:
+      serviceAccountName: audits-alloy-simuladores
+      containers:
+        - name: alloy
+          # Misma imagen y versión que el Alloy compartido (ya presente en el nodo de Kind).
+          image: grafana/alloy:v1.21.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - run
+            - /etc/alloy/config.alloy
+            - --storage.path=/var/lib/alloy
+            - --disable-reporting
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alloy, readOnly: true}
+            - {name: data, mountPath: /var/lib/alloy}
+      volumes:
+        - name: config
+          configMap: {name: audits-alloy-simuladores-config}
+        - name: data
+          emptyDir: {}
