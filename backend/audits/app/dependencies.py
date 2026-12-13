@@ -8,7 +8,9 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app import autenticacion
 from app.models import Modulo
 
 
@@ -19,14 +21,28 @@ class Principal:
     modulos: frozenset[Modulo] = frozenset()
 
 
-def get_principal(request: Request) -> Principal:
+# Kevin: esquema Bearer documentado en OpenAPI (BearerJWT). auto_error=False para
+# responder 401 propio con WWW-Authenticate en lugar del 403 por defecto de FastAPI.
+bearer = HTTPBearer(
+    auto_error=False, scheme_name="BearerJWT", bearerFormat="JWT",
+    description="JWT verificado localmente por Auditorías (ver docs/integracion.md).",
+)
+
+
+def get_principal(
+    request: Request,
+    credenciales: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> Principal:
     principal = getattr(request.state, "audits_principal", None)
     if isinstance(principal, Principal):
         return principal
-    if not request.headers.get("Authorization") and not request.cookies.get("access_token"):
+    if credenciales is None:
+        # Solo se acepta el encabezado Authorization: Bearer (no cookies ni headers de permisos).
         raise HTTPException(401, "Se requiere autenticación", headers={"WWW-Authenticate": "Bearer"})
-    # Fallo cerrado: tener un token sin un verificador NO prueba una identidad.
-    raise HTTPException(503, "El adaptador de autenticación todavía no está configurado")
+    # Fallo cerrado: sin verificador configurado se responde 503 (app.autenticacion).
+    principal = autenticacion.autenticar(credenciales.credentials)
+    request.state.audits_principal = principal
+    return principal
 
 
 def require_permission(permiso: str):

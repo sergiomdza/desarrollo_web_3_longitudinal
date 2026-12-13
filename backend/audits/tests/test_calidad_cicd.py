@@ -131,7 +131,7 @@ def test_contrato_openapi_expone_operaciones_y_respuestas():
     assert set(componentes["PaginaAuditorias"]["required"]) == {"items", "total", "limit", "offset"}
 
 
-@pytest.mark.xfail(strict=True, reason="PENDIENTE: middleware X-Request-Id (Kevin/Juan Felipe). Al implementarlo esta prueba pasa y strict obliga a quitar el xfail.")
+# Kevin: middleware X-Request-Id implementado (app/correlacion.py); se retiró el xfail estricto.
 def test_request_id_concurrente_no_se_mezcla(client):
     ids = [f"req-{uuid4()}" for _ in range(24)]
     with ThreadPoolExecutor(max_workers=8) as pool:

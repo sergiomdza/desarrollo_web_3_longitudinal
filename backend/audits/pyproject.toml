@@ -12,7 +12,9 @@ dependencies = [
     "fastapi (>=0.142.0,<0.143.0)",
     "uvicorn (>=0.54.0,<0.55.0)",
     "prometheus-fastapi-instrumentator (>=8.1.0,<9.0.0)",
-    "python-dotenv (>=1.2.3,<2.0.0)"
+    "python-dotenv (>=1.2.3,<2.0.0)",
+    # Kevin (autenticación): verificación local de JWT firmados (RS256/ES256/HS256).
+    "pyjwt[crypto] (>=2.10,<3.0.0)"
 ]
 
 
@@ -25,7 +27,14 @@ dev = [
     "pytest (>=8,<10)",
     "pytest-cov (>=6,<8)",
     "httpx (>=0.28,<1)",
-    "ruff (>=0.14,<1)"
+    "ruff (>=0.14,<1)",
+    # Kevin (contrato): lectura de contrato/openapi.yaml en la prueba de equivalencia.
+    "pyyaml (>=6,<7)"
+]
+# Kevin (simuladores): cliente HTTP de los emisores simulados. No se instala en la
+# imagen de la API (Dockerfile usa --only main); solo en simuladores/Dockerfile.
+simuladores = [
+    "httpx (>=0.28,<1)"
 ]
 
 [tool.pytest.ini_options]

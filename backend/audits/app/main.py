@@ -14,15 +14,22 @@ from prometheus_client import Histogram
 from pymongo.errors import PyMongoError
 from prometheus_fastapi_instrumentator import Instrumentator, metrics
 
+from app import autenticacion
+from app.contrato import construir_openapi
+from app.correlacion import CorrelacionMiddleware, instalar_en_logs
 from app.routers.auditorias import router as auditorias_router
 from app.routers.legacy import router as legacy_router
 
+# Kevin: request_id en todos los logs emitidos durante una petición.
+instalar_en_logs()
 logger = get_logger("app")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Servicio de auditorías iniciado")
+    # Kevin: carga la verificación JWT al arrancar; si falta, la API falla cerrada (503).
+    autenticacion.inicializar_desde_entorno()
     yield
     logger.info("Servicio de auditorías detenido")
 
@@ -101,3 +108,8 @@ def health_check():
 # Se mantiene la instrumentación y los handlers anteriores para todas las rutas.
 app.include_router(auditorias_router)
 app.include_router(legacy_router)
+
+# Kevin: X-Request-Id en todas las respuestas (el middleware más externo, después
+# de la instrumentación) y contrato OpenAPI enriquecido = contrato/openapi.yaml.
+app.add_middleware(CorrelacionMiddleware)
+app.openapi = lambda: construir_openapi(app)
