@@ -42,6 +42,12 @@ spec:
             - name: MONGO_PORT
               value: "27017"
 
+            - name: USERS_SERVICE_URL
+              value: http://users-service:8000
+
+            - name: PRODUCTS_SERVICE_URL
+              value: http://categorias-ubicaciones-service:8000
+
             - name: MONGO_DB
               valueFrom:
                 configMapKeyRef:
