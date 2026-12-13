@@ -2,6 +2,10 @@ Equipo #4
 
 Descripcion del modulo: El módulo esta destinado a gestionar solicitudes y préstamos de activos realizadas por el sistema. Este módulo nos permite crear, actualizar, eliminar y consultar en las distintas peticiones de los usuarios. Las distintas petiviones se encuentran en una base de datos.
 
+Entidades involucradas:
+Usuarios // Comunica por medio de httpx para iniciar sesión y en base a los permisos de la cuenta los endpoints que podrás usar.
+Productos // 
+
 Tabla de enpoints:
 health_router // GET que recibe el status para saber si esta funcionando.
 
@@ -11,6 +15,8 @@ POST Requests // Generas un request llenando los datos.
 GET Requests {id} // Consulta el request de la bd que contenga el ID ingresado.
 PUT Requests // Actualiza el request ingresado.
 DELETE Requests // Elimina el request ingresado por ID.
+PUT Requests {id} Approval // Marca una solicitud como aceptada o denegada
+PUT Requests {id} Complete // Marca una solicitud como completada.
 
 Instrucciones para levantar:
 Para crear el namespace si no lo tienes creado aplica kubectl create namespace proyecto-final
@@ -27,6 +33,11 @@ Probar API:
 kubectl port-forward svc/mongo-service 27017:27017 -n proyecto-final
 2.Despues correr el crud en una terminal que a punte a /requests
 poetry run uvicorn app.main:app --reload
+
+Correr servicios:
+Para correr el los distintos servicios dentro de la carpeta de cada módulo en una terminal separada corre los siguientes comandos
+poetry run uvicorn app.main:app --reload --port (Numero del puerto que gustes que no repita con el de otro modulo)
+kubectl port-forward service/mongo-service 27017:27017 -n proyecto-final
 
 Ejecutar script para crear la tabla "Requests" y poblarlo:
 1. Ir al dirrectorio de requests
