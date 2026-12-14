@@ -1,0 +1,26 @@
+# CPU (milicores) y memoria por pod cada 10 s, tomados de la API de métricas
+# (metrics-server) durante la prueba. rep = réplicas actuales/deseadas del HPA,
+# hpa = % de CPU promedio sobre requests (150m).
+# backe = Usuarios (Equipo 5), mongo = MongoDB, notif = Notificaciones.
+10:38:51 p.m. REPOSO rep=2/2 hpa=6% backe 14m 148Mi | backe 12m 143Mi | mongo 16m 109Mi | notif 10m 50Mi | notif 9m 60Mi
+10:40:02 p.m. rep=2/2 hpa=6% backe 14m 146Mi | backe 12m 143Mi | mongo 17m 98Mi | notif 9m 50Mi | notif 12m 60Mi
+10:40:12 p.m. rep=2/2 hpa=7% backe 16m 146Mi | backe 12m 143Mi | mongo 62m 115Mi | notif 48m 50Mi | notif 14m 59Mi
+10:40:32 p.m. rep=2/2 hpa=21% backe 44m 149Mi | backe 1145m 149Mi | mongo 62m 133Mi | notif 235m 62Mi | notif 15m 58Mi
+10:40:42 p.m. rep=2/3 hpa=84% backe 16m 148Mi | backe 23m 148Mi | mongo 36m 137Mi | notif 49m 68Mi | notif 74m 61Mi
+10:41:02 p.m. rep=3/3 hpa=41% backe 18m 150Mi | backe 45m 159Mi | mongo 71m 120Mi | notif 501m 51Mi | notif 76m 68Mi | notif 94m 0Mi
+10:41:12 p.m. rep=3/3 hpa=57% backe 17m 151Mi | backe 49m 158Mi | mongo 71m 120Mi | notif 501m 51Mi | notif 169m 67Mi | notif 139m 66Mi
+10:41:32 p.m. rep=3/3 hpa=103% backe 20m 150Mi | backe 75m 154Mi | mongo 130m 124Mi | notif 151m 66Mi | notif 246m 64Mi | notif 201m 65Mi
+10:41:42 p.m. rep=3/5 hpa=149% backe 58m 147Mi | backe 92m 151Mi | mongo 229m 128Mi | notif 135m 66Mi | notif 319m 64Mi | notif 287m 62Mi
+10:42:02 p.m. rep=5/5 hpa=165% backe 58m 147Mi | backe 139m 148Mi | mongo 290m 129Mi | notif 477m 35Mi | notif 475m 40Mi | notif 135m 66Mi | notif 319m 64Mi | notif 289m 60Mi
+10:42:12 p.m. rep=5/5 hpa=165% backe 162m 151Mi | backe 68m 146Mi | mongo 363m 119Mi | notif 493m 55Mi | notif 382m 56Mi | notif 157m 69Mi | notif 354m 60Mi | notif 316m 60Mi
+10:42:33 p.m. rep=5/5 hpa=184% backe 75m 144Mi | backe 77m 143Mi | mongo 389m 100Mi | notif 32m 50Mi | notif 10m 51Mi | notif 164m 61Mi | notif 368m 60Mi | notif 326m 64Mi
+10:42:42 p.m. rep=5/5 hpa=144% backe 74m 143Mi | backe 88m 143Mi | mongo 498m 111Mi | notif 13m 49Mi | notif 17m 49Mi | notif 181m 60Mi | notif 397m 66Mi | notif 326m 64Mi
+10:43:02 p.m. rep=5/5 hpa=124% backe 78m 142Mi | backe 82m 143Mi | mongo 465m 119Mi | notif 13m 49Mi | notif 15m 49Mi | notif 179m 59Mi | notif 389m 62Mi | notif 337m 63Mi
+10:43:32 p.m. rep=5/5 hpa=115% backe 74m 142Mi | backe 87m 143Mi | mongo 504m 103Mi | notif 11m 47Mi | notif 11m 47Mi | notif 162m 59Mi | notif 392m 58Mi | notif 318m 60Mi
+10:43:42 p.m. rep=5/5 hpa=119% backe 81m 142Mi | backe 80m 142Mi | mongo 549m 110Mi | notif 13m 47Mi | notif 14m 47Mi | notif 167m 58Mi | notif 400m 58Mi | notif 316m 59Mi
+10:44:02 p.m. rep=5/5 hpa=121% backe 65m 142Mi | backe 86m 142Mi | mongo 560m 131Mi | notif 12m 47Mi | notif 10m 47Mi | notif 161m 58Mi | notif 375m 59Mi | notif 321m 59Mi
+10:44:12 p.m. rep=5/5 hpa=117% backe 63m 146Mi | backe 89m 143Mi | mongo 584m 118Mi | notif 9m 47Mi | notif 11m 47Mi | notif 161m 59Mi | notif 375m 58Mi | notif 305m 59Mi
+10:44:32 p.m. rep=5/5 hpa=114% backe 66m 145Mi | backe 82m 142Mi | mongo 613m 121Mi | notif 11m 47Mi | notif 11m 47Mi | notif 171m 58Mi | notif 382m 58Mi | notif 303m 59Mi
+10:44:42 p.m. rep=5/5 hpa=117% backe 42m 142Mi | backe 66m 142Mi | mongo 585m 122Mi | notif 7m 47Mi | notif 7m 47Mi | notif 100m 58Mi | notif 236m 57Mi | notif 154m 59Mi
+10:45:02 p.m. rep=5/5 hpa=67% backe 24m 141Mi | backe 23m 142Mi | mongo 194m 109Mi | notif 7m 47Mi | notif 4m 47Mi | notif 42m 57Mi | notif 128m 58Mi | notif 94m 59Mi
+10:45:22 p.m. rep=5/5 hpa=36% backe 21m 142Mi | backe 16m 143Mi | mongo 133m 110Mi | notif 4m 47Mi | notif 4m 47Mi | notif 42m 57Mi | notif 128m 58Mi | notif 94m 59Mi

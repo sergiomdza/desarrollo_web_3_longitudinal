@@ -13,8 +13,8 @@ spec:
     kind: Deployment
     name: notificaciones
   # min 2: alta disponibilidad aunque no haya carga (un pod puede caerse).
-  # max 5: con 5 pods x 500m de límite se cubren ~2.5 CPU, más de lo que la
-  # laptop del equipo puede dar sin ahogar a Mongo y al resto del cluster.
+  # max 5: 5 pods x 250m reservados = 1.25 CPU; más réplicas ahogarían a
+  # MongoDB y al resto del cluster en una laptop.
   minReplicas: 2
   maxReplicas: 5
   metrics:
@@ -23,7 +23,7 @@ spec:
         name: cpu
         target:
           type: Utilization
-          # % sobre requests.cpu (150m): escala cuando un pod pasa de ~105m.
+          # % sobre requests.cpu (250m): escala cuando el promedio pasa de ~175m.
           averageUtilization: 70
   behavior:
     scaleUp:

@@ -1,0 +1,34 @@
+Prueba: MODO=carga, 30 VUs (30 s calentamiento, 1 min rampa, 3 min sostenida, 30 s bajada)
+Imagen: notifications:a37e8467 (sin índices de listado ni caché de contactos)
+Inicio k6: 2026-12-13 22:39:58 (hora de CDMX)
+
+     ✓ obtener 200/404
+     ✓ evento 200
+     ✓ listar 200
+     ✗ crear 201
+      ↳  99% — ✓ 1451 / ✗ 3
+     ✓ borrar 204
+     ✓ actualizar 200
+
+     checks.........................: 99.97% ✓ 12637     ✗ 3    
+     data_received..................: 52 MB  165 kB/s
+     data_sent......................: 3.3 MB 10 kB/s
+   ✓ errores_5xx....................: 0.02%  ✓ 3         ✗ 12637
+     http_req_blocked...............: avg=40.28µs  med=17.73µs  p(90)=24.98µs  p(95)=58.86µs  p(99)=382.57µs max=33.35ms 
+     http_req_connecting............: avg=2.29µs   med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=1.73ms  
+   ✓ http_req_duration..............: avg=65.33ms  med=32.99ms  p(90)=156.79ms p(95)=238.92ms p(99)=450.46ms max=4.96s   
+       { expected_response:true }...: avg=65.41ms  med=33.37ms  p(90)=158.08ms p(95)=239.23ms p(99)=450.07ms max=4.96s   
+     http_req_failed................: 1.44%  ✓ 183       ✗ 12517
+     http_req_receiving.............: avg=1.16ms   med=295.44µs p(90)=2.16ms   p(95)=4.2ms    p(99)=16.5ms   max=175.47ms
+     http_req_sending...............: avg=215.53µs med=65.51µs  p(90)=203.3µs  p(95)=364.21µs p(99)=2.06ms   max=88.53ms 
+     http_req_tls_handshaking.......: avg=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=63.95ms  med=31.73ms  p(90)=153.73ms p(95)=235.62ms p(99)=449.66ms max=4.96s   
+     http_reqs......................: 12700  40.251111/s
+     iteration_duration.............: avg=573.08ms med=565.8ms  p(90)=741.21ms p(95)=812.36ms p(99)=1.05s    max=2.26s   
+     iterations.....................: 12131  38.447734/s
+     respuestas_por_codigo..........: 12640  40.060948/s
+     vus............................: 2      min=0       max=30 
+     vus_max........................: 30     min=30      max=30 
+
+Nota: http_req_failed (1.44 %) cuenta los 404 provocados a propósito
+(5 % de las consultas por ID). El SLO de errores usa errores_5xx (0.02 %).

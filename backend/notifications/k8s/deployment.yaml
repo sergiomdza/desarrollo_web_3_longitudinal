@@ -85,18 +85,18 @@ spec:
               exec:
                 command: ["sleep", "5"]
 
-          # Valores justificados con la prueba de carga (ver carga/REPORTE.md):
-          # - En reposo cada pod usa ~3 m de CPU y ~70 Mi de memoria.
-          # - Con la carga sostenida de 30 usuarios virtuales cada pod llega
-          #   a ~250 m de CPU y ~90 Mi de memoria.
-          # requests = consumo típico bajo carga normal (lo que el scheduler
-          # reserva y la base del % del HPA); limits = margen para picos sin
-          # que un pod acapare el nodo. La memoria casi no crece con la carga,
-          # por eso su límite es solo ~2.5x el uso observado.
+          # Valores medidos en la prueba de carga (carga/REPORTE.md#requests-y-limits):
+          # - Reposo: ~10m de CPU y 47-60 Mi por pod.
+          # - Carga sostenida de 30 VUs: los pods con tráfico usan 300-400m y
+          #   uno llegó al límite anterior de 500m (quedó estrangulado);
+          #   la memoria nunca pasó de 70 Mi.
+          # requests: lo que un pod usa con tráfico normal (base del % del HPA).
+          # limits: 1 CPU = lo máximo que aprovecha un proceso de Uvicorn;
+          #   memoria ~3.5x lo observado para picos sin riesgo de OOMKilled.
           resources:
             requests:
-              cpu: "150m"
+              cpu: "250m"
               memory: "96Mi"
             limits:
-              cpu: "500m"
+              cpu: "1000m"
               memory: "256Mi"
