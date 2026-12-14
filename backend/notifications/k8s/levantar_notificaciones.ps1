@@ -6,7 +6,7 @@
 #
 # Uso (PowerShell, desde la raíz del repo o desde cualquier carpeta):
 #   powershell -ExecutionPolicy Bypass -File backend\notifications\k8s\levantar_notificaciones.ps1
-#   ... -Construir       # construye la imagen con el código local en vez de jalarla de GHCR
+#   ... -Construir       # construye la imagen de Notificaciones con el código local en vez de jalarla de GHCR
 #   ... -SinPortForward  # no abre los port-forward al final
 #
 # Requiere en el PATH: docker (Docker Desktop corriendo), kind, kubectl y git.
@@ -47,13 +47,13 @@ function Esperar($recurso, $ns = $NS) {
 }
 
 # Jala la imagen; si no se puede (privada, sin red), la construye localmente.
-function Asegurar-Imagen($imagen, $contexto, $dockerfile) {
-    if (-not $Construir) {
+function Asegurar-Imagen($imagen, $contexto, $dockerfile, [bool]$forzar = $false) {
+    if (-not $forzar) {
         docker pull $imagen 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) { Write-Host "  Imagen jalada de GHCR: $imagen"; return $true }
         Aviso "No se pudo jalar $imagen; se construye con el código local."
     }
-    docker build -t $imagen -f $dockerfile $contexto
+    docker build -t $imagen -f $dockerfile $contexto | Out-Host
     if ($LASTEXITCODE -ne 0) { [void]$Fallos.Add("build $imagen"); return $false }
     return $false
 }
@@ -121,7 +121,7 @@ if ($imagen -like '*SHA_PENDIENTE') {
     $Construir = $true
 }
 Write-Host "  Imagen: $imagen"
-[void](Asegurar-Imagen $imagen $Modulo (Join-Path $Modulo 'Dockerfile'))
+[void](Asegurar-Imagen $imagen $Modulo (Join-Path $Modulo 'Dockerfile') ([bool]$Construir))
 kind load docker-image $imagen --name $Cluster
 
 foreach ($f in 'configmap.yaml', 'secret.yaml', 'service.yaml', 'deployment.yaml', 'hpa.yaml', 'pdb.yaml') {
