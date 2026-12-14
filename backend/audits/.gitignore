@@ -5,3 +5,6 @@ __pycache__/
 .coverage
 htmlcov/
 coverage.xml
+
+# Documentos Word de entrega: se entregan por Teams, no se versionan
+*.docx
