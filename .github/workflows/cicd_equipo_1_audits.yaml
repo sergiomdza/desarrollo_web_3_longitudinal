@@ -68,6 +68,9 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     defaults:
       run:
+        # shell explícito = bash --noprofile --norc -eo pipefail: sin pipefail, `pytest | tee`
+        # y `trivy | tee` devolvían el estado de tee y las puertas no bloqueaban.
+        shell: bash
         working-directory: backend/audits
     outputs:
       image_ref: ${{ steps.ref.outputs.image_ref }}
@@ -259,6 +262,9 @@ jobs:
       contents: read
     defaults:
       run:
+        # shell explícito = bash --noprofile --norc -eo pipefail: sin pipefail, `pytest | tee`
+        # y `trivy | tee` devolvían el estado de tee y las puertas no bloqueaban.
+        shell: bash
         working-directory: backend/audits
     env:
       IMAGE_REF: ${{ needs.verificar.outputs.image_ref }}
@@ -319,6 +325,9 @@ jobs:
       packages: write
     defaults:
       run:
+        # shell explícito = bash --noprofile --norc -eo pipefail: sin pipefail, `pytest | tee`
+        # y `trivy | tee` devolvían el estado de tee y las puertas no bloqueaban.
+        shell: bash
         working-directory: backend/audits
     env:
       IMAGE_REF: ${{ needs.verificar.outputs.image_ref }}
