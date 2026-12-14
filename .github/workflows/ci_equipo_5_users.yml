@@ -47,7 +47,7 @@ jobs:
           SECRET_KEY: "test-secret-key-ci-only"
           ALGORITHM: "HS256"
           ACCESS_TOKEN_EXPIRE_MINUTES: "30"
-        run: poetry run pytest --cov=app --cov-fail-under=70
+        run: poetry run python -m pytest --cov=app --cov-fail-under=70
   build-scan-smoke-and-push:
     runs-on: ubuntu-latest
     permissions:
