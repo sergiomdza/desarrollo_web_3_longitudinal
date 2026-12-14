@@ -33,7 +33,7 @@ spec:
       containers:
         - name: audits-api
           # SHA publicado por CI de Emiliano; render.sh selecciona otra versión exacta.
-          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:f97fa362eb6d0ce0f7740f8bf781e4f998aa15d8
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:86cd0f4c97ccd8c8d8aaf2e5ae5c966d5f6092ea
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--timeout-graceful-shutdown", "25"]
           ports: [{name: http, containerPort: 8001}]
