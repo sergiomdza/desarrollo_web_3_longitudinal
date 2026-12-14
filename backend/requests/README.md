@@ -39,6 +39,8 @@ bash kubernetes/requests/setup_app.sh
 Aplicar manifiestos:
 Desde la raíz del repositorio, levanta los servicios de todos los equipos con Prometheus, Grafana y Loki
 bash kubernetes/levantar_todo.sh
+Para usar la versión final de productos
+kubectl set image deployment/categorias-ubicaciones-api categorias-ubicaciones=ghcr.io/sergiomdza/categorias-ubicaciones:ecbc710 -n proyecto-final
 Para abrir nuestro servicio en http://localhost:8002/docs
 kubectl port-forward svc/requests-service 8002:8000 -n proyecto-final
 
@@ -75,6 +77,7 @@ Runbook (dashboard de Préstamos / Solicitudes en Grafana y logs en Explore con 
 Primero revisar que pod esta caído con kubectl get pods -n proyecto-final
 Usuarios caído // El Panel 2 muestra 503 en todos los endpoints. Levantarlo con kubectl scale deployment/backend --replicas=2 -n proyecto-final
 MongoDB caído // El Panel 2 muestra 502 o 503 en todos los endpoints porque Usuarios usa el mismo Mongo. Reiniciarlo con kubectl rollout restart statefulset/mongo -n proyecto-final
+Productos caído // El Panel 2 muestra 502 o 503 en approval y complete. Buscar en Loki {app="requests-backend"} |= "servicio de productos" y levantarlo con kubectl scale deployment/categorias-ubicaciones-api --replicas=2 -n proyecto-final
 Notificaciones caído // Las solicitudes se guardan pero no llega el aviso. Buscar en Loki {app="requests-backend"} |= "Error al enviar notificación" y levantarlo con kubectl scale deployment/notificaciones --replicas=2 -n proyecto-final
 Latencia alta // El Panel 3 muestra que endpoint tiene el p95 alto. Si son todos revisar Usuarios y Mongo, si no reiniciar el nuestro con kubectl rollout restart deployment/requests-backend -n proyecto-final
 

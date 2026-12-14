@@ -5,7 +5,7 @@ from uuid import uuid4
 from bson import ObjectId
 from bson.errors import InvalidId
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 from pymongo import ReturnDocument
@@ -21,6 +21,12 @@ from ..models.request import (
 
 from ..database import requests_collection
 import httpx
+
+from ..products_service import (
+    lend_products,
+    release_products,
+    undo_lend,
+)
 
 from ..users_service import (
     User,
@@ -293,9 +299,12 @@ async def create_request(
 def decide_request(
     id: str,
     decision_data: ApprovalDecision,
+    request: Request,
     user: User = Depends(require_admin),
 ):
     mongo_id = to_object_id(id)
+    access_token = request.cookies["access_token"]
+    lent = []
 
     if decision_data.decision not in (
         ApprovalState.APPROVED,
@@ -333,6 +342,8 @@ def decide_request(
 
         if decision_data.decision == ApprovalState.APPROVED:
             new_status = RequestStatus.LENDED.value
+            lend_products(original["id_activos"], access_token)
+            lent = original["id_activos"]
         else:
             new_status = RequestStatus.COMPLETED.value
 
@@ -368,12 +379,16 @@ def decide_request(
             },
         )
 
+        undo_lend(lent, access_token)
+
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="No se pudo actualizar la solicitud",
         )
 
     if updated is None:
+        undo_lend(lent, access_token)
+
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="La solicitud ya fue modificada o revisada",
@@ -407,9 +422,11 @@ def decide_request(
 )
 def complete_request(
     id: str,
+    request: Request,
     user: User = Depends(require_admin),
 ):
     mongo_id = to_object_id(id)
+    access_token = request.cookies["access_token"]
 
     try:
         original = requests_collection.find_one(
@@ -430,6 +447,8 @@ def complete_request(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="El préstamo no está pendiente de devolución",
             )
+
+        release_products(original["id_activos"], access_token)
 
         now = datetime.now(timezone.utc)
 
