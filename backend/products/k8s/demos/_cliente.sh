@@ -23,13 +23,17 @@ U=http://users-service:8000
 A=http://categorias-ubicaciones-service:8000
 EMAIL=demo.k8s@equipo2.test
 PASS=DemoK8s-Equipo2
-curl -s -o /dev/null -X POST "$U/usuarios/create" -H "Content-Type: application/json" \
-  -d "{\"nombre\":\"Demo\",\"apellido\":\"K8s\",\"email\":\"$EMAIL\",\"role\":\"Admin\",\"password\":\"$PASS\"}"
-curl -s -o /dev/null -c /tmp/cookies -X POST "$U/auth/token" -d "username=$EMAIL&password=$PASS"
-# La cookie es de users-service: curl no la manda a otro host. Se saca el
-# token de ella y se manda en Authorization, como haría Préstamos.
-TOKEN=$(awk -F "\t" "\$6 == \"access_token\" {print \$7}" /tmp/cookies | tr -d "\"" | sed "s/^Bearer //")
-[ -n "$TOKEN" ] || { echo "ERROR no se pudo iniciar sesión en Usuarios ($U/auth/token)"; exit 1; }
+ALTA=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$U/usuarios/create" -H "Content-Type: application/json" \
+  -d "{\"nombre\":\"Demo\",\"apellido\":\"K8s\",\"email\":\"$EMAIL\",\"role\":\"Admin\",\"password\":\"$PASS\"}")
+# El token llega en la cookie access_token (Set-Cookie). Se toma del header y
+# se manda en Authorization: la cookie es de users-service y curl no la
+# mandaría a otro host.
+LOGIN=$(curl -s -i -X POST "$U/auth/token" -d "username=$EMAIL&password=$PASS" | tr -d "\r")
+TOKEN=$(printf "%s\n" "$LOGIN" | sed -n "s/^[Ss]et-[Cc]ookie: access_token=\"*[Bb]earer \([^\";]*\).*/\1/p" | head -1)
+if [ -z "$TOKEN" ]; then
+  echo "ERROR no se pudo iniciar sesión en Usuarios ($U). Alta del usuario: HTTP $ALTA. Login: $(printf "%s\n" "$LOGIN" | head -1) $(printf "%s\n" "$LOGIN" | tail -1)"
+  exit 1
+fi
 AUTH="Authorization: Bearer $TOKEN"
 R=$(curl -s -H "$AUTH" -X POST "$A/activos" -H "Content-Type: application/json" \
   -d "{\"codigo\":\"DEMO-$(date +%s)\",\"nombre\":\"Laptop de demostración\",\"categoria\":{\"nombre\":\"Tecnología\"},\"ubicacion\":{\"nombre\":\"Almacén\",\"sede\":\"Mérida\"},\"valor_adquisicion\":15000}")
