@@ -1,50 +1,91 @@
-name: BACKEND REPORTS - Create and publish a Docker image
+name: Equipo 3 · Reportes - CI/CD
 
-# Se ejecuta cada vez que haces push a la rama de tu equipo.
+# Cada push a la rama del equipo valida y, solo si todo pasa, publica la imagen.
 on:
   push:
-    branches: ["equipo_3"]
+    branches: ["equipo_3", "equipo_3_final"]
+  workflow_dispatch:
 
-# Registro de contenedores de GitHub y nombre de la imagen (owner/repo).
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGEN: ghcr.io/${{ github.repository }}-reports
 
+# Un solo job: si un paso falla, GitHub omite los siguientes, y publicar es el último.
 jobs:
-  build-and-push-image:
+  validar-y-publicar:
     runs-on: ubuntu-latest
-    # Permisos del GITHUB_TOKEN: leer el repo y publicar paquetes.
     permissions:
       contents: read
       packages: write
-      attestations: write
-      id-token: write
+    defaults:
+      run:
+        working-directory: backend/reports
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - name: Log in to the Container registry
-        uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
+      - uses: actions/setup-python@v7
         with:
-          registry: ${{ env.REGISTRY }}
+          python-version: "3.12"
+
+      - name: 1. Instalar dependencias (Poetry)
+        run: |
+          pipx install poetry==2.4.1
+          poetry check --lock
+          poetry install --no-root --no-interaction
+
+      - name: 2. Lint (ruff)
+        run: |
+          poetry run ruff check .
+          poetry run ruff format --check .
+
+      # Falla si alguna prueba falla o si la cobertura es menor al 70 % (pyproject.toml).
+      - name: 3. Pruebas unitarias y cobertura (pytest)
+        run: poetry run pytest
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      # `load` la deja solo en el runner: todavía no se publica nada.
+      - name: 4. Construir la imagen
+        uses: docker/build-push-action@v7
+        with:
+          context: backend/reports
+          load: true
+          tags: ${{ env.IMAGEN }}:${{ github.sha }}
+          cache-from: type=gha,scope=reports
+          cache-to: type=gha,scope=reports,mode=max
+
+      - name: 5. Escanear vulnerabilidades (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGEN }}:${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true # solo las que ya tienen corrección disponible
+          exit-code: "1"
+
+      - name: 6. Prueba de humo en un cluster Kind efímero
+        uses: helm/kind-action@v1.15.2
+        with:
+          install_only: true
+      - name: 6. Desplegar y verificar /health
+        run: ./k8s/humo.sh "${{ env.IMAGEN }}:${{ github.sha }}"
+
+      - name: 7. Iniciar sesión en el registro de GitHub
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Calcula los tags: <rama>-<número de ejecución> y <rama>-latest
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+      # amd64 + arm64, para que también corra en las Mac con Apple Silicon.
+      # La capa amd64 sale de la caché: es la misma imagen que se escaneó y probó.
+      - name: 7. Publicar la imagen con el SHA del commit
+        uses: docker/build-push-action@v7
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ github.ref_name }}-${{ github.run_number }}
-            type=raw,value=${{ github.ref_name }}-latest
-
-      - name: Build and push Docker image
-        id: push
-        uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4
-        with:
-          context: ./backend/reports
+          context: backend/reports
+          platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ env.IMAGEN }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=reports

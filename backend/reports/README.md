@@ -1,224 +1,235 @@
-# Módulo Reportes y Analítica
+# Módulo Reportes y Analítica (Equipo 3)
 
-Microservicio del sistema de gestión de activos institucionales, responsable de las **estadísticas de uso**: registra y consulta reportes sobre el uso de activos, préstamos, inventario y mantenimientos.
+Microservicio de **estadísticas de uso** del sistema de gestión de activos institucionales. Hace dos cosas:
 
-Construido con **FastAPI**, **MongoDB** y **Poetry**; empaquetado en una imagen Docker por un pipeline de **GitHub Actions** y desplegado en un cluster de **Kubernetes local (Kind)**.
+- Calcula estadísticas en vivo con los datos de **Préstamos** y **Categorías & Ubicaciones**.
+- Guarda reportes: capturados a mano o generados a partir de esas estadísticas.
 
-## Entidad implementada: `reporte`
+FastAPI + MongoDB + Poetry, desplegado en Kubernetes (Kind) con la imagen que publica GitHub Actions.
 
-| Campo            | Tipo                        | Descripción                                                   |
-| ---------------- | --------------------------- | ------------------------------------------------------------- |
-| `id`             | string                      | Identificador generado por MongoDB (solo en respuestas)       |
-| `titulo`         | string (3–120)              | Título del reporte                                            |
-| `tipo`           | enum                        | `uso_activos`, `prestamos`, `inventario` o `mantenimiento`    |
-| `descripcion`    | string (opcional, máx. 500) | Descripción del reporte                                       |
-| `periodo_inicio` | datetime                    | Inicio del periodo analizado                                  |
-| `periodo_fin`    | datetime                    | Fin del periodo analizado                                     |
-| `generado_por`   | string (mín. 2)             | Usuario que generó el reporte                                 |
-| `metricas`       | objeto `{nombre: número}`   | Métricas calculadas (por ejemplo, `total_prestamos`)          |
-| `creado_en`      | datetime                    | Fecha de creación (solo en respuestas, la asigna el servidor) |
+## Entidad: `reporte`
 
-Los datos se guardan en la colección `reportes_analitica`, propia de este módulo.
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `id` | string | Lo genera MongoDB (solo en respuestas) |
+| `titulo` | string (3–120) | Título |
+| `tipo` | enum | `uso_activos`, `prestamos`, `inventario` o `mantenimiento` |
+| `descripcion` | string (máx. 500) | Opcional |
+| `periodo_inicio`, `periodo_fin` | datetime | Periodo analizado; el fin no puede ser anterior al inicio |
+| `generado_por` | string | Autor. En los reportes generados es el email del token |
+| `metricas` | `{nombre: número}` | Por ejemplo `total_prestamos` |
+| `creado_en` | datetime | Lo asigna el servidor (solo en respuestas) |
+
+Se guarda en la colección `reportes_analitica`.
 
 ## Endpoints
 
-| Método   | Ruta             | Descripción                                  | Códigos de estado |
-| -------- | ---------------- | -------------------------------------------- | ----------------- |
-| `GET`    | `/health`        | Indica si el servicio está vivo              | 200               |
-| `GET`    | `/metrics`       | Métricas de Prometheus                       | 200               |
-| `GET`    | `/docs`          | Documentación interactiva (Swagger UI)       | 200               |
-| `POST`   | `/reportes`      | Crea un reporte                              | 201, 422          |
-| `GET`    | `/reportes`      | Lista reportes (parámetros `skip` y `limit`) | 200, 422          |
-| `GET`    | `/reportes/{id}` | Obtiene un reporte por ID                    | 200, 404, 422     |
-| `PUT`    | `/reportes/{id}` | Actualiza los campos enviados de un reporte  | 200, 404, 422     |
-| `DELETE` | `/reportes/{id}` | Elimina un reporte                           | 204, 404, 422     |
+| Método | Ruta | Descripción | Token |
+| --- | --- | --- | --- |
+| `GET` | `/health` | El proceso está vivo (lo usan las probes) | — |
+| `GET` | `/metrics` | Métricas de Prometheus | — |
+| `GET` | `/reportes` | Lista del más reciente al más antiguo (`tipo`, `skip`, `limit`) | — |
+| `GET` | `/reportes/{id}` | Un reporte | — |
+| `POST` | `/reportes` | Crea un reporte con datos capturados | Admin, Mod |
+| `POST` | `/reportes/generar` | Crea un reporte con métricas calculadas en vivo | Admin, Mod |
+| `PUT` | `/reportes/{id}` | Actualiza los campos enviados | Admin, Mod |
+| `DELETE` | `/reportes/{id}` | Elimina un reporte | Admin |
+| `GET` | `/estadisticas/prestamos` | Por estado y aprobación, vencidos, duración promedio, activos más pedidos | Cualquier rol |
+| `GET` | `/estadisticas/activos` | Por estado, categoría y ubicación, valor total, tasa de ocupación | Cualquier rol |
+| `GET` | `/estadisticas/resumen` | Las dos anteriores; si falta una dependencia responde parcial | Cualquier rol |
 
-## Estructura del módulo
+El token es el que emite Usuarios; se acepta en la cookie `access_token` o en `Authorization: Bearer`.
+El contrato completo está en [contrato/openapi.yaml](contrato/openapi.yaml). Se genera del código
+(`poetry run python -m contrato.exportar`) y una prueba falla si deja de coincidir.
 
+## Integraciones
+
+| Dirección | Módulo | Llamada | Para qué |
+| --- | --- | --- | --- |
+| Reportes → | Préstamos (Equipo 4) | `GET requests-service:8000/requests` | Estadísticas de préstamos |
+| Reportes → | Categorías (Equipo 2) | `GET categorias-ubicaciones-service:8000/activos` | Estadísticas del catálogo |
+| Reportes → | Usuarios (Equipo 5) | `GET users-service:8000/auth/validate` | Validar token y rol en las escrituras |
+| → Reportes | Ninguno | | |
+
+Todas pasan por [dependencias.py](dependencias.py):
+
+- **Timeout**: 1 s de conexión y 2 s de lectura.
+- **Reintentos**: hasta 3 intentos con espera creciente (0.1 s, 0.2 s) y sin empezar otro después de 3 s. Solo se hacen `GET`, que es seguro repetir. Un 401 o 403 no se reintenta.
+- **Rastreo**: se propaga `X-Request-Id`; si no llega, se genera. También se devuelve en la respuesta.
+- **Errores**: un solo log `ERROR` con `destino`, `motivo` e `intentos`, y esta respuesta:
+
+| Qué pasó con la dependencia | Código | `motivo` |
+| --- | --- | --- |
+| No hay conexión | 503 | `sin_conexion` |
+| Tardó demasiado | 504 | `timeout` |
+| Respondió un error o algo fuera de contrato | 502 | `respuesta_invalida` |
+
+```json
+{"detail": "El servicio de prestamos no está disponible", "dependencia": "prestamos", "motivo": "sin_conexion", "request_id": "demo-1"}
 ```
-backend/reports/
-├── main.py              # App FastAPI, /health, /metrics y registro del router
-├── config.py            # Variables de entorno
-├── database.py          # Conexión a MongoDB y colección
-├── schemas.py           # Modelos Pydantic
-├── utils.py             # Conversión de documentos y validación de IDs
-├── routers/
-│   └── reportes.py      # CRUD de reportes
-├── seed_reportes.py     # Crea la colección e inserta 10 reportes de ejemplo
-├── pyproject.toml       # Dependencias (Poetry)
-├── poetry.lock
-├── Dockerfile
-└── .dockerignore
-kubernetes/
-├── mongo_statefulset.yaml        # MongoDB (StatefulSet + Service + Secret)
-└── reports/
-    └── backend_deployment.yaml   # ConfigMap, Secret, Service y Deployment del API
-.github/workflows/
-└── backend_build_image.yaml      # CI/CD: construye y publica la imagen en GHCR
-```
 
-## Configuración
-
-El servicio lee su configuración de variables de entorno (en Kubernetes las inyectan un ConfigMap y un Secret; nada está escrito en el código):
-
-| Variable           | Descripción                            | Ejemplo                                                      |
-| ------------------ | -------------------------------------- | ------------------------------------------------------------ |
-| `MONGO_URI`        | URI de conexión a MongoDB (Secret)     | `mongodb://admin:web3@mongo-service:27017/?authSource=admin` |
-| `MONGO_DB`         | Nombre de la base de datos (ConfigMap) | `desarrollo_web_3`                                           |
-| `MONGO_COLLECTION` | Colección del módulo (ConfigMap)       | `reportes_analitica`                                         |
+**Degradación controlada.** `/estadisticas/resumen` responde 200 con `"degradado": true` y la parte que sí
+obtuvo. `/reportes/generar` no degrada: guardar un reporte con la mitad de los datos sería engañoso.
 
 ## Levantar todo desde cero
 
-### Requisitos
-
-Docker, [Kind](https://kind.sigs.k8s.io/), `kubectl` y [Poetry](https://python-poetry.org/). Todos los comandos se ejecutan desde la **raíz del repositorio**, salvo que se indique lo contrario. Donde el comando cambia según la terminal, se muestran las versiones para **PowerShell (Windows)** y **bash (Linux/Mac)**.
-
-### 1. Crear el cluster
+Requisitos: Docker, [Kind](https://kind.sigs.k8s.io/), `kubectl`, `python3` y bash (en Windows, Git Bash o WSL). Desde `backend/reports`:
 
 ```bash
-kind create cluster --config kind-config.yaml --name web3
-kubectl cluster-info --context kind-web3
-kubectl get nodes
+./k8s/levantar.sh            # con la imagen publicada por el pipeline
+./k8s/levantar.sh --local    # construyendo la imagen del código actual
 ```
 
-### 2. Crear el namespace
+Crea el cluster `web3` si no existe y despliega MongoDB, metrics-server, las dependencias con las imágenes
+publicadas por cada equipo, Reportes con su HPA, los datos de prueba, Prometheus, Grafana, Loki y Alloy, y
+el dashboard con su alerta. Tarda unos 3 minutos y se puede repetir.
 
 ```bash
-kubectl create namespace proyecto-final
+kubectl -n proyecto-final port-forward svc/reportes-service 8000:8000   # http://localhost:8000/docs
+kubectl -n proyecto-final port-forward svc/grafana-service 3000:3000    # http://localhost:3000 (grafana_admin / web3)
 ```
 
-### 3. Desplegar MongoDB
+### Probar una integración
 
 ```bash
-kubectl apply -f kubernetes/mongo_statefulset.yaml
-kubectl get pods -n proyecto-final -w     # esperar a que mongo-0 esté en Running 1/1
+kubectl -n proyecto-final port-forward svc/users-service 8001:8000 &
+TOKEN=$(curl -s -i -X POST localhost:8001/auth/token -d 'username=reportes.demo@email.com&password=Reportes123' \
+  | sed -n 's/.*Bearer \([^"; ]*\).*/\1/p')
+curl -H "Authorization: Bearer $TOKEN" -H "X-Request-Id: demo-1" localhost:8000/estadisticas/resumen
 ```
 
-### 4. Cargar los datos de ejemplo
+Para ver el error controlado: `kubectl -n proyecto-final scale deploy/requests-backend --replicas=0`, repetir con
+`/estadisticas/prestamos` y regresarla con `--replicas=1`.
 
-En una terminal, abre un túnel hacia Mongo y déjalo abierto:
+## Pruebas unitarias
 
 ```bash
-kubectl port-forward -n proyecto-final svc/mongo-service 27017:27017
-```
-
-En otra terminal, instala las dependencias y ejecuta el script:
-
-**PowerShell (Windows)**
-
-```powershell
-cd backend/reports
 poetry install --no-root
-$env:MONGO_URI = "mongodb://admin:web3@localhost:27017/?authSource=admin"
-$env:MONGO_DB = "desarrollo_web_3"
-$env:MONGO_COLLECTION = "reportes_analitica"
-poetry run python seed_reportes.py        # usa --reset para reiniciar la colección
+poetry run ruff check .
+poetry run pytest          # falla si la cobertura baja de 70 %
 ```
 
-**bash (Linux/Mac)**
+No necesitan MongoDB ni red: Mongo se simula con `mongomock` y los otros módulos con un transporte falso de `httpx`.
+
+## Pruebas de carga y SLOs
+
+| SLO | Valor (50 usuarios virtuales) |
+| --- | --- |
+| Latencia p95 | < 500 ms |
+| Respuestas 5xx | < 1 % |
+
+La justificación está en [carga/SLO.md](carga/SLO.md) y los resultados en [carga/REPORTE.md](carga/REPORTE.md).
+Con todo levantado:
 
 ```bash
-cd backend/reports
-poetry install --no-root
-export MONGO_URI="mongodb://admin:web3@localhost:27017/?authSource=admin"
-export MONGO_DB="desarrollo_web_3"
-export MONGO_COLLECTION="reportes_analitica"
-poetry run python seed_reportes.py        # usa --reset para reiniciar la colección
+./carga/correr.sh carga               # verifica los SLOs (8.5 min)
+./carga/correr.sh dependencia_caida   # tira Préstamos a media prueba y lo regresa (55 s)
+./carga/correr.sh actualizacion       # reemplaza los pods con tráfico continuo (2 min)
+./carga/correr.sh estres              # escalones de 50 a 200 usuarios (6 min); necesita más de 4 GB en Docker
 ```
 
-Debe imprimir que insertó 10 reportes. Las variables de entorno solo duran mientras la terminal esté abierta.
-
-### 5. Desplegar el API
-
-La imagen la construye y publica el pipeline de GitHub Actions (ver la sección de CI/CD); el Deployment la descarga de GHCR, no se construye a mano.
-
-Antes de aplicar, verifica que el campo `image` de `kubernetes/reports/backend_deployment.yaml` apunte a la imagen publicada por el pipeline (todo en minúsculas):
-
-```
-ghcr.io/<usuario-u-organización>/<nombre-del-repo>:<rama>-latest
-```
-
-Si el paquete en GHCR es privado, hazlo público (GitHub → Packages → el paquete → _Package settings_ → _Change visibility_) para que el cluster pueda descargarlo.
-
-```bash
-kubectl apply -f kubernetes/reports/backend_deployment.yaml
-kubectl get pods -n proyecto-final        # deben verse 2 pods del backend en Running
-kubectl logs -n proyecto-final deploy/reportes-backend
-```
-
-Si el pipeline publica una versión nueva de la imagen:
-
-```bash
-kubectl rollout restart deployment/reportes-backend -n proyecto-final
-```
-
-### 6. Probar el API
-
-```bash
-kubectl port-forward -n proyecto-final svc/reportes-service 8000:8000
-```
-
-- Documentación interactiva: http://localhost:8000/docs (desde ahí se pueden probar todos los endpoints)
-- Health check: http://localhost:8000/health
-- Listar reportes: http://localhost:8000/reportes
-  Crear un reporte:
-
-**PowerShell (Windows)**
-
-```powershell
-$body = @{
-  titulo = "Uso de laptops - Octubre"
-  tipo = "uso_activos"
-  periodo_inicio = "2026-10-01T00:00:00Z"
-  periodo_fin = "2026-10-31T00:00:00Z"
-  generado_por = "usuario.demo"
-  metricas = @{ total_prestamos = 120; tasa_ocupacion = 0.7 }
-} | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/reportes -ContentType "application/json" -Body $body
-```
-
-**bash (Linux/Mac)**
-
-```bash
-curl -i -X POST http://localhost:8000/reportes \
-  -H "Content-Type: application/json" \
-  -d '{
-    "titulo": "Uso de laptops - Octubre",
-    "tipo": "uso_activos",
-    "periodo_inicio": "2026-10-01T00:00:00Z",
-    "periodo_fin": "2026-10-31T00:00:00Z",
-    "generado_por": "usuario.demo",
-    "metricas": {"total_prestamos": 120, "tasa_ocupacion": 0.7}
-  }'
-```
-
-### 7. Verificar la persistencia
-
-Elimina un pod del backend y el de Mongo, espera a que se recreen y vuelve a consultar `GET /reportes`: los datos siguen ahí gracias al volumen persistente del StatefulSet.
-
-```bash
-kubectl delete pod -n proyecto-final <nombre-del-pod-backend>
-kubectl delete pod -n proyecto-final mongo-0
-kubectl get pods -n proyecto-final -w
-```
-
-## Solución de problemas
-
-| Síntoma                                                                          | Causa probable                                                                          | Solución                                                                                                |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `Error: The current project could not be installed` al hacer `poetry install`    | Poetry intenta instalar la carpeta como paquete                                         | Usar `poetry install --no-root`                                                                         |
-| `export` no se reconoce (PowerShell) / `KeyError: 'MONGO_URI'` al correr el seed | Las variables de entorno no se definieron                                               | En PowerShell usar `$env:NOMBRE = "valor"` en lugar de `export`                                         |
-| El seed no conecta a Mongo                                                       | El `port-forward` no está activo                                                        | Mantener abierta la terminal con `kubectl port-forward ... mongo-service 27017:27017`                   |
-| Pods en `InvalidImageName`                                                       | El campo `image` del Deployment tiene un valor inválido (mayúsculas o texto de relleno) | Poner el nombre real de la imagen, en minúsculas, y volver a aplicar el manifiesto                      |
-| Pods en `ImagePullBackOff`                                                       | La imagen no existe o el paquete de GHCR es privado                                     | Revisar el nombre/tag y la visibilidad del paquete; `kubectl describe pod` muestra la causa en _Events_ |
+k6 corre como Job dentro del cluster, no hay que instalarlo. Cada prueba guarda su resumen y el consumo de los pods en `carga/resultados/`.
 
 ## CI/CD
 
-El workflow `.github/workflows/backend_build_image.yaml` se ejecuta con cada `push` a la rama del equipo. Construye la imagen desde `backend/reports` y la publica en el registro de contenedores de GitHub (GHCR) con dos tags:
+[`backend_build_image.yaml`](../../.github/workflows/backend_build_image.yaml) corre en cada push a la rama del equipo, en un solo job:
 
-- `<rama>-<número de ejecución>`: identifica cada versión.
-- `<rama>-latest`: apunta a la última versión.
-  El Deployment de Kubernetes usa la imagen publicada por este pipeline.
+1. Instalar con Poetry → 2. Lint (ruff) → 3. Pruebas y cobertura ≥ 70 % → 4. Construir la imagen →
+5. Trivy (falla con vulnerabilidades CRITICAL que tengan corrección) → 6. Prueba de humo en un Kind efímero → 7. Publicar.
+
+Publicar es el último paso, así que si algo falla no hay imagen. El tag es el SHA del commit, para amd64 y arm64.
+Para desplegar una versión publicada:
+
+```bash
+./k8s/fijar_imagen.sh     # escribe el SHA de HEAD en los manifiestos (verifica que la imagen exista)
+./k8s/levantar.sh
+```
+
+La prueba de humo también corre en local: `./k8s/humo.sh <imagen>`.
+
+## Observabilidad
+
+Dashboard **Reportes y Analítica (Equipo 3)** en Grafana, filtrado por `app="reportes-backend"`.
+
+| Métrica | Tipo | Labels | Qué dice |
+| --- | --- | --- | --- |
+| `reportes_creados_total` | Counter | `tipo`, `origen` | Negocio: reportes creados, manuales o generados |
+| `estadisticas_consultadas_total` | Counter | `estadistica`, `resultado` | Negocio: estadísticas servidas, completas o degradadas |
+| `reportes_almacenados` | Gauge | `tipo` | Negocio: reportes que hay ahora en MongoDB |
+| `dependencia_llamadas_total` | Counter | `destino`, `resultado` | Cada intento de llamada a otro módulo |
+| `dependencia_duracion_segundos` | Histogram | `destino` | Latencia de esas llamadas |
+
+Además de las métricas HTTP del Proyecto 2. Ningún label lleva IDs.
+
+**Rastrear una petición entre servicios:** toma el `X-Request-Id` de la respuesta y en Explore → Loki usa
+`{namespace="proyecto-final"} |= "<request-id>"`, o escríbelo en la variable del dashboard.
+
+**Alerta:** *Reportes: errores 5xx por encima del SLO (1 %)* se dispara si la tasa supera 1 % durante 2 minutos.
+
+## Runbook
+
+Empieza siempre por la fila **SLOs** del dashboard: dice si el problema es de errores o de latencia. Los comandos usan `-n proyecto-final`.
+
+### Una dependencia está caída
+
+- **Síntoma:** suben los 502/503/504 y SLO 2 se pone en rojo.
+- **Revisar primero:** panel *Resultado de las llamadas por destino*. El destino con `sin_conexion`, `timeout` o `respuesta_invalida` es el culpable.
+- **Confirmar la causa:** `{app="reportes-backend"} | json | level="ERROR" | line_format "{{.destino}} {{.motivo}} {{.error}}"`
+- **Acción:**
+  - `sin_conexion`: no hay pods listos. `kubectl get deploy`; si tiene 0 réplicas, `kubectl scale deploy/<nombre> --replicas=1`.
+  - `timeout` con `error: ConnectTimeout`: casi siempre es lo mismo, acaban de desaparecer sus pods. Revisar `kubectl get deploy` antes de suponer lentitud.
+  - `timeout` con `error: ReadTimeout`: está viva pero lenta. `kubectl top pods` y sus logs; `kubectl rollout restart deploy/<nombre>`.
+  - `respuesta_invalida`: responde 5xx o cambió su contrato. Buscar el `request_id` en sus logs y avisar a ese equipo.
+- **Reportes no necesita reinicio:** se recupera solo cuando vuelve la dependencia.
+
+| `destino` | Deployment | Qué deja de funcionar |
+| --- | --- | --- |
+| `prestamos` | `requests-backend` | `/estadisticas/prestamos`, generar `prestamos` y `uso_activos` |
+| `categorias` | `categorias-ubicaciones-api` | `/estadisticas/activos`, generar `inventario` y `uso_activos` |
+| `usuarios` | `backend` | Todas las escrituras. Préstamos y Categorías también dependen de él: si fallan los tres destinos a la vez, empieza aquí |
+
+### MongoDB no está disponible
+
+- **Síntoma:** 503 con `"Base de datos no disponible"` en `/reportes`. Los pods siguen en Ready, a propósito: reiniciarlos no arregla Mongo.
+- **Revisar primero:** `{app="reportes-backend"} |= "MongoDB" | json | level="ERROR"`. Ojo: los demás módulos usan el mismo Mongo, así que también aparecerán como dependencias con fallas.
+- **Acción:** `kubectl get pod mongo-0`, `kubectl describe pod mongo-0`. Si no regresa solo, `kubectl delete pod mongo-0`: el StatefulSet lo recrea con su mismo volumen y no se pierden datos.
+
+### Latencia alta
+
+- **Síntoma:** SLO 1 en rojo sin errores, o con `timeout`.
+- **Revisar primero:** *p95 por ruta*. Si solo suben las `/estadisticas`, mirar *p95 por destino*: la lentitud viene de ahí. Si suben también `/reportes`, es Mongo o nuestros pods.
+- **Acción:**
+  - Una dependencia lenta: ver la sección anterior.
+  - CPU de nuestros pods cerca de 0.5: `kubectl get hpa`; si está en el máximo, subir `maxReplicas` solo si el nodo tiene memoria libre.
+  - Todo lento, incluido `kubectl`: el nodo no tiene memoria (`docker stats`). Bajar réplicas o dar más memoria a Docker.
+
+### Pods que se reinician o no arrancan
+
+- **Revisar primero:** `kubectl describe pod <pod>`. `OOMKilled`: subir `limits.memory`. `ImagePullBackOff`: el SHA del Deployment no está publicado; correr `./k8s/fijar_imagen.sh`.
+- **Si empezó con una versión nueva:** `kubectl rollout undo deploy/reportes-backend`.
+
+## Estructura
+
+```
+backend/reports/
+├── main.py              # App, /health y registro de routers
+├── config.py            # Variables de entorno
+├── database.py          # Conexión a MongoDB
+├── dependencias.py      # Llamadas a otros módulos: timeout, reintentos, métricas y errores
+├── auth.py              # Token y permisos
+├── estadisticas.py      # Cálculos (funciones puras)
+├── schemas.py, utils.py # Modelos Pydantic y utilidades
+├── metrics.py, logging_config.py, middleware.py, errors.py, lifecycle.py
+├── routers/             # reportes.py y estadisticas.py
+├── tests/               # Pruebas unitarias
+├── contrato/            # openapi.yaml y el script que lo genera
+├── carga/               # Scripts de k6, SLO.md, REPORTE.md y resultados/
+├── k8s/                 # Manifiestos, levantar.sh, humo.sh, fijar_imagen.sh
+│   ├── dependencias/    # Usuarios, Auditoría, Categorías y Préstamos
+│   └── observabilidad/  # Dashboard y alerta de Grafana
+├── seed_reportes.py, seed_dependencias.py
+└── Dockerfile, pyproject.toml, poetry.lock
+```
 
 ## Integrantes del equipo
 
