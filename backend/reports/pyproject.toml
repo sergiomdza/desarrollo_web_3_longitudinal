@@ -12,7 +12,40 @@ dependencies = [
     "uvicorn (>=0.54.0,<0.55.0)",
     "pymongo (>=4.18.2,<5.0.0)",
     "prometheus-client (>=0.26.0,<0.27.0)",
+    "httpx (>=0.28.1,<0.29.0)",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest (>=8.4,<10.0)",
+    "pytest-cov (>=6.0,<8.0)",
+    "ruff (>=0.14,<1.0)",
+    "mongomock (>=4.3,<5.0)",
+    "pyyaml (>=6.0,<7.0)",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "UP017", "UP045"]  # Depends()/Query() por defecto es el estilo de FastAPI
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--cov --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*", "seed_reportes.py", "seed_dependencias.py", "contrato/*", "carga/*", "k8s/*"]
+
+[tool.coverage.report]
+fail_under = 70
 
 
 [build-system]

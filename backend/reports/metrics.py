@@ -1,12 +1,13 @@
 """Métricas Prometheus del servicio: middleware propio sobre prometheus_client."""
+
 import os
 import time
 
 from fastapi import FastAPI, Request, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 from starlette.middleware.base import BaseHTTPMiddleware
 
-APP_NAME = os.getenv("APP_NAME", "reports-backend")
+APP_NAME = os.getenv("APP_NAME", "reportes-backend")
 EXCLUDED_PATHS = {"/health", "/metrics"}  # las probes no deben llenar las gráficas
 
 REQUESTS_TOTAL = Counter(
@@ -31,6 +32,59 @@ RESPONSE_SIZE = Histogram(
     ["app", "method", "path"],
     buckets=(100, 500, 1_000, 5_000, 10_000, 50_000, 100_000, 500_000, 1_000_000),
 )
+
+# --- Llamadas salientes a otros módulos ---------------------------------------
+DEPENDENCIA_LLAMADAS = Counter(
+    "dependencia_llamadas_total",
+    "Llamadas a otros servicios (cada intento cuenta) por destino y resultado",
+    ["app", "destino", "resultado"],
+)
+DEPENDENCIA_DURACION = Histogram(
+    "dependencia_duracion_segundos",
+    "Latencia de cada llamada a otros servicios en segundos",
+    ["app", "destino"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 3),
+)
+
+
+def registrar_llamada(destino: str, resultado: str, segundos: float) -> None:
+    DEPENDENCIA_LLAMADAS.labels(APP_NAME, destino, resultado).inc()
+    DEPENDENCIA_DURACION.labels(APP_NAME, destino).observe(segundos)
+
+
+# --- Métricas de negocio ------------------------------------------------------
+# Counter: solo crecen. Los labels salen de listas cerradas, nunca de IDs o títulos.
+_REPORTES_CREADOS = Counter(
+    "reportes_creados_total",
+    "Reportes creados por tipo y origen (manual = capturado, generado = calculado)",
+    ["app", "tipo", "origen"],
+)
+_ESTADISTICAS = Counter(
+    "estadisticas_consultadas_total",
+    "Estadísticas servidas por tipo y resultado (completa o degradada)",
+    ["app", "estadistica", "resultado"],
+)
+# Gauge: sube y baja. Es el mismo dato en todas las réplicas: se grafica con max().
+_REPORTES_ALMACENADOS = Gauge(
+    "reportes_almacenados",
+    "Reportes guardados actualmente en MongoDB por tipo",
+    ["app", "tipo"],
+)
+
+
+class _ConApp:
+    """Fija el label app para no repetirlo en cada llamada."""
+
+    def __init__(self, metrica):
+        self._metrica = metrica
+
+    def labels(self, *valores):
+        return self._metrica.labels(APP_NAME, *valores)
+
+
+REPORTES_CREADOS = _ConApp(_REPORTES_CREADOS)
+ESTADISTICAS_TOTAL = _ConApp(_ESTADISTICAS)
+REPORTES_ALMACENADOS = _ConApp(_REPORTES_ALMACENADOS)
 
 
 def _route_template(request: Request) -> str:
@@ -65,5 +119,5 @@ def setup_metrics(app: FastAPI) -> None:
     app.add_middleware(MetricsMiddleware)
 
     @app.get("/metrics", include_in_schema=False)
-    def metrics() -> Response:
+    async def metrics() -> Response:
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

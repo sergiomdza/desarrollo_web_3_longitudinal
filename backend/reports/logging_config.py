@@ -2,6 +2,7 @@
 
 Reemplaza los handlers de uvicorn y apaga su access log.
 """
+
 import json
 import logging
 import logging.config
@@ -23,19 +24,26 @@ _RESERVED = set(logging.makeLogRecord({}).__dict__) | {"message", "asctime", "co
 _URI_RE = re.compile(r"mongodb(?:\+srv)?://[^\s\"']+", re.IGNORECASE)
 
 
+def request_id_actual() -> str | None:
+    """X-Request-Id de la request en curso, para propagarlo a otros servicios."""
+    ctx = request_context.get()
+    return ctx["request_id"] if ctx else None
+
+
 def redact(text: str) -> str:
     """Oculta cualquier URI de MongoDB que se cuele en un mensaje o error."""
     return _URI_RE.sub("mongodb://***", text)
 
 
 class ContextFilter(logging.Filter):
-    """Agrega method, path y duration_ms de la request actual y descarta /health y /metrics."""
+    """Agrega request_id, method, path y duration_ms de la request actual y descarta /health y /metrics."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         ctx = request_context.get()
         if ctx:
             if ctx["path"] in EXCLUDED_PATHS:
                 return False
+            record.request_id = ctx["request_id"]
             if not hasattr(record, "method"):
                 record.method = ctx["method"]
             if not hasattr(record, "path"):
@@ -59,7 +67,9 @@ def _plano(value):
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         payload = {
-            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(timespec="milliseconds"),
+            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(
+                timespec="milliseconds"
+            ),
             "level": record.levelname,
             "service": SERVICE_NAME,
             "message": redact(record.getMessage()),
@@ -94,6 +104,8 @@ def setup_logging() -> None:
                 # uvicorn trae handlers en texto plano: se vacían y se deja propagar al root.
                 "uvicorn": {"handlers": [], "level": LOG_LEVEL, "propagate": True},
                 "uvicorn.error": {"handlers": [], "level": LOG_LEVEL, "propagate": True},
+                # httpx registra cada llamada en INFO; dependencias.py ya lo hace con contexto.
+                "httpx": {"level": "WARNING"},
                 # access log por defecto: apagado por completo.
                 "uvicorn.access": {"handlers": [], "level": "CRITICAL", "propagate": False},
             },

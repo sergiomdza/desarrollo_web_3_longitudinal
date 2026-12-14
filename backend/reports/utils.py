@@ -2,7 +2,7 @@ import logging
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 
 logger = logging.getLogger("reportes.utils")
 
@@ -23,6 +23,6 @@ def parse_id(reporte_id: str) -> ObjectId:
             extra={"reporte_id": reporte_id[:64], "status_code": 422},
         )
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             detail="ID con formato inválido",
-        )
+        ) from None
