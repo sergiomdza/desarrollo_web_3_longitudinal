@@ -124,11 +124,15 @@ jobs:
 
           kubectl rollout status -n proyecto-final deployment/backend --timeout=120s
 
-          kubectl port-forward -n proyecto-final deployment/backend 8000:8000 &
-          PF_PID=$!
-          trap "kill ${PF_PID} 2>/dev/null || true" EXIT
+          PF_PID=""
+          trap '[ -n "${PF_PID}" ] && kill "${PF_PID}" 2>/dev/null || true' EXIT
 
-          for i in $(seq 1 15); do
+          for i in $(seq 1 20); do
+            if [ -z "${PF_PID}" ] || ! kill -0 "${PF_PID}" 2>/dev/null; then
+              kubectl port-forward -n proyecto-final deployment/backend 8000:8000 >/tmp/pf.log 2>&1 &
+              PF_PID=$!
+              sleep 2
+            fi
             if curl -sf http://127.0.0.1:8000/usuarios/health | grep -q "ESTOY VIVO"; then
               echo "Smoke test OK"
               exit 0
@@ -136,6 +140,7 @@ jobs:
             sleep 2
           done
 
+          cat /tmp/pf.log || true
           kubectl logs -n proyecto-final deployment/backend --tail=50
           exit 1
 
