@@ -1,16 +1,15 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
-from app.Models.users import UsersRoles
+from app.main import app as fastapi_app
+from app.Models.users import UsersResponse, UsersRoles
+from app.routers import auth_routers
 from app.routers import users as users_router
 
-test_app = FastAPI()
-test_app.include_router(users_router.routers)
-client = TestClient(test_app)
+client = TestClient(fastapi_app)
 
 
 class FakeAsyncCursor:
@@ -164,3 +163,87 @@ def test_delete_user_not_found_and_ok():
     with patch.object(users_router, "usuarios_collection", fake_col):
         res_missing = client.delete("/usuarios/delete/inexistente")
     assert res_missing.status_code == 404
+
+    fake_col.delete_one = AsyncMock(return_value=SimpleNamespace(deleted_count=1))
+    with patch.object(users_router, "usuarios_collection", fake_col):
+        res_ok = client.delete("/usuarios/delete/507f1f77bcf86cd799439011")
+    assert res_ok.status_code == 200
+
+
+def test_auth_login_and_validate():
+    fake_user = UsersResponse(
+        id="507f1f77bcf86cd799439011",
+        nombre="Ana",
+        apellido="Lopez",
+        email="ana@example.com",
+        rol=UsersRoles.Usuario,
+        activo=True,
+    )
+    with (
+        patch.object(
+            auth_routers,
+            "authenticate_user",
+            new=AsyncMock(return_value=fake_user),
+        ),
+        patch.object(auth_routers, "create_access_token", return_value="tok-123"),
+    ):
+        res = client.post(
+            "/auth/token",
+            data={"username": "ana@example.com", "password": "secret"},
+        )
+    assert res.status_code == 202
+    assert "access_token" in res.cookies
+
+    fastapi_app.dependency_overrides[auth_routers.get_current_user] = lambda: fake_user
+    try:
+        res_val = client.get("/auth/validate")
+    finally:
+        fastapi_app.dependency_overrides.clear()
+    assert res_val.status_code == 200
+    assert res_val.json()["email"] == "ana@example.com"
+
+
+def test_auth_login_invalid_and_password_reset():
+    with patch.object(
+        auth_routers,
+        "authenticate_user",
+        new=AsyncMock(return_value=False),
+    ):
+        res_fail = client.post(
+            "/auth/token",
+            data={"username": "ana@example.com", "password": "wrong"},
+        )
+    assert res_fail.status_code == 401
+
+    with patch.object(
+        auth_routers,
+        "request_password_reset",
+        new=AsyncMock(return_value=None),
+    ):
+        res_forgot = client.post(
+            "/auth/forgot_password",
+            json={"email": "ana@example.com"},
+        )
+    assert res_forgot.status_code == 202
+
+    with patch.object(
+        auth_routers,
+        "reset_password",
+        new=AsyncMock(return_value=True),
+    ):
+        res_ok = client.post(
+            "/auth/reset_password",
+            json={"token": "tok", "new_password": "NewPassword123!"},
+        )
+    assert res_ok.status_code == 200
+
+    with patch.object(
+        auth_routers,
+        "reset_password",
+        new=AsyncMock(return_value=False),
+    ):
+        res_bad = client.post(
+            "/auth/reset_password",
+            json={"token": "expired", "new_password": "NewPassword123!"},
+        )
+    assert res_bad.status_code == 400
