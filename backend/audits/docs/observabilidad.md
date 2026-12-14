@@ -191,7 +191,7 @@ serie Prometheus de la tasa 5xx, errores Mongo y muestra de logs ERROR de Loki. 
 con capturas de Grafana del mismo intervalo.
 
 **Ejecutado en Kind el 14-dic UTC**: pending 01:19:34 → firing 01:21:34 → Normal 01:24:55
-([evidencia](../evidencias/emiliano_2026-12-13/mongo_caido_despues_alerta/resumen.md), capturas del historial en el documento de entrega).
+([evidencia](../evidencias/emiliano_2026-12-13/mongo_caido_despues_alerta/resumen.md)).
 
 ## 8. Loki: una petición a través de dos servicios
 
@@ -217,7 +217,7 @@ Consultas (Grafana → Explore → Loki):
 
 **No** usar `{app="audits-api"} | json | request_id=...` para afirmar dos servicios: ese selector
 excluye al emisor. Tipo de evidencia: **simulador → Auditorías**; no prueba un backend real de
-otro equipo. Ejecutado en Kind: [traza](../evidencias/emiliano_2026-12-13/traza_request_id/resumen.md) y captura de Explore en el documento de entrega.
+otro equipo. Ejecutado en Kind: [traza](../evidencias/emiliano_2026-12-13/traza_request_id/resumen.md).
 
 ## 9. Verificaciones realizadas (13-dic-2026)
 

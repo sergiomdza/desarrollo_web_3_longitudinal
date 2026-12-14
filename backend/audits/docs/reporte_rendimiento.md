@@ -41,7 +41,7 @@ Perfil `base`: 40 rps, con 1 minuto de calentamiento, 2 de rampa y 10 sostenidos
 | Pico de API (por pod) | 69m CPU / 83Mi | límite 500m / 256Mi |
 | Pico de MongoDB | 100m / 218Mi | límite 1 CPU / 512Mi |
 
-Archivos: [base-formal](../evidencias/emiliano_2026-12-13/k6/base-formal/) (resumen, entorno y muestras de recursos). El dashboard de esa ventana está capturado en el documento de entrega.
+Archivos: [base-formal](../evidencias/emiliano_2026-12-13/k6/base-formal/) (resumen, entorno y muestras de recursos).
 
 ### 2. ¿Con qué carga deja de cumplir? Entre 300 y 350 rps
 

@@ -38,7 +38,6 @@ Nada se marca cumplido solo por tener archivos.
 | README completo (arranque desde cero con observabilidad, integraciones, pruebas, SLO, runbook, integrantes) | todos | `backend/audits/README.md` | DEMOSTRADO (comandos verificados en Kind) |
 | Runbook por falla probable | Juan Felipe | `docs/runbook.md`; el caso "Mongo caído" se recorrió en Kind | DEMOSTRADO |
 | Ensayo de incidente y defensa oral | todos | `docs/ensayo_incidente.md` | PENDIENTE: es presencial |
-| Documento de evidencias (Word) | todos | Se entrega fuera de Git (Teams); contiene las capturas reales del 13-dic | DEMOSTRADO |
 
 ## Extras (15)
 
