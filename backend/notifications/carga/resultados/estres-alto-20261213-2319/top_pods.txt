@@ -1,0 +1,11 @@
+# Escalones: 23:19:40 200 VUs, 23:20:40 300 VUs, 23:21:40 400 VUs, fin 23:22:40.
+11:19:56 p.m. rep=4/5 hpa=150% backe 13m | backe 7m | mongo 1462m 180Mi | notif 449m | notif 272m | notif 417m | notif 258m
+11:20:06 p.m. rep=4/5 hpa=150% mongo 1655m 165Mi | notif 453m | notif 185m | notif 4m | notif 535m | notif 515m
+11:20:36 p.m. rep=5/5 hpa=123% mongo 2640m 190Mi | notif 524m 62Mi | notif 52m | notif 4m | notif 596m 62Mi | notif 466m
+11:21:07 p.m. rep=5/5 hpa=176% mongo 2757m 200Mi | notif 546m | notif 3m | notif 559m | notif 632m 62Mi | notif 465m
+11:21:46 p.m. rep=5/5 hpa=175% mongo 3242m 265Mi | notif 482m 65Mi | notif 8m | notif 564m | notif 615m | notif 522m
+11:22:06 p.m. rep=5/5 hpa=195% backe 8m | backe 8m | mongo 4074m 271Mi | notif 547m 61Mi | notif 456m | notif 502m | notif 478m | notif 508m
+11:22:47 p.m. rep=5/5 hpa=200% mongo 1242m 300Mi | (bajando)
+# El HPA llegó a su máximo (5 réplicas). Cada réplica de Notificaciones quedó en ~0.5 CPU,
+# la mitad de su límite (1 CPU); MongoDB subió hasta ~4 CPUs: es el componente que se satura.
+# Memoria de Notificaciones estable (47-72 Mi); Usuarios casi sin carga gracias a la caché.

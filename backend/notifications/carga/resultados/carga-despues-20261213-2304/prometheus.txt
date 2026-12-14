@@ -1,0 +1,14 @@
+# Consultas a Prometheus al final de la carga sostenida (23:09, ventana de 3 min).
+# Latencia por ruta (segundos)            p50      p95     (antes p95)
+GET    /notificaciones                     0.006    0.015   (0.243)
+GET    /notificaciones/{id}                0.003    0.005   (0.105)
+POST   /notificaciones                     0.003    0.010   (0.406)
+PUT    /notificaciones/{id}                0.003    0.009   (0.215)
+PATCH  /notificaciones/{id}/leida          0.003    0.009   (0.216)
+DELETE /notificaciones/{id}                0.003    0.005   (0.089)
+POST   /eventos/prestamos                  0.004    0.014   (0.448)
+
+# Caché de contactos (dependencia_cache_total): hit 2531 · miss 204  -> 92.6 % sin llamar a Usuarios
+# Llamadas reales a Usuarios: ok 202, timeout 0   (antes: 2514 ok, 2 timeout)
+# Respuestas: 200 11826 · 201 1644 · 204 543 · 404 217 (provocados) · 5xx 1
+# Memoria residente máxima de un pod de Notificaciones: 60.3 MiB

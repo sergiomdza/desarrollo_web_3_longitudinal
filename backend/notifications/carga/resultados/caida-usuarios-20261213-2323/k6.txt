@@ -1,0 +1,20 @@
+Prueba: MODO=caida, 20 VUs constantes 8 min; Usuarios a 0 réplicas de 23:24:56 a 23:28:57.
+Imagen: notifications:312be03.
+
+     ✓ obtener 200/404
+     ✗ actualizar 200
+      ↳  99% — ✓ 1361 / ✗ 1      (connection reset a las 23:24:29, ANTES de tumbar Usuarios:
+                                    el HPA estaba quitando una réplica sobrante de la prueba de estrés)
+     ✗ crear 201
+      ↳  53% — ✓ 895 / ✗ 773     (los 773 son las creaciones durante la caída: 503/504 controlados)
+     ✓ listar 200
+     ✓ evento 200                (los eventos de Préstamos nunca fallaron: modo degradado)
+     ✓ borrar 204
+
+     checks.........................: 94.47% ✓ 13234     ✗ 774  
+   ✗ errores_5xx....................: 5.52%  ✓ 774       ✗ 13234
+   ✗ http_req_duration..............: avg=177.35ms med=5.34ms   p(90)=514.82ms p(95)=1.5s     p(99)=2.73s    max=8.34s   
+       { expected_response:true }...: avg=94.03ms  med=4.99ms   p(90)=34.36ms  p(95)=409.13ms p(99)=1.79s    max=8.34s   
+     http_req_failed................: 7.07%  ✓ 995       ✗ 13073
+     http_reqs......................: 14068  29.15152/s
+     iteration_duration.............: avg=699.91ms med=538.97ms p(90)=1.14s    p(95)=2.09s    p(99)=3.39s    max=9.48s   

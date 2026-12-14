@@ -1,0 +1,34 @@
+Prueba: MODO=carga, 30 VUs (30 s calentamiento, 1 min rampa, 3 min sostenida, 30 s bajada)
+Imagen: notifications:312be03 (índices de listado + caché de contactos de 60 s)
+Inicio k6: 2026-12-13 23:05:15 (hora de CDMX). La colección ya tenía las ~2 600
+notificaciones creadas por las corridas anteriores (condición más difícil que "antes").
+
+     ✓ obtener 200/404
+     ✗ crear 201
+      ↳  99% — ✓ 1562 / ✗ 1
+     ✓ listar 200
+     ✓ actualizar 200
+     ✓ borrar 204
+     ✓ evento 200
+
+     checks.........................: 99.99% ✓ 13826     ✗ 1    
+     data_received..................: 58 MB  190 kB/s
+     data_sent......................: 3.6 MB 12 kB/s
+   ✓ errores_5xx....................: 0.00%  ✓ 1         ✗ 13826
+     http_req_blocked...............: avg=13.7µs   med=7.86µs   p(90)=11.07µs  p(95)=12.75µs  p(99)=29.2µs   max=31.61ms 
+     http_req_connecting............: avg=748ns    med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=563.61µs
+   ✓ http_req_duration..............: avg=14.15ms  med=4.36ms   p(90)=8.57ms   p(95)=10.57ms  p(99)=112.63ms max=3.95s   
+       { expected_response:true }...: avg=13.76ms  med=4.4ms    p(90)=8.6ms    p(95)=10.59ms  p(99)=99.55ms  max=3.95s   
+     http_req_failed................: 1.53%  ✓ 213       ✗ 13674
+     http_req_receiving.............: avg=138.16µs med=123.1µs  p(90)=173.8µs  p(95)=199.25µs p(99)=404.54µs max=19.35ms 
+     http_req_sending...............: avg=113.93µs med=38.4µs   p(90)=56.02µs  p(95)=65.09µs  p(99)=102.67µs max=630.57ms
+     http_req_tls_handshaking.......: avg=0s       med=0s       p(90)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=13.9ms   med=4.19ms   p(90)=8.37ms   p(95)=10.32ms  p(99)=98.8ms   max=3.94s   
+     http_reqs......................: 13887  45.855867/s
+     iteration_duration.............: avg=521.96ms med=510.62ms p(90)=671.17ms p(95)=690.93ms p(99)=974.45ms max=4.35s   
+     iterations.....................: 13299  43.914249/s
+     respuestas_por_codigo..........: 13827  45.657743/s
+     vus............................: 1      min=0       max=30 
+     vus_max........................: 30     min=30      max=30 
+
+Nota: http_req_failed (1.53 %) cuenta los 404 provocados a propósito. El SLO usa errores_5xx (1 de 13 827).

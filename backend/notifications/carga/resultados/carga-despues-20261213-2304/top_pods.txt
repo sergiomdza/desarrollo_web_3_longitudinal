@@ -1,0 +1,24 @@
+# CPU y memoria por pod cada 10 s (metrics-server). hpa = % de CPU sobre requests (250m).
+# backe = Usuarios, mongo = MongoDB, notif = Notificaciones. El HPA nunca necesitó escalar.
+11:04:34 p.m. REPOSO rep=2/2 hpa=1% backe 5m 141Mi | backe 5m 141Mi | mongo 7m 117Mi | notif 3m 57Mi | notif 3m 58Mi
+11:05:18 p.m. rep=2/2 hpa=3% backe 343m 156Mi | backe 10m 143Mi | mongo 15m 151Mi | notif 13m 63Mi | notif 3m 58Mi
+11:05:38 p.m. rep=2/2 hpa=3% backe 5m 143Mi | backe 8m 143Mi | mongo 17m 133Mi | notif 12m 61Mi | notif 22m 63Mi
+11:05:58 p.m. rep=2/2 hpa=12% backe 5m 142Mi | backe 8m 143Mi | mongo 28m 135Mi | notif 34m 64Mi | notif 25m 64Mi
+11:06:08 p.m. rep=2/2 hpa=12% backe 7m 142Mi | backe 5m 142Mi | mongo 56m 143Mi | notif 49m 63Mi | notif 39m 66Mi
+11:06:29 p.m. rep=2/2 hpa=17% backe 6m 142Mi | backe 6m 147Mi | mongo 93m 141Mi | notif 72m 64Mi | notif 62m 65Mi
+11:06:38 p.m. rep=2/2 hpa=27% backe 5m 142Mi | backe 6m 146Mi | mongo 84m 151Mi | notif 73m 63Mi | notif 83m 64Mi
+11:06:59 p.m. rep=2/2 hpa=31% backe 5m 142Mi | backe 7m 145Mi | mongo 84m 151Mi | notif 100m 63Mi | notif 99m 64Mi
+11:07:08 p.m. rep=2/2 hpa=40% backe 5m 142Mi | backe 7m 145Mi | mongo 109m 143Mi | notif 81m 63Mi | notif 96m 63Mi
+11:07:29 p.m. rep=2/2 hpa=35% backe 5m 141Mi | backe 8m 144Mi | mongo 109m 143Mi | notif 99m 63Mi | notif 97m 64Mi
+11:07:38 p.m. rep=2/2 hpa=39% backe 5m 142Mi | backe 6m 142Mi | mongo 123m 136Mi | notif 99m 63Mi | notif 102m 62Mi
+11:07:58 p.m. rep=2/2 hpa=40% backe 5m 142Mi | backe 8m 143Mi | mongo 124m 155Mi | notif 103m 62Mi | notif 98m 63Mi
+11:08:08 p.m. rep=2/2 hpa=40% backe 5m 141Mi | backe 7m 141Mi | mongo 122m 142Mi | notif 103m 61Mi | notif 99m 61Mi
+11:08:28 p.m. rep=2/2 hpa=40% backe 5m 141Mi | backe 7m 141Mi | mongo 143m 142Mi | notif 109m 61Mi | notif 112m 62Mi
+11:08:38 p.m. rep=2/2 hpa=39% backe 6m 141Mi | backe 7m 141Mi | mongo 125m 133Mi | notif 97m 61Mi | notif 98m 61Mi
+11:09:01 p.m. rep=2/2 hpa=39% backe 6m 141Mi | backe 7m 141Mi | mongo 130m 130Mi | notif 98m 59Mi | notif 101m 61Mi
+11:09:10 p.m. rep=2/2 hpa=41% backe 8m 142Mi | backe 6m 141Mi | mongo 127m 124Mi | notif 103m 59Mi | notif 102m 60Mi
+11:09:28 p.m. rep=2/2 hpa=40% backe 5m 142Mi | backe 8m 141Mi | mongo 120m 130Mi | notif 103m 59Mi | notif 98m 60Mi
+11:09:39 p.m. rep=2/2 hpa=40% backe 5m 141Mi | backe 8m 141Mi | mongo 139m 130Mi | notif 102m 59Mi | notif 96m 60Mi
+11:09:58 p.m. rep=2/2 hpa=30% backe 6m 142Mi | backe 6m 141Mi | mongo 90m 130Mi | notif 80m 59Mi | notif 70m 60Mi
+11:10:09 p.m. rep=2/2 hpa=9% backe 7m 141Mi | backe 5m 140Mi | mongo 29m 121Mi | notif 35m 59Mi | notif 13m 59Mi
+11:10:30 p.m. rep=2/2 hpa=1% backe 5m 141Mi | backe 5m 140Mi | mongo 6m 123Mi | notif 3m 58Mi | notif 3m 59Mi

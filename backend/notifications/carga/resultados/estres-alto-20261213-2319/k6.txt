@@ -1,0 +1,20 @@
+Prueba: MODO=estres con ESCALONES=200,300,400 (1 min cada uno), para encontrar el límite.
+Imagen: notifications:312be03. Inicio k6: 2026-12-13 23:19:40 (hora de CDMX).
+El Job terminó con código de error porque k6 marca como fallidos los umbrales de 300 y 400 VUs (esperado).
+
+     checks.........................: 99.99% ✓ 86144      ✗ 1    
+   ✓ errores_5xx....................: 0.00%  ✓ 1          ✗ 86144
+     ✓ { etapa:200vus }.............: 0.00%  ✓ 0          ✗ 22279
+     ✓ { etapa:300vus }.............: 0.00%  ✓ 0          ✗ 30871
+     ✓ { etapa:400vus }.............: 0.00%  ✓ 1          ✗ 32994
+   ✗ http_req_duration..............: avg=137.68ms med=42.06ms  p(90)=359.11ms p(95)=559.13ms p(99)=1.16s    max=8.74s   
+     ✓ { etapa:200vus }.............: avg=56.41ms  med=10.77ms  p(90)=58.97ms  p(95)=130.2ms  p(99)=1.39s    max=5.54s   
+     ✗ { etapa:300vus }.............: avg=89.3ms   med=32.93ms  p(90)=228.55ms p(95)=389.26ms p(99)=827.96ms max=2.91s   
+     ✗ { etapa:400vus }.............: avg=237.99ms med=131.05ms p(90)=540.49ms p(95)=766.04ms p(99)=1.33s    max=8.74s   
+     http_req_failed................: 1.45%  ✓ 1250       ✗ 84955   (404 provocados)
+     http_reqs......................: 86205  469.052271/s
+     iteration_duration.............: avg=651.55ms med=601.05ms p(90)=922.06ms p(95)=1.11s    p(99)=1.73s    max=9.22s   
+     vus_max........................: 700
+
+Requests por segundo aproximados por escalón: 200 VUs ~371 · 300 VUs ~515 · 400 VUs ~550
+(con 400 VUs el throughput casi no sube: el sistema ya está saturado).

@@ -1,0 +1,16 @@
+# CPU y memoria por pod cada ~20 s. Escalones: 23:11:40 10 VUs, 23:12:40 25, 23:13:40 50,
+# 23:14:40 75, 23:15:40 100, 23:16:40 150, fin 23:17:40.
+11:11:25 p.m. rep=2/2 hpa=1% backe 5m 141Mi | backe 5m 141Mi | mongo 6m 121Mi | notif 4m 58Mi | notif 4m 59Mi
+11:12:05 p.m. rep=2/2 hpa=15% backe 190m 143Mi | backe 7m 141Mi | mongo 50m 133Mi | notif 36m 59Mi | notif 38m 59Mi
+11:12:46 p.m. rep=2/2 hpa=21% backe 10m 142Mi | backe 5m 140Mi | mongo 93m 136Mi | notif 51m 59Mi | notif 56m 59Mi
+11:13:26 p.m. rep=2/2 hpa=34% backe 5m 141Mi | backe 5m 140Mi | mongo 110m 133Mi | notif 104m 59Mi | notif 67m 59Mi
+11:14:07 p.m. rep=2/2 hpa=61% backe 7m 141Mi | backe 5m 140Mi | mongo 252m 127Mi | notif 197m 61Mi | notif 155m 62Mi
+11:14:45 p.m. rep=2/2 hpa=67% backe 7m 141Mi | backe 5m 140Mi | mongo 230m 125Mi | notif 151m 61Mi | notif 183m 64Mi
+11:15:06 p.m. rep=2/3 hpa=105% backe 12m 141Mi | backe 6m 140Mi | mongo 327m 128Mi | notif 322m 62Mi | notif 205m 64Mi
+11:15:45 p.m. rep=3/4 hpa=118% backe 5m 141Mi | backe 9m 140Mi | mongo 463m 134Mi | notif 338m 61Mi | notif 252m 64Mi | notif 240m 72Mi
+11:16:09 p.m. rep=4/4 hpa=132% backe 6m 140Mi | backe 5m 140Mi | mongo 568m 134Mi | notif 344m 62Mi | notif 340m 61Mi | notif 231m 60Mi | notif 4m 61Mi
+11:16:45 p.m. rep=4/5 hpa=103% backe 13m 140Mi | backe 15m 141Mi | mongo 870m 152Mi | notif 342m 61Mi | notif 348m 62Mi | notif 175m 66Mi | notif 162m 69Mi
+11:17:05 p.m. rep=5/5 hpa=114% backe 9m 141Mi | backe 9m 140Mi | mongo 1002m 161Mi | notif 290m 60Mi | notif 300m 60Mi | notif 266m 61Mi | notif 290m 68Mi
+11:17:25 p.m. rep=5/5 hpa=116% backe 8m 140Mi | backe 7m 140Mi | mongo 1175m 154Mi | notif 325m 59Mi | notif 226m 54Mi | notif 331m 60Mi | notif 302m 57Mi | notif 302m 61Mi
+11:18:05 p.m. rep=5/5 hpa=10% (fin de la carga)
+11:19:05 p.m. rep=4/3 hpa=1% (el HPA empieza a quitar réplicas tras 60 s de CPU baja)

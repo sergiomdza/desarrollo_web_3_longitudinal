@@ -1,0 +1,26 @@
+Prueba: MODO=estres, escalones de 10, 25, 50, 75, 100 y 150 VUs (1 min cada uno)
+Imagen: notifications:312be03. Inicio k6: 2026-12-13 23:11:40 (hora de CDMX).
+
+     checks.........................: 100.00% ✓ 48552      ✗ 0    
+     data_received..................: 203 MB  560 kB/s
+     data_sent......................: 13 MB   35 kB/s
+   ✓ errores_5xx....................: 0.00%   ✓ 0          ✗ 48552
+     ✓ { etapa:010vus }.............: 0.00%   ✓ 0          ✗ 1230 
+     ✓ { etapa:025vus }.............: 0.00%   ✓ 0          ✗ 2970 
+     ✓ { etapa:050vus }.............: 0.00%   ✓ 0          ✗ 5877 
+     ✓ { etapa:075vus }.............: 0.00%   ✓ 0          ✗ 8640 
+     ✓ { etapa:100vus }.............: 0.00%   ✓ 0          ✗ 11620
+     ✓ { etapa:150vus }.............: 0.00%   ✓ 0          ✗ 18215
+   ✓ http_req_duration..............: avg=24.56ms  med=5.55ms   p(90)=17.87ms  p(95)=28.49ms  p(99)=322.57ms max=5.65s   
+     ✓ { etapa:010vus }.............: avg=6.04ms   med=4.32ms   p(90)=8.77ms   p(95)=10.52ms  p(99)=16.47ms  max=745.89ms
+     ✓ { etapa:025vus }.............: avg=11.33ms  med=4.29ms   p(90)=9.31ms   p(95)=12.03ms  p(99)=322.83ms max=446.62ms
+     ✓ { etapa:050vus }.............: avg=21.82ms  med=4.66ms   p(90)=11.13ms  p(95)=15.91ms  p(99)=319.09ms max=2.84s   
+     ✓ { etapa:075vus }.............: avg=39.54ms  med=4.93ms   p(90)=13.53ms  p(95)=21.95ms  p(99)=1.98s    max=3.49s   
+     ✓ { etapa:100vus }.............: avg=35.66ms  med=5.38ms   p(90)=16.02ms  p(95)=23.8ms   p(99)=694.32ms max=5.65s   
+     ✓ { etapa:150vus }.............: avg=14.63ms  med=7.06ms   p(90)=23.03ms  p(95)=36.01ms  p(99)=155.12ms max=591.04ms
+     http_req_failed................: 1.44%   ✓ 701        ✗ 47911   (404 provocados)
+     http_reqs......................: 48612   133.91192/s
+     iteration_duration.............: avg=528.66ms med=514.62ms p(90)=676.49ms p(95)=695.8ms  p(99)=929.83ms max=6.16s   
+
+Requests por segundo aproximados por escalón (requests / 60 s):
+  10 VUs ~20 · 25 VUs ~50 · 50 VUs ~98 · 75 VUs ~144 · 100 VUs ~194 · 150 VUs ~304

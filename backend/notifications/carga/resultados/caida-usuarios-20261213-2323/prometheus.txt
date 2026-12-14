@@ -1,0 +1,17 @@
+# Serie cada 30 s (rate de 30 s). Usuarios caído de 23:24:56 a 23:28:57.
+# Tasa de 5xx de Notificaciones (5xx / total)
+23:23:30 0.000 · 23:24:00 0.000 · 23:24:30 0.000 · 23:25:00 0.000 · 23:25:30 0.025 · 23:26:00 0.104
+23:26:30 0.138 · 23:27:00 0.111 · 23:27:30 0.147 · 23:28:00 0.108 · 23:28:30 0.132 · 23:29:00 0.124
+23:29:30 0.092 · 23:30:00 0.144 · 23:30:30 0.000 · 23:31:00 0.000 · 23:31:30 0.000
+
+# 5xx por segundo por código
+504: 23:25:30 0.57 · 23:26-23:29 ~2.3-2.8/s · 23:29:30 0.53 · 23:30:00 0.07 · después 0
+503: 23:25:30 0.27 · 23:26:00 0.27 · 23:29:30 1.86 · 23:30:00 3.93 · después 0
+
+# Llamadas a Usuarios por resultado (por segundo)
+ok:             ~1.1/s antes de la caída · 0 durante · vuelve a las 23:30:30
+timeout:        ~4.2-4.8/s durante la caída (Service sin endpoints: los paquetes se pierden y vence el timeout de 1.5 s -> 504)
+error_conexion: ~2/s durante la caída; pico de 11.7-17.2/s entre 23:29:30 y 23:30:00 mientras
+                Usuarios arrancaba (los pods ya estaban Ready, pero el proceso aún rechazaba conexiones) -> 503
+
+# notificaciones_sin_contacto_total: 146 en 3 min a mitad de la caída (eventos de Préstamos guardados en modo degradado)

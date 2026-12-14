@@ -9,7 +9,8 @@
 //   carga   (default) calentamiento -> rampa -> carga sostenida -> bajada.
 //           Verifica los SLOs con VUS usuarios virtuales (default 30).
 //   estres  escalones de 10, 25, 50, 75, 100 y 150 VUs (1 min c/u) para
-//           encontrar con qué carga se deja de cumplir el SLO de latencia.
+//           encontrar con qué carga se deja de cumplir el SLO de latencia
+//           (otros escalones con ESCALONES=200,300,400).
 //   caida   carga constante de VUS (default 20) durante DURACION (default 8m);
 //           se usa mientras Usuarios se escala a 0 (correr_carga.ps1 -UsuariosCaido).
 //
@@ -26,6 +27,9 @@ const BASE = __ENV.BASE_URL || 'http://notificaciones.proyecto-final.svc.cluster
 const USERS = __ENV.USERS_URL || 'http://users-service.proyecto-final.svc.cluster.local:8000';
 const MODO = __ENV.MODO || 'carga';
 const VUS = parseInt(__ENV.VUS || (MODO === 'caida' ? '20' : '30'), 10);
+// Escalones del modo estrés (VUs por minuto). Se pueden cambiar con ESCALONES=200,300,400.
+const ESCALONES = (__ENV.ESCALONES || '10,25,50,75,100,150').split(',').map((v) => parseInt(v, 10));
+const etiqueta = (vus) => `${String(vus).padStart(3, '0')}vus`;
 
 // SLO 2 se mide con una métrica propia: solo cuenta 5xx (un 404 o 422
 // provocado a propósito no es un error del servicio).
@@ -39,15 +43,14 @@ const SLOS = {
 
 function escenarios() {
   if (MODO === 'estres') {
-    const escalones = [10, 25, 50, 75, 100, 150];
     const s = {};
-    escalones.forEach((vus, i) => {
+    ESCALONES.forEach((vus, i) => {
       s[`e${vus}`] = {
         executor: 'constant-vus',
         vus,
         duration: '1m',
         startTime: `${i}m`,
-        tags: { etapa: `${String(vus).padStart(3, '0')}vus` },
+        tags: { etapa: etiqueta(vus) },
         gracefulStop: '5s',
       };
     });
@@ -77,8 +80,8 @@ function umbrales() {
   if (MODO !== 'estres') return SLOS;
   // Un sub-umbral por escalón: así el resumen trae el p95 de cada etapa.
   const t = { ...SLOS };
-  [10, 25, 50, 75, 100, 150].forEach((vus) => {
-    const etapa = `${String(vus).padStart(3, '0')}vus`;
+  ESCALONES.forEach((vus) => {
+    const etapa = etiqueta(vus);
     t[`http_req_duration{etapa:${etapa}}`] = ['p(95)<300'];
     t[`errores_5xx{etapa:${etapa}}`] = ['rate<0.01'];
   });

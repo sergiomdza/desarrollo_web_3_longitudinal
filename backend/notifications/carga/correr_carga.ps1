@@ -13,12 +13,14 @@
 #   ... -Modo estres                 # escalones 10..150 VUs para hallar el límite
 #   ... -Modo caida -UsuariosCaido   # Usuarios a 0 réplicas durante 4 min a mitad de la prueba
 #   ... -Vus 50                      # usuarios virtuales del modo carga
+#   ... -Modo estres -Escalones '200,300,400'   # otros escalones de VUs (entre comillas)
 #
 # Requisito: haber corrido antes k8s\levantar_notificaciones.ps1.
 # =============================================================================
 param(
     [ValidateSet('carga', 'estres', 'caida')][string]$Modo = 'carga',
     [int]$Vus = 0,
+    [string]$Escalones = '',
     [switch]$UsuariosCaido,
     [string]$Etiqueta = ''
 )
@@ -59,6 +61,7 @@ kubectl -n $NS delete job $Job --ignore-not-found | Out-Null
 kubectl -n $NS create configmap k6-notificaciones --from-file=carga.js=(Join-Path $Dir 'carga.js') --dry-run=client -o yaml | kubectl apply -f - | Out-Null
 
 $envVus = if ($Vus -gt 0) { "            - { name: VUS, value: `"$Vus`" }`n" } else { '' }
+if ($Escalones) { $envVus += "            - { name: ESCALONES, value: `"$Escalones`" }`n" }
 $jobYaml = @"
 apiVersion: batch/v1
 kind: Job

@@ -255,8 +255,17 @@ calentamiento, rampa y carga sostenida. Cada corrida guarda en
 `carga/resultados/<modo>-<fecha>/` la salida de k6, el CPU/memoria de los pods,
 el estado del HPA y las especificaciones de la máquina.
 
-Resultados, máquina usada y respuestas (¿se cumplieron los SLOs?, ¿con qué
-carga dejan de cumplirse?, ¿qué se satura primero?): [`carga/REPORTE.md`](carga/REPORTE.md).
+Resultados en la laptop del equipo (i5-11400H, Docker con 12 CPUs y 7.4 GiB):
+
+| | Resultado |
+| --- | --- |
+| SLOs con 30 VUs | Cumplidos: p95 = 10.6 ms y 0.007 % de 5xx (antes de optimizar: 239 ms y 0.02 %) |
+| Dónde se rompe | Latencia entre 200 VUs (p95 130 ms) y 300 VUs (p95 389 ms), ≈ 370–515 req/s; errores nunca |
+| Qué se satura primero | MongoDB (~4 CPUs con 400 VUs); Notificaciones quedó a la mitad de su límite |
+| Cuello de botella corregido | Índices compuestos para el listado + caché de 60 s del contacto de Usuarios |
+| Usuarios caído | Creaciones con 503/504 controlados, eventos en modo degradado, alerta disparada, recuperación sola en ~1.5 min |
+
+Detalle completo y evidencia: [`carga/REPORTE.md`](carga/REPORTE.md).
 
 ## Runbook
 

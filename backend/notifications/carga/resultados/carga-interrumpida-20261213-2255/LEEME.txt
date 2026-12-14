@@ -1,0 +1,27 @@
+Corrida "después" INTERRUMPIDA (22:55-23:01). No cuenta para los SLOs.
+
+A las 22:57:50, con ~3 min de carga, la VM de Docker (7.4 GiB) se quedó sin
+memoria: el cluster Kind usaba 6.1 GiB porque además seguía corriendo el stack
+viejo del Proyecto 2 en el namespace "default". El nodo dejó de responder ~15 s,
+la liveness probe de los dos pods de Notificaciones falló por timeout y Kubernetes
+los reinició (eventos "Liveness probe failed ... Client.Timeout exceeded" y
+"Killing: Container notificaciones failed liveness probe"). Mientras se
+reiniciaban, k6 recibió "connection refused" (por eso 45 % de errores).
+
+Antes del congelamiento la prueba iba igual que la corrida válida (p95 de las
+respuestas esperadas 10.7 ms, pods en ~100-130m de CPU sin escalar).
+
+Acción: se escaló a 0 el stack viejo de "default" (~570 MiB libres) y se repitió
+la prueba (carga-despues-20261213-2304). Ver REPORTE.md, "Incidente".
+
+Resumen de k6 de esta corrida:
+     checks.........................: 54.98% ✓ 5153      ✗ 4218
+   ✗ errores_5xx....................: 45.01% ✓ 4218      ✗ 5153
+     http_req_duration (esperadas)..: avg=21.17ms med=4.39ms p(95)=10.7ms p(99)=103.69ms max=19.13s
+     http_reqs......................: 9431   31.0/s
+
+Muestras de recursos alrededor del congelamiento:
+10:57:39 p.m. rep=2/2 hpa=45% mongo 111m | notif 103m 59Mi | notif 121m 60Mi
+10:57:49 p.m. rep=2/2 hpa=45% mongo 118m | notif 93m 61Mi | notif 128m 61Mi
+(22:57:50 - 23:00:29 la API de Kubernetes no respondió: "TLS handshake timeout")
+11:00:39 p.m. rep=2/2 hpa=44% mongo 22m | notif 145m 71Mi | notif 162m 72Mi   <- pods recién reiniciados

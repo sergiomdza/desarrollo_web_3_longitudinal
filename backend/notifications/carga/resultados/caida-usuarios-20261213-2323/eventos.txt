@@ -1,0 +1,6 @@
+23:23:17  Inicio de la prueba (MODO=caida, 20 VUs constantes durante 8 min)
+23:24:56  Usuarios (deployment "backend") escalado a 0 réplicas  -> dependencia caída
+23:28:57  Usuarios escalado de vuelta a 2 réplicas
+23:29:08  Los 2 pods de Usuarios pasan a Ready
+23:30:30  Ya no hay 5xx: recuperación completa (~93 s después de escalar)
+23:31:25  Fin de la prueba

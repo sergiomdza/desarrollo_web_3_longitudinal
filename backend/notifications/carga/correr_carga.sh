@@ -10,6 +10,7 @@
 #   MODO=estres bash backend/notifications/carga/correr_carga.sh     # escalones 10..150 VUs
 #   MODO=caida USUARIOS_CAIDO=1 bash backend/notifications/carga/correr_carga.sh
 #   VUS=50 bash backend/notifications/carga/correr_carga.sh
+#   MODO=estres ESCALONES=200,300,400 bash backend/notifications/carga/correr_carga.sh
 # =============================================================================
 set -uo pipefail
 NS=proyecto-final
@@ -42,6 +43,8 @@ kubectl -n "$NS" delete job "$JOB" --ignore-not-found >/dev/null
 kubectl -n "$NS" create configmap k6-notificaciones --from-file=carga.js="$DIR/carga.js" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 VUS_ENV=""; [ "$VUS" -gt 0 ] && VUS_ENV="            - { name: VUS, value: \"$VUS\" }"
+[ -n "${ESCALONES:-}" ] && VUS_ENV="$VUS_ENV
+            - { name: ESCALONES, value: \"$ESCALONES\" }"
 kubectl apply -f - <<EOF
 apiVersion: batch/v1
 kind: Job
