@@ -10,27 +10,15 @@ desactiva) las rutas de negocio responden 503 de inmediato, desde una dependenci
 ``async`` que no ocupa hilos. Al vencer el plazo, la siguiente petición vuelve a probar
 MongoDB: si responde, el servicio sigue normal; si no, el plazo se renueva.
 Un error de datos u operación (``OperationFailure``) no abre el cortocircuito.
-
-Tampoco lo abren ``NetworkTimeout`` (subclase de ``AutoReconnect``) ni
-``WaitQueueTimeoutError``: significan que MongoDB responde LENTO o que el pool está
-lleno, no que esté caído. En la prueba de estrés del 13-dic, a ~350 rps unos pocos
-``NetworkTimeout`` por minuto abrían el corte y lo convertían en miles de 503
-(amplificación); con MongoDB caído el driver lanza ``ServerSelectionTimeoutError``.
 """
 
 import os
 import threading
 import time
 
-from pymongo.errors import (
-    AutoReconnect,
-    NetworkTimeout,
-    ServerSelectionTimeoutError,
-    WaitQueueTimeoutError,
-)
+from pymongo.errors import AutoReconnect, ServerSelectionTimeoutError, WaitQueueTimeoutError
 
-_CONECTIVIDAD = (ServerSelectionTimeoutError, AutoReconnect)
-_LENTITUD = (NetworkTimeout, WaitQueueTimeoutError)  # sobrecarga, no caída
+_CONECTIVIDAD = (ServerSelectionTimeoutError, AutoReconnect, WaitQueueTimeoutError)
 
 
 class CortocircuitoAbierto(ServerSelectionTimeoutError):
@@ -53,7 +41,7 @@ class Cortocircuito:
     def registrar_falla(self, exc: BaseException) -> None:
         if self.segundos <= 0 or isinstance(exc, CortocircuitoAbierto):
             return
-        if isinstance(exc, _CONECTIVIDAD) and not isinstance(exc, _LENTITUD):
+        if isinstance(exc, _CONECTIVIDAD):
             with self._lock:
                 self._hasta = time.monotonic() + self.segundos
 

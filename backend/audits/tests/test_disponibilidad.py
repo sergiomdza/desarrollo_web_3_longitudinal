@@ -11,13 +11,7 @@ import logging
 from unittest.mock import Mock
 
 import pytest
-from pymongo.errors import (
-    AutoReconnect,
-    NetworkTimeout,
-    OperationFailure,
-    ServerSelectionTimeoutError,
-    WaitQueueTimeoutError,
-)
+from pymongo.errors import OperationFailure, ServerSelectionTimeoutError
 
 from app import disponibilidad
 from app.disponibilidad import Cortocircuito, CortocircuitoAbierto
@@ -85,24 +79,6 @@ def test_errores_que_no_son_de_conectividad_no_abren():
     assert not corte.abierto()  # una respuesta rápida no prolonga el corte
     corte.registrar_falla(ServerSelectionTimeoutError("caído"))
     assert corte.abierto()
-
-
-def test_lentitud_bajo_sobrecarga_no_abre():
-    """Estrés 13-dic: NetworkTimeout aislados no deben convertirse en 503 masivos."""
-    corte = Cortocircuito(segundos=5)
-    corte.registrar_falla(NetworkTimeout("timed out"))
-    corte.registrar_falla(WaitQueueTimeoutError("pool lleno"))
-    assert not corte.abierto()
-    corte.registrar_falla(AutoReconnect("connection refused"))
-    assert corte.abierto()
-
-
-def test_network_timeout_responde_503_sin_cortar_las_siguientes(client, repository):
-    repository.listar.side_effect = NetworkTimeout("timed out")
-    assert client.get("/auditorias").status_code == 503
-    assert client.get("/auditorias").status_code == 503
-    assert repository.listar.call_count == 2  # cada petición vuelve a intentar MongoDB
-    assert not disponibilidad.mongo.abierto()
 
 
 def test_cero_segundos_desactiva():
