@@ -30,7 +30,7 @@ Instrucciones para levantar:
 Para crear el namespace si no lo tienes creado aplica kubectl create namespace proyecto-final
 Si quieres corroborar que lo tengas utiliza kubectl get namespaces
 Para ejecutar el dockerfile ubicate dentro de la carpeta de /requests y realiza el comando.
-docker build -t backend_requests
+docker build -t backend_requests .
 
 Cluster:
 Desde la raíz del repositorio, crea el cluster y levanta nuestro servicio
@@ -141,11 +141,11 @@ Prometheus
 2. Aplicar el manifiesto compartido que contiene el ConfigMap:
    kubectl apply -f kubernetes/monitoring_tools.yaml
 3. Reiniciar Prometheus para cargar la configuración:
-   kubectl rollout restart deployment/prometheus -n default
+   kubectl rollout restart deployment/prometheus -n proyecto-final
 4. Verificar que Prometheus esté disponible:
-   kubectl get pods -n default -l app=prometheus
+   kubectl get pods -n proyecto-final -l app=prometheus
 5. Habilitar el acceso local:
-   kubectl port-forward -n default svc/prometheus-service 9090:9090
+   kubectl port-forward -n proyecto-final svc/prometheus-service 9090:9090
 6. Abrir http://localhost:9090/targets y localizar el job solicitudes.
 7. Comprobar consultas (prometheus_queries.md).
 
@@ -158,7 +158,7 @@ Grafana
    kubectl apply -f kubernetes/requests/backend_configmap.yaml
    kubectl apply -f kubernetes/requests/backend_deployment.yaml
 3. Abrir Grafana:
-   kubectl port-forward svc/grafana-service 3000:3000
+   kubectl port-forward -n proyecto-final svc/grafana-service 3000:3000
    http://localhost:3000 (usuario: grafana_admin / contraseña: web3)
 4. Importar el dashboard: Dashboards → New → Import → subir
    `kubernetes/requests/grafana-dashboard.json` → Import.
