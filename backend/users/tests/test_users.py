@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
 from app.main import app as fastapi_app
+from app.Models.auth_models import ForgotPasswordRequest, ResetPasswordRequest
 from app.Models.users import UsersResponse, UsersRoles
 from app.routers import auth_routers
 from app.routers import users as users_router
@@ -215,6 +216,7 @@ def test_auth_login_invalid_and_password_reset():
         )
     assert res_fail.status_code == 401
 
+    forgot_payload = ForgotPasswordRequest(email="ana@example.com").model_dump()
     with patch.object(
         auth_routers,
         "request_password_reset",
@@ -222,10 +224,14 @@ def test_auth_login_invalid_and_password_reset():
     ):
         res_forgot = client.post(
             "/auth/forgot_password",
-            json={"email": "ana@example.com"},
+            json=forgot_payload,
         )
     assert res_forgot.status_code == 202
 
+    valid_reset = ResetPasswordRequest(
+        token="valid-reset-token-1234567890",
+        new_password="NewPassword123!",
+    ).model_dump()
     with patch.object(
         auth_routers,
         "reset_password",
@@ -233,10 +239,14 @@ def test_auth_login_invalid_and_password_reset():
     ):
         res_ok = client.post(
             "/auth/reset_password",
-            json={"token": "tok", "new_password": "NewPassword123!"},
+            json=valid_reset,
         )
     assert res_ok.status_code == 200
 
+    expired_reset = ResetPasswordRequest(
+        token="expired-reset-token-1234567890",
+        new_password="NewPassword123!",
+    ).model_dump()
     with patch.object(
         auth_routers,
         "reset_password",
@@ -244,6 +254,6 @@ def test_auth_login_invalid_and_password_reset():
     ):
         res_bad = client.post(
             "/auth/reset_password",
-            json={"token": "expired", "new_password": "NewPassword123!"},
+            json=expired_reset,
         )
     assert res_bad.status_code == 400
