@@ -1,8 +1,9 @@
 from fastapi import FastAPI
-from app.routers import users, auth_routers
-from app.metrics import custom_metrics
-from app.logs import setup_logging, log_requests
 from prometheus_fastapi_instrumentator import Instrumentator
+
+from app.logs import log_requests, setup_logging
+from app.metrics import custom_metrics
+from app.routers import auth_routers, users
 
 setup_logging()
 

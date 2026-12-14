@@ -1,15 +1,19 @@
 from pydantic import BaseModel, EmailStr, Field
 
+
 class Token(BaseModel):
-  access_token: str
-  token_type: str
+    access_token: str
+    token_type: str
+
 
 class TokenData(BaseModel):
-  username: str | None = None
-  role: str | None = None
+    username: str | None = None
+    role: str | None = None
+
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+
 
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=20, max_length=200)

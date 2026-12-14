@@ -43,7 +43,11 @@ def setup_logging():
 
 async def log_requests(request: Request, call_next):
     id_peticion = request.headers.get("x-request-id") or str(uuid.uuid4())
-    info = {"metodo": request.method, "ruta": request.url.path, "id_peticion": id_peticion}
+    info = {
+        "metodo": request.method,
+        "ruta": request.url.path,
+        "id_peticion": id_peticion,
+    }
     inicio = time.perf_counter()
     try:
         response = await call_next(request)
@@ -53,6 +57,10 @@ async def log_requests(request: Request, call_next):
     duracion_ms = round((time.perf_counter() - inicio) * 1000, 1)
     if request.url.path not in RUTAS_SIN_LOG:
         nivel = logging.ERROR if response.status_code >= 500 else logging.INFO
-        logger.log(nivel, "peticion", extra={**info, "estado": response.status_code, "duracion_ms": duracion_ms})
+        logger.log(
+            nivel,
+            "peticion",
+            extra={**info, "estado": response.status_code, "duracion_ms": duracion_ms},
+        )
     response.headers["x-request-id"] = id_peticion
     return response
