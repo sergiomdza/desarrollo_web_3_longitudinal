@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 from dataclasses import dataclass
@@ -6,9 +7,13 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, Request, status
 
+from .logging_config import current_request_id
+
 
 ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
 load_dotenv(ENV_PATH)
+
+logger = logging.getLogger("requests-backend")
 
 USERS_SERVICE_URL = os.getenv(
     "USERS_SERVICE_URL",
@@ -39,7 +44,8 @@ async def get_current_user(request: Request) -> User:
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(
                 f"{USERS_SERVICE_URL}/auth/validate",
-                cookies={"access_token": access_token}
+                cookies={"access_token": access_token},
+                headers={"X-Request-Id": current_request_id.get()}
             )
 
         if response.status_code == 401:
@@ -78,6 +84,11 @@ async def get_current_user(request: Request) -> User:
         raise
 
     except httpx.RequestError:
+        logger.exception(
+            "Error al contactar al servicio de usuarios",
+            extra={"event": "users_service_error"},
+        )
+
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="No fue posible contactar al servicio de usuarios."
@@ -94,7 +105,8 @@ async def get_user_by_id(user_id: str) -> dict:
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(
-                f"{USERS_SERVICE_URL}/usuarios/{user_id}"
+                f"{USERS_SERVICE_URL}/usuarios/{user_id}",
+                headers={"X-Request-Id": current_request_id.get()}
             )
 
         if response.status_code == 404:
@@ -118,6 +130,11 @@ async def get_user_by_id(user_id: str) -> dict:
         raise
 
     except httpx.RequestError:
+        logger.exception(
+            "Error al contactar al servicio de usuarios",
+            extra={"event": "users_service_error"},
+        )
+
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="No fue posible consultar el servicio de usuarios."

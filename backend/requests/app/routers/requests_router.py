@@ -22,6 +22,8 @@ from ..models.request import (
 from ..database import requests_collection
 import httpx
 
+from ..logging_config import current_request_id
+
 from ..products_service import (
     lend_products,
     release_products,
@@ -55,7 +57,12 @@ def notify(destinatario_id: str, request_id: str, titulo: str, mensaje: str):
         "mensaje": mensaje,
     }
     try:
-        response = httpx.post(f"{NOTIFICATIONS_URL}/notificaciones", json=payload, timeout=5.0)
+        response = httpx.post(
+            f"{NOTIFICATIONS_URL}/notificaciones",
+            json=payload,
+            headers={"X-Request-Id": current_request_id.get()},
+            timeout=5.0,
+        )
         response.raise_for_status()
     except httpx.HTTPError:
         logger.exception(

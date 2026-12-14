@@ -3,7 +3,7 @@ Equipo #4
 Descripcion del modulo: El módulo esta destinado a gestionar solicitudes y préstamos de activos realizadas por el sistema. Este módulo nos permite crear, actualizar, eliminar y consultar en las distintas peticiones de los usuarios. Las distintas petiviones se encuentran en una base de datos.
 
 Entidades involucradas:
-Requests // Guarda el solicitante, el responsable, los activos, las fechas de entrega y devolución, la aprobación (Pending, Approved, Denied) y el estado (Requested, Lended, Completed).
+Requests // Guarda el solicitante, el responsable, los activos, las fechas de entrega y devolución, la aprobación en Pending, Approved o Denied y el estado en Requested, Lended o Completed.
 Usuarios // Comunica por medio de httpx para validar la sesión y en base a los permisos de la cuenta los endpoints que podrás usar.
 Productos // Comunica por medio de httpx para marcar los activos como prestado o libre, si uno falla no se presta ninguno.
 Notificaciones // Comunica por medio de httpx para avisar al solicitante y al responsable cuando se crea, acepta, deniega o completa una solicitud.
@@ -44,7 +44,7 @@ kubectl set image deployment/categorias-ubicaciones-api categorias-ubicaciones=g
 Para abrir nuestro servicio en http://localhost:8002/docs
 kubectl port-forward svc/requests-service 8002:8000 -n proyecto-final
 
-Variables de entorno (archivo .env dentro de /requests):
+Variables de entorno en un archivo .env dentro de /requests:
 MONGO_USER y MONGO_PASSWORD // Los de kubernetes/requests/secret.yaml
 MONGO_HOST=localhost
 MONGO_PORT=27017
@@ -73,7 +73,8 @@ cd backend
 cd requests
 2. poetry run python create_table_mongo.py
 
-Correr prueba de carga (con todo levantado, desde la raíz del repositorio en Git Bash):
+Correr prueba de carga:
+Con todo levantado, desde la raíz del repositorio en Git Bash
 1.Usar la imagen de equipo_4_final
 kubectl set image deployment/requests-backend requests-backend=ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-requests:equipo_4_final-latest -n proyecto-final
 2.Para ver CPU y memoria de los pods con kubectl top pods -n proyecto-final
@@ -83,7 +84,7 @@ kubectl patch deploy metrics-server -n kube-system --type=json -p '[{"op":"add",
 kubectl run k6-prestamos --rm -i --restart=Never --pod-running-timeout=5m --image=grafana/k6:1.8.3 -n proyecto-final -- run - < backend/requests/carga/carga.js
 SLOs // Latencia p95 menor a 1 s y errores 5xx menores a 1% con 20 usuarios virtuales.
 
-Runbook (dashboard de Préstamos / Solicitudes en Grafana y logs en Explore con Loki):
+Runbook:
 Primero revisar que pod esta caído con kubectl get pods -n proyecto-final
 Usuarios caído // El Panel 2 muestra 503 en todos los endpoints. Levantarlo con kubectl scale deployment/backend --replicas=2 -n proyecto-final
 MongoDB caído // El Panel 2 muestra 502 o 503 en todos los endpoints porque Usuarios usa el mismo Mongo. Reiniciarlo con kubectl rollout restart statefulset/mongo -n proyecto-final
@@ -126,7 +127,7 @@ PARCIAL 2
 ### Logs
 - JSON, una línea por evento, en stdout.
 - Campos obligatorios: `timestamp`, `level`, `service`, `message`.
-- Campos de contexto cuando apliquen: `request_id`, `method`, `path`,
+- Campos de contexto cuando apliquen: `id_peticion`, `request_id`, `method`, `path`,
   `status_code`, `duration_ms`, `error`.
 - Niveles: INFO (crear/actualizar/eliminar, inicio/apagado),
   WARNING (no encontrado, validación fallida), ERROR (fallas de MongoDB).

@@ -6,6 +6,8 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import HTTPException, status
 
+from .logging_config import current_request_id
+
 
 load_dotenv()
 
@@ -23,6 +25,7 @@ def change_product_state(id_activo: str, estado: str, access_token: str) -> None
             f"{PRODUCTS_SERVICE_URL}/activos/{quote(id_activo, safe='')}/estado",
             json={"estado": estado},
             cookies={"access_token": access_token},
+            headers={"X-Request-Id": current_request_id.get()},
             timeout=10.0,
         )
 

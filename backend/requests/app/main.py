@@ -1,11 +1,12 @@
 import logging
 
 from contextlib import asynccontextmanager
+from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from .logging_config import configure_logging
+from .logging_config import configure_logging, current_request_id
 from .metrics import setup_metrics
 from .routers import requests_router, health_router
 
@@ -68,6 +69,13 @@ async def validation_exception_handler(
 
 
 setup_metrics(app)
+
+
+@app.middleware("http")
+async def request_id_middleware(request: Request, call_next):
+    current_request_id.set(request.headers.get("X-Request-Id") or str(uuid4()))
+    return await call_next(request)
+
 
 app.include_router(health_router.router)
 app.include_router(requests_router.router)

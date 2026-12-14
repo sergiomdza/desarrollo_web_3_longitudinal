@@ -2,7 +2,11 @@ import json
 import logging
 import logging.config
 import os
+from contextvars import ContextVar
 from datetime import datetime, timezone
+
+
+current_request_id = ContextVar("current_request_id", default="")
 
 
 class JsonFormatter(logging.Formatter):
@@ -44,6 +48,7 @@ class JsonFormatter(logging.Formatter):
             "level": record.levelname,
             "service": os.getenv("SERVICE_NAME", "requests-backend"),
             "message": record.getMessage(),
+            "id_peticion": current_request_id.get(),
         }
 
         for key, value in record.__dict__.items():
