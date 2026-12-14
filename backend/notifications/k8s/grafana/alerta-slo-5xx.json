@@ -1,0 +1,48 @@
+{
+  "uid": "notificaciones-slo-5xx",
+  "title": "Notificaciones - SLO errores 5xx > 1 %",
+  "ruleGroup": "notificaciones-slo",
+  "folderUID": "notificaciones",
+  "condition": "C",
+  "for": "2m",
+  "noDataState": "OK",
+  "execErrState": "Error",
+  "orgID": 1,
+  "labels": {
+    "servicio": "notificaciones",
+    "equipo": "6",
+    "slo": "errores-5xx"
+  },
+  "annotations": {
+    "summary": "La tasa de errores 5xx de Notificaciones supera el SLO (1 %) desde hace 2 minutos.",
+    "description": "Valor actual: {{ humanizePercentage $values.B.Value }}. Revisar primero el panel 'Llamadas a Usuarios por resultado' y en Loki {app=\"notifications-backend\"} | json | level=\"ERROR\" (runbook en backend/notifications/README.md).",
+    "runbook_url": "https://github.com/sergiomdza/desarrollo_web_3_longitudinal/blob/equipo_6_final/backend/notifications/README.md#runbook"
+  },
+  "data": [
+    {
+      "refId": "A",
+      "relativeTimeRange": { "from": 120, "to": 0 },
+      "datasourceUid": "__PROM_UID__",
+      "model": {
+        "refId": "A",
+        "instant": true,
+        "expr": "(sum(rate(http_requests_total{app=\"notifications-backend\",status_code=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(http_requests_total{app=\"notifications-backend\"}[1m])), 1e-9)"
+      }
+    },
+    {
+      "refId": "B",
+      "datasourceUid": "__expr__",
+      "model": { "refId": "B", "type": "reduce", "expression": "A", "reducer": "last" }
+    },
+    {
+      "refId": "C",
+      "datasourceUid": "__expr__",
+      "model": {
+        "refId": "C",
+        "type": "threshold",
+        "expression": "B",
+        "conditions": [ { "evaluator": { "type": "gt", "params": [0.01] } } ]
+      }
+    }
+  ]
+}

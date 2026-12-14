@@ -1,0 +1,42 @@
+# HorizontalPodAutoscaler por CPU (requiere metrics-server con
+# --kubelet-insecure-tls en Kind; lo instala levantar_notificaciones.ps1).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: notificaciones
+  namespace: proyecto-final
+  labels:
+    app: notifications-backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: notificaciones
+  # min 2: alta disponibilidad aunque no haya carga (un pod puede caerse).
+  # max 5: con 5 pods x 500m de límite se cubren ~2.5 CPU, más de lo que la
+  # laptop del equipo puede dar sin ahogar a Mongo y al resto del cluster.
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          # % sobre requests.cpu (150m): escala cuando un pod pasa de ~105m.
+          averageUtilization: 70
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 30
+    scaleDown:
+      # Espera 60 s de CPU baja antes de quitar pods (evita subir y bajar
+      # en ciclos durante la prueba de carga).
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 30

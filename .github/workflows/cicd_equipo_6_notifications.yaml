@@ -1,96 +1,156 @@
-name: BACKEND notifications - Test, build and publish
+# =============================================================================
+# CI/CD del módulo de Notificaciones (Equipo 6) - Proyecto Final.
+#
+# En cada push a equipo_6_final, en este orden (si un paso falla, los
+# siguientes no corren y la imagen NO se publica):
+#   1. Instalar dependencias con Poetry
+#   2. Lint (ruff)
+#   3. Pruebas unitarias con cobertura (pytest, falla si < 70 %)
+#   4. Construir la imagen (etiqueta = SHA del commit)
+#   5. Escaneo con Trivy (falla ante CRITICAL con corrección disponible)
+#   6. Prueba de humo en un Kind efímero (despliega y verifica /health)
+#   7. Publicar en GHCR
+#   8. Fijar ese SHA en backend/notifications/k8s/deployment.yaml
+# =============================================================================
+name: Notificaciones (Equipo 6) - CI/CD
 
 on:
   push:
-    paths:
-      - "backend/notifications/**"
-      - ".github/workflows/cicd_equipo_6_notifications.yaml"
+    branches: ["equipo_6_final"]
   pull_request:
     paths:
       - "backend/notifications/**"
       - ".github/workflows/cicd_equipo_6_notifications.yaml"
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
-  # Imagen que usa kubernetes/notifications/deployment.yaml.
-  IMAGE_NAME: ${{ github.repository }}-notifications
   POETRY_VERSION: "2.4.1"
+  MODULE_DIR: backend/notifications
 
-defaults:
-  run:
-    working-directory: backend/notifications
+concurrency:
+  group: notificaciones-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  test:
+  ci-cd:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # paso 8 (commit del SHA en el deployment)
+      packages: write   # paso 7 (publicar en GHCR)
+    defaults:
+      run:
+        working-directory: backend/notifications
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Nombre de la imagen (minúsculas) y etiqueta = SHA
+        id: img
+        run: |
+          repo="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "name=${REGISTRY}/${repo}-notifications" >> "$GITHUB_OUTPUT"
+          echo "ref=${REGISTRY}/${repo}-notifications:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      # ---------------------------------------------------------------- 1
+      - name: "1. Python 3.13"
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
-      - name: Install Poetry
-        run: pip install "poetry==${POETRY_VERSION}"
+      - name: "1. Instalar dependencias con Poetry"
+        run: |
+          pip install "poetry==${POETRY_VERSION}"
+          poetry install --no-interaction
 
-      - name: Install dependencies
-        run: poetry install --no-interaction
+      # ---------------------------------------------------------------- 2
+      - name: "2. Lint (ruff)"
+        run: poetry run ruff check .
 
-      - name: Run tests
-        run: poetry run pytest -v
+      # ---------------------------------------------------------------- 3
+      - name: "3. Pruebas unitarias con cobertura (mínimo 70 %)"
+        run: |
+          poetry run pytest -v \
+            --cov=app --cov-report=term-missing --cov-report=xml \
+            --cov-fail-under=70
 
-  # Publica la imagen en cualquier push (después de pasar los tests).
-  build-and-push-image:
-    needs: test
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-      attestations: write
-      id-token: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: "3. Guardar reporte de cobertura"
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: backend/notifications/coverage.xml
+          if-no-files-found: ignore
 
-      - name: Log in to the Container registry
+      # ---------------------------------------------------------------- 4
+      - name: "4. Construir la imagen"
+        working-directory: .
+        run: docker build -t "${{ steps.img.outputs.ref }}" "${MODULE_DIR}"
+
+      # ---------------------------------------------------------------- 5
+      - name: "5. Escaneo de vulnerabilidades (Trivy)"
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.img.outputs.ref }}
+          severity: CRITICAL
+          ignore-unfixed: true   # solo las que ya tienen corrección disponible
+          exit-code: "1"         # si hay alguna, el pipeline falla
+          format: table
+
+      # ---------------------------------------------------------------- 6
+      - name: "6. Prueba de humo: cluster Kind efímero"
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: humo
+
+      - name: "6. Prueba de humo: desplegar y verificar /health"
+        working-directory: .
+        run: |
+          set -euo pipefail
+          IMG="${{ steps.img.outputs.ref }}"
+          kind load docker-image "$IMG" --name humo
+          kubectl create namespace proyecto-final
+          kubectl apply -f kubernetes/mongo_statefulset.yaml
+          for f in configmap secret service deployment; do
+            kubectl apply -f "${MODULE_DIR}/k8s/${f}.yaml"
+          done
+          kubectl -n proyecto-final set image deployment/notificaciones "notificaciones=${IMG}"
+          kubectl -n proyecto-final rollout status statefulset/mongo --timeout=240s
+          kubectl -n proyecto-final rollout status deployment/notificaciones --timeout=240s
+          kubectl -n proyecto-final port-forward svc/notificaciones 8080:80 >/tmp/pf.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then echo; echo "Humo OK"; exit 0; fi
+            sleep 2
+          done
+          echo "La prueba de humo falló"; kubectl -n proyecto-final get pods
+          kubectl -n proyecto-final logs deploy/notificaciones --tail=50 || true
+          exit 1
+
+      # ---------------------------------------------------------------- 7
+      - name: "7. Login en GHCR"
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Nombre de rama válido para un tag (minúsculas, "/" y otros caracteres -> "-").
-      - name: Branch name for tags
-        id: branch
-        run: echo "slug=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')" >> "$GITHUB_OUTPUT"
+      - name: "7. Publicar la imagen (etiqueta = SHA del commit)"
+        if: github.event_name != 'pull_request'
+        run: docker push "${{ steps.img.outputs.ref }}"
 
-      # Tags: <rama>-<número de ejecución> y <rama>-latest (la que usa el Deployment).
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ steps.branch.outputs.slug }}-${{ github.run_number }}
-            type=raw,value=${{ steps.branch.outputs.slug }}-latest
-
-      # QEMU + Buildx permiten publicar también linux/arm64 (Macs con Apple Silicon).
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend/notifications
-          platforms: linux/amd64,linux/arm64
-          cache-from: type=gha,scope=notifications
-          cache-to: type=gha,scope=notifications,mode=max
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+      # ---------------------------------------------------------------- 8
+      - name: "8. Fijar el SHA publicado en el Deployment"
+        if: github.event_name == 'push' && github.ref_name == 'equipo_6_final'
+        working-directory: .
+        run: |
+          set -euo pipefail
+          FILE="${MODULE_DIR}/k8s/deployment.yaml"
+          sed -i -E "s#(image: ${{ steps.img.outputs.name }}):[A-Za-z0-9._-]+#\1:${GITHUB_SHA}#" "$FILE"
+          if git diff --quiet -- "$FILE"; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git commit -m "Notificaciones: desplegar imagen ${GITHUB_SHA::7} [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

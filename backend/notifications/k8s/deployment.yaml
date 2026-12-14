@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notificaciones
+  namespace: proyecto-final
+  labels:
+    app: notifications-backend
+spec:
+  # Mínimo 2 réplicas: si se elimina un pod, el otro sigue atendiendo.
+  # (El HPA de hpa.yaml ajusta este número entre 2 y 5 según CPU.)
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: notifications-backend
+  strategy:
+    # Rollout sin errores para el cliente: primero se levanta un pod nuevo
+    # (maxSurge 1) y no se quita ninguno viejo hasta que el nuevo esté Ready
+    # (maxUnavailable 0).
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        # Label que usan el Service, Alloy (logs), Prometheus y el dashboard.
+        app: notifications-backend
+    spec:
+      # Tiempo para terminar peticiones en curso: 5 s del preStop + 10 s de
+      # apagado ordenado de Uvicorn, con margen.
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: notificaciones
+          # Etiqueta = SHA del commit que publicó el pipeline (nunca latest).
+          # La actualiza el job "pin-image" de
+          # .github/workflows/cicd_equipo_6_notifications.yaml.
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-notifications:SHA_PENDIENTE
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 8000
+
+          envFrom:
+            - configMapRef:
+                name: notifications-config
+            - secretRef:
+                name: notifications-secret
+
+          env:
+            # Cada log JSON indica de qué réplica salió.
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+
+          # /health hace ping a MongoDB (no a Usuarios: si Usuarios cae, el
+          # pod sigue sano y responde 503 controlado; reiniciarlo no ayudaría).
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            # La app arranca en ~2-3 s (conexión a Mongo + índices).
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            # Más tolerante que la readiness: solo reinicia si /health falla
+            # durante ~30 s seguidos (3 x 10 s), no por un pico de carga.
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          lifecycle:
+            # Al terminar un pod, Kubernetes lo saca de los endpoints del
+            # Service en paralelo al SIGTERM. Esperar 5 s evita que lleguen
+            # peticiones a un proceso que ya se está apagando (rollout sin 5xx).
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+
+          # Valores justificados con la prueba de carga (ver carga/REPORTE.md):
+          # - En reposo cada pod usa ~3 m de CPU y ~70 Mi de memoria.
+          # - Con la carga sostenida de 30 usuarios virtuales cada pod llega
+          #   a ~250 m de CPU y ~90 Mi de memoria.
+          # requests = consumo típico bajo carga normal (lo que el scheduler
+          # reserva y la base del % del HPA); limits = margen para picos sin
+          # que un pod acapare el nodo. La memoria casi no crece con la carga,
+          # por eso su límite es solo ~2.5x el uso observado.
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "96Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

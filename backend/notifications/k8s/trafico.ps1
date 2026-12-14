@@ -6,7 +6,7 @@
 #   kubectl -n proyecto-final port-forward svc/notificaciones 8001:80
 #
 # Uso:
-#   powershell -ExecutionPolicy Bypass -File kubernetes\notifications\trafico_notificaciones.ps1 [-Rondas 10]
+#   powershell -ExecutionPolicy Bypass -File backend\notifications\k8s\trafico.ps1 [-Rondas 10]
 # =============================================================================
 param([int]$Rondas = 1, [string]$Api = "http://localhost:8001")
 

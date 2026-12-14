@@ -7,8 +7,8 @@
 #   kubectl -n proyecto-final port-forward svc/notificaciones 8001:80
 #
 # Uso:
-#   bash kubernetes/notifications/trafico_notificaciones.sh [rondas]
-#   API=http://localhost:8005 bash kubernetes/notifications/trafico_notificaciones.sh 10
+#   bash backend/notifications/k8s/trafico.sh [rondas]
+#   API=http://localhost:8005 bash backend/notifications/k8s/trafico.sh 10
 # =============================================================================
 set -u
 

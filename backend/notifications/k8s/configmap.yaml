@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notifications-config
+  namespace: proyecto-final
+  labels:
+    app: notifications-backend
+data:
+  # --- MongoDB (usuario y contraseña van en notifications-secret) ---
+  MONGO_HOST: mongo-service
+  MONGO_PORT: "27017"
+  MONGO_DB: notifications_db
+  MONGO_AUTH_SOURCE: admin
+
+  # Nombre del servicio en el campo "service" de cada log JSON.
+  SERVICE_NAME: notificaciones
+
+  # --- Dependencias (Proyecto Final) ---
+  # Usuarios & Autenticación (Equipo 5): se usa el nombre del Service de
+  # Kubernetes, nunca una IP ni localhost.
+  USERS_SERVICE_URL: http://users-service.proyecto-final.svc.cluster.local:8000
+  # Timeout por intento. Usuarios responde en ~10-30 ms dentro del cluster;
+  # 1.5 s deja margen para picos sin dejar al cliente colgado.
+  USERS_TIMEOUT_SECONDS: "1.5"
+  # Reintentos solo ante fallas de conexión / 502-503-504 (GET es seguro de
+  # repetir). Espera creciente: 0.2 s, 0.4 s.
+  USERS_MAX_RETRIES: "2"
+  USERS_BACKOFF_SECONDS: "0.2"

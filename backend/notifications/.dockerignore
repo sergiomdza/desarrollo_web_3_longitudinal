@@ -26,3 +26,12 @@ docs
 evidence
 
 *.md
+# Proyecto Final: nada de esto va dentro de la imagen.
+tests
+k8s
+carga
+contrato
+postman
+.coverage
+coverage.xml
+.ruff_cache

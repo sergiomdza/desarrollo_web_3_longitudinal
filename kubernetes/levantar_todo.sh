@@ -118,10 +118,10 @@ kubectl apply \
   -f "$K8S/audits/backend_deployment.yaml" \
   -f "$K8S/audits/metrics_service.yaml"
 kubectl apply \
-  -f "$K8S/notifications/configmap.yaml" \
-  -f "$K8S/notifications/secret.yaml" \
-  -f "$K8S/notifications/service.yaml" \
-  -f "$K8S/notifications/deployment.yaml"
+  -f "$K8S/../backend/notifications/k8s/configmap.yaml" \
+  -f "$K8S/../backend/notifications/k8s/secret.yaml" \
+  -f "$K8S/../backend/notifications/k8s/service.yaml" \
+  -f "$K8S/../backend/notifications/k8s/deployment.yaml"
 
 # Los tags `*-latest` no cambian: al re-ejecutar el script, reiniciar fuerza a
 # jalar la última imagen publicada por el CI/CD.
@@ -157,7 +157,7 @@ if [ "$ok" = "1" ]; then
   importar_dashboard "$K8S/products/observabilidad/grafana_dashboard.json"      "$PROM_UID"
   importar_dashboard "$K8S/requests/grafana-dashboard.json"                     "$PROM_UID"
   importar_dashboard "$K8S/audits/grafana/audits-dashboard.json"                "$PROM_UID"
-  importar_dashboard "$K8S/notifications/grafana/notificaciones-dashboard.json" "$PROM_UID"
+  importar_dashboard "$K8S/../backend/notifications/k8s/grafana/notificaciones-dashboard.json" "$PROM_UID"
   importar_dashboard "$K8S/k6/grafana/k6-dashboard.json"                        "$PROM_UID"
 else
   aviso "Grafana no respondió por el port-forward; dashboards no importados."
