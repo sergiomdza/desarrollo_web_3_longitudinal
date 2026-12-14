@@ -20,6 +20,9 @@ type: Opaque
 stringData:
   MONGO_URL: "mongodb://admin:web3@mongo-service:27017/?authSource=admin"
   SECRET_KEY: "7cf1d71f8a3651cb6dfb7bcddf3150d9b0cd10133d7f690afab0ebc14c94234c"
+  MONGO_DATABASE: "desarrollo_web_3"
+  ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "30"
 ---
 apiVersion: apps/v1
 kind: Deployment
