@@ -3,15 +3,19 @@
 # Corre una prueba de K6 como Job dentro del cluster Kind y muestra su resultado.
 #
 # Uso:
-#   powershell -ExecutionPolicy Bypass -File kubernetes\k6\correr_k6.ps1 smoke   # 1 VU, 30 s
-#   powershell -ExecutionPolicy Bypass -File kubernetes\k6\correr_k6.ps1 load    # hasta 30 VUs, ~3.5 min
+#   powershell -ExecutionPolicy Bypass -File kubernetes\k6\correr_k6.ps1 smoke
+#   powershell -ExecutionPolicy Bypass -File kubernetes\k6\correr_k6.ps1 load -TargetVus 30
 #
 # Requiere el stack levantado (kubernetes\levantar_todo.ps1) y kubectl en el PATH.
 # =============================================================================
 param(
     [Parameter(Mandatory = $true, Position = 0)]
     [ValidateSet('smoke', 'load')]
-    [string]$Test
+    [string]$Test,
+
+    [Parameter()]
+    [ValidateRange(1, 1000)]
+    [int]$TargetVus = 30
 )
 
 $ErrorActionPreference = 'Continue'
@@ -22,6 +26,7 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $NS = 'proyecto-final'
 $DIR = $PSScriptRoot
 $JOB = "k6-$Test"
+$TEST_ID = "load-$TargetVus-$((Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))"
 
 function Fallar($msg) { Write-Host $msg -ForegroundColor Red; exit 1 }
 
@@ -35,6 +40,14 @@ kubectl -n $NS rollout status deployment/notificaciones --timeout=60s
 Write-Host '==> Publicando scripts en el ConfigMap k6-scripts...'
 kubectl -n $NS create configmap k6-scripts "--from-file=$DIR/scripts" --dry-run=client -o yaml | kubectl apply -f -
 if ($LASTEXITCODE -ne 0) { Fallar 'No se pudo publicar el ConfigMap k6-scripts.' }
+
+if ($Test -eq 'load') {
+    kubectl -n $NS create configmap k6-settings `
+        "--from-literal=TARGET_VUS=$TargetVus" `
+        "--from-literal=TEST_ID=$TEST_ID" `
+        --dry-run=client -o yaml | kubectl apply -f -
+    if ($LASTEXITCODE -ne 0) { Fallar 'No se pudo publicar el ConfigMap k6-settings.' }
+}
 
 Write-Host "==> Creando el Job $JOB..."
 kubectl -n $NS delete job $JOB --ignore-not-found --wait=true
@@ -69,5 +82,5 @@ Write-Host @"
 
 Para ver las metricas en Grafana:
   kubectl -n $NS port-forward svc/grafana-service 3000:3000
-  -> http://localhost:3000/d/k6-notificaciones   (testid = $Test)
+  -> http://localhost:3000/d/k6-notificaciones   (testid = $TEST_ID)
 "@
