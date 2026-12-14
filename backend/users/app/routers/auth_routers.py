@@ -63,7 +63,7 @@ async def forgot_password(body: ForgotPasswordRequest):
 
 
 @router.post("/reset_password", status_code=status.HTTP_200_OK)
-async def reset_password(request: Request, body: ResetPasswordRequest):
+async def reset_password_endpoint(request: Request, body: ResetPasswordRequest):
     ok = await reset_password(body.token, body.new_password)
     if not ok:
         raise HTTPException(
