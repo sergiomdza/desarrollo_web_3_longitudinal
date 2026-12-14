@@ -160,7 +160,59 @@ bash backend/audits/ci/render.sh --sha <sha> | kubectl apply -f -
 ```
 
 Detalle, matriz de pruebas, Trivy, humo, evidencias y checklist: [docs/calidad_cicd.md](docs/calidad_cicd.md).
-Pruebas de carga y SLO: [carga/README.md](carga/README.md).
+
+## Pruebas de carga y SLO
+
+### SLO
+
+Los SLO están versionados en [`carga/slo/slos-v1.json`](carga/slo/slos-v1.json). Emiliano Martinez, Juan Ake y Juan Felipe Cervantes los acordaron el 13-dic-2026, **antes** de la medición formal.
+
+| SLO | Objetivo | Medición (k6) | Por qué este valor |
+|---|---|---|---|
+| **SLO-1** Latencia | **p95 < 300 ms** en los endpoints de negocio (`POST /auditorias`, `GET /auditorias`, `GET /auditorias/{id}`) | `http_req_duration{fase:sostenida, clase:negocio}` | Los emisores registran la auditoría al confirmar cada operación. 300 ms deja margen dentro de sus timeouts de 2–3 s con reintentos. |
+| **SLO-2** Errores | **5xx < 1 %** de las respuestas | `tasa_5xx{fase:sostenida}` = 5xx / respuestas recibidas | Un 5xx obliga al emisor a reintentar. El 1 % es el presupuesto de error de la ventana. |
+
+**Condiciones de la medición:**
+- Carga de 40 rps: 1 min de calentamiento, 2 min de rampa y **10 min sostenidos**.
+- Mezcla: 60 % escrituras (20 % por cada uno de Usuarios, Productos y Préstamos) y 40 % lecturas. Las lecturas son 60 % filtradas, 30 % individuales y 10 % paginadas.
+- Base con al menos 20 000 documentos.
+- k6 corre dentro del clúster, para no medir el port-forward.
+
+**Validez de la corrida** (no son SLO): `errores_fixture == 0`, `errores_negocio == 0` y errores de transporte < 1 %.
+
+En Grafana, el dashboard `audits-api` muestra los dos SLO en su primera fila. La alerta «Auditorías SLO-2: tasa 5xx > 1 %» se dispara cuando la tasa 5xx supera el 1 % durante 2 minutos.
+
+### Ejecutar k6
+
+Requiere el clúster del apartado "Levantar todo desde cero". `demo.sh` genera las credenciales de prueba en `$AUDITS_STATE_DIR/secretos/`, fuera de Git. Desde la raíz del repo:
+
+```bash
+export KUBECONFIG="$AUDITS_STATE_DIR/kubeconfig" KUBE_CONTEXT=kind-audits-local
+export CREDENCIALES_FILE="$AUDITS_STATE_DIR/secretos/credenciales.json"
+
+MODO=cluster PERFIL=humo bash backend/audits/carga/run_k6.sh                          # validar credenciales (~30 s)
+MODO=cluster PERFIL=semilla SEMILLA_TOTAL=20000 bash backend/audits/carga/run_k6.sh   # crear >= 20 000 documentos
+MODO=cluster PERFIL=base bash backend/audits/carga/run_k6.sh                           # medición formal de los SLO
+MODO=cluster PERFIL=estres TASA_INICIAL=50 PASO=50 TASA_MAXIMA=600 \
+  RAMPA_ESCALON=15s ESCALON=45s VUS_MAX=800 bash backend/audits/carga/run_k6.sh        # punto de ruptura
+```
+
+Cada corrida deja su resultado en `carga/resultados/<fecha>-<perfil>/`. El archivo `resumen.md` indica si se cumplen los umbrales. El script sale con código 0 si se cumplen y 99 si no.
+
+Para medir con la dependencia caída, deja corriendo `MODO=cluster PERFIL=continuo DURACION=11m TASA_CONTINUA=20 bash backend/audits/carga/run_k6.sh` y en otra terminal ejecuta `MONGO_STS=audits-mongo bash kubernetes/audits/observabilidad/probar_alerta_slo.sh --confirmar`.
+
+Los perfiles, las variables y los escenarios de falla están en [carga/README.md](carga/README.md).
+
+### Resultados (13/14-dic-2026, Kind en Apple M5)
+
+| Corrida | Resultado |
+|---|---|
+| Formal, 40 rps (`PERFIL=base`) | **Cumple.** p95 de negocio 13.75 ms, 5xx 0 %, transporte 0 %, 27 160 peticiones. |
+| Estrés por escalones de 50 a 600 rps | Cumple hasta **300 rps**. A **350 rps** deja de cumplir (p95 962 ms, 2.17 % de 5xx). |
+| Qué se satura primero | **MongoDB** (una sola instancia) llegó a 983m de su límite de 1 CPU. La API llegó a 432m de 500m. |
+| MongoDB caído durante la carga | Errores de transporte: 54.28 % sin el cortocircuito y 0.011 % con él (`app/disponibilidad.py`). |
+
+Análisis completo, hardware y evidencias: [docs/reporte_rendimiento.md](docs/reporte_rendimiento.md) y [`evidencias/emiliano_2026-12-13/k6/`](evidencias/emiliano_2026-12-13/k6/).
 
 ---
 
