@@ -1,0 +1,790 @@
+openapi: 3.1.0
+info:
+  title: Reportes y Analítica
+  description: Microservicio de estadísticas de uso del sistema de gestión de activos.
+  version: 1.0.0
+paths:
+  /reportes:
+    post:
+      tags:
+      - reportes
+      summary: Crear Reporte
+      operationId: crear_reporte_reportes_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReporteCreate'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteOut'
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El rol no tiene permiso
+        '502':
+          description: Una dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: Una dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: Una dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - reportes
+      summary: Listar Reportes
+      description: Lista reportes del más reciente al más antiguo, opcionalmente de un solo tipo.
+      operationId: listar_reportes_reportes_get
+      parameters:
+      - name: tipo
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - uso_activos
+            - prestamos
+            - inventario
+            - mantenimiento
+            type: string
+          - type: 'null'
+          title: Tipo
+      - name: skip
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Skip
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReporteOut'
+                title: Response Listar Reportes Reportes Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /reportes/generar:
+    post:
+      tags:
+      - reportes
+      summary: Generar Reporte
+      description: 'Calcula las métricas con datos en vivo de Préstamos y Categorías y guarda el reporte.
+
+
+        Aquí no hay degradación: un reporte guardado con la mitad de los datos sería engañoso,
+
+        así que si falla una dependencia que el tipo necesita se responde el error y no se guarda.'
+      operationId: generar_reporte_reportes_generar_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReporteGenerar'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteOut'
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El rol no tiene permiso
+        '502':
+          description: Una dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: Una dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: Una dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /reportes/{reporte_id}:
+    get:
+      tags:
+      - reportes
+      summary: Obtener Reporte
+      operationId: obtener_reporte_reportes__reporte_id__get
+      parameters:
+      - name: reporte_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reporte Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteOut'
+        '404':
+          description: El reporte no existe
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    put:
+      tags:
+      - reportes
+      summary: Actualizar Reporte
+      operationId: actualizar_reporte_reportes__reporte_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: reporte_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reporte Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReporteUpdate'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteOut'
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El rol no tiene permiso
+        '502':
+          description: Una dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: Una dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: Una dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '404':
+          description: El reporte no existe
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - reportes
+      summary: Eliminar Reporte
+      operationId: eliminar_reporte_reportes__reporte_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: reporte_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Reporte Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El rol no tiene permiso
+        '502':
+          description: Una dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: Una dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: Una dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '404':
+          description: El reporte no existe
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /estadisticas/prestamos:
+    get:
+      tags:
+      - estadisticas
+      summary: Estadisticas Prestamos
+      description: Totales por estado y aprobación, vencidos, duración promedio y activos más pedidos.
+      operationId: estadisticas_prestamos_estadisticas_prestamos_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadisticasPrestamos'
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El usuario no tiene permiso
+        '502':
+          description: La dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: La dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: La dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+      security:
+      - HTTPBearer: []
+  /estadisticas/activos:
+    get:
+      tags:
+      - estadisticas
+      summary: Estadisticas Activos
+      description: Totales por estado, categoría y ubicación, valor del catálogo y tasa de ocupación.
+      operationId: estadisticas_activos_estadisticas_activos_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadisticasActivos'
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El usuario no tiene permiso
+        '502':
+          description: La dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: La dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: La dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+      security:
+      - HTTPBearer: []
+  /estadisticas/resumen:
+    get:
+      tags:
+      - estadisticas
+      summary: Resumen
+      description: 'Ambas estadísticas. Si una dependencia falla responde con la otra y
+
+        `degradado: true`; solo devuelve error si fallan las dos.'
+      operationId: resumen_estadisticas_resumen_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resumen'
+        '401':
+          description: Falta el token o no es válido
+        '403':
+          description: El usuario no tiene permiso
+        '502':
+          description: La dependencia respondió algo inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '503':
+          description: La dependencia no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+        '504':
+          description: La dependencia tardó demasiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespuestaError'
+      security:
+      - HTTPBearer: []
+  /health:
+    get:
+      summary: Health Check
+      description: 'Solo dice si el proceso atiende. No consulta Mongo ni dependencias a propósito: si
+        una
+
+        falla, reiniciar nuestros pods no la arregla. Es async para no hacer fila en el pool de
+
+        hilos, que puede estar ocupado esperando a una dependencia lenta.'
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+components:
+  schemas:
+    ActivoSolicitado:
+      properties:
+        id_activo:
+          type: string
+          title: Id Activo
+        solicitudes:
+          type: integer
+          title: Solicitudes
+      type: object
+      required:
+      - id_activo
+      - solicitudes
+      title: ActivoSolicitado
+    EstadisticasActivos:
+      properties:
+        total:
+          type: integer
+          title: Total
+        por_estado:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Por Estado
+        por_categoria:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Por Categoria
+        por_ubicacion:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Por Ubicacion
+        valor_total:
+          type: number
+          title: Valor Total
+        tasa_ocupacion:
+          type: number
+          title: Tasa Ocupacion
+      type: object
+      required:
+      - total
+      - por_estado
+      - por_categoria
+      - por_ubicacion
+      - valor_total
+      - tasa_ocupacion
+      title: EstadisticasActivos
+    EstadisticasPrestamos:
+      properties:
+        total:
+          type: integer
+          title: Total
+        por_estado:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Por Estado
+        por_aprobacion:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Por Aprobacion
+        vencidos:
+          type: integer
+          title: Vencidos
+        duracion_promedio_dias:
+          type: number
+          title: Duracion Promedio Dias
+        activos_mas_solicitados:
+          items:
+            $ref: '#/components/schemas/ActivoSolicitado'
+          type: array
+          title: Activos Mas Solicitados
+      type: object
+      required:
+      - total
+      - por_estado
+      - por_aprobacion
+      - vencidos
+      - duracion_promedio_dias
+      - activos_mas_solicitados
+      title: EstadisticasPrestamos
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    ReporteCreate:
+      properties:
+        titulo:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Titulo
+        tipo:
+          type: string
+          enum:
+          - uso_activos
+          - prestamos
+          - inventario
+          - mantenimiento
+          title: Tipo
+        descripcion:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Descripcion
+        periodo_inicio:
+          type: string
+          format: date-time
+          title: Periodo Inicio
+        periodo_fin:
+          type: string
+          format: date-time
+          title: Periodo Fin
+        generado_por:
+          type: string
+          minLength: 2
+          title: Generado Por
+        metricas:
+          additionalProperties:
+            type: number
+          type: object
+          title: Metricas
+      type: object
+      required:
+      - titulo
+      - tipo
+      - periodo_inicio
+      - periodo_fin
+      - generado_por
+      title: ReporteCreate
+    ReporteGenerar:
+      properties:
+        titulo:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Titulo
+        tipo:
+          type: string
+          enum:
+          - uso_activos
+          - prestamos
+          - inventario
+          title: Tipo
+        descripcion:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Descripcion
+        periodo_inicio:
+          type: string
+          format: date-time
+          title: Periodo Inicio
+        periodo_fin:
+          type: string
+          format: date-time
+          title: Periodo Fin
+      type: object
+      required:
+      - titulo
+      - tipo
+      - periodo_inicio
+      - periodo_fin
+      title: ReporteGenerar
+      description: Pide un reporte cuyas métricas calcula el servicio con datos de otros módulos.
+    ReporteOut:
+      properties:
+        titulo:
+          type: string
+          maxLength: 120
+          minLength: 3
+          title: Titulo
+        tipo:
+          type: string
+          enum:
+          - uso_activos
+          - prestamos
+          - inventario
+          - mantenimiento
+          title: Tipo
+        descripcion:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Descripcion
+        periodo_inicio:
+          type: string
+          format: date-time
+          title: Periodo Inicio
+        periodo_fin:
+          type: string
+          format: date-time
+          title: Periodo Fin
+        generado_por:
+          type: string
+          minLength: 2
+          title: Generado Por
+        metricas:
+          additionalProperties:
+            type: number
+          type: object
+          title: Metricas
+        id:
+          type: string
+          title: Id
+        creado_en:
+          type: string
+          format: date-time
+          title: Creado En
+      type: object
+      required:
+      - titulo
+      - tipo
+      - periodo_inicio
+      - periodo_fin
+      - generado_por
+      - id
+      - creado_en
+      title: ReporteOut
+    ReporteUpdate:
+      properties:
+        titulo:
+          anyOf:
+          - type: string
+            maxLength: 120
+            minLength: 3
+          - type: 'null'
+          title: Titulo
+        tipo:
+          anyOf:
+          - type: string
+            enum:
+            - uso_activos
+            - prestamos
+            - inventario
+            - mantenimiento
+          - type: 'null'
+          title: Tipo
+        descripcion:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Descripcion
+        periodo_inicio:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Periodo Inicio
+        periodo_fin:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Periodo Fin
+        generado_por:
+          anyOf:
+          - type: string
+            minLength: 2
+          - type: 'null'
+          title: Generado Por
+        metricas:
+          anyOf:
+          - additionalProperties:
+              type: number
+            type: object
+          - type: 'null'
+          title: Metricas
+      type: object
+      title: ReporteUpdate
+    RespuestaError:
+      properties:
+        detail:
+          type: string
+          title: Detail
+        dependencia:
+          type: string
+          title: Dependencia
+        motivo:
+          type: string
+          title: Motivo
+        request_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Request Id
+      type: object
+      required:
+      - detail
+      - dependencia
+      - motivo
+      - request_id
+      title: RespuestaError
+      description: Cuerpo de los 502, 503 y 504 causados por una dependencia.
+    Resumen:
+      properties:
+        prestamos:
+          anyOf:
+          - $ref: '#/components/schemas/EstadisticasPrestamos'
+          - type: 'null'
+        activos:
+          anyOf:
+          - $ref: '#/components/schemas/EstadisticasActivos'
+          - type: 'null'
+        degradado:
+          type: boolean
+          title: Degradado
+        dependencias_no_disponibles:
+          items:
+            type: string
+          type: array
+          title: Dependencias No Disponibles
+      type: object
+      required:
+      - prestamos
+      - activos
+      - degradado
+      - dependencias_no_disponibles
+      title: Resumen
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      description: Token emitido por Usuarios & Autenticación
+      scheme: bearer
