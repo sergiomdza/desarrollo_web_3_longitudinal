@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 
 from app.models import EventoPrestamo, NotificacionCreate
 
-
 # Anticipación con la que se programa el recordatorio de devolución.
 ANTICIPACION_RECORDATORIO = timedelta(days=1)
 

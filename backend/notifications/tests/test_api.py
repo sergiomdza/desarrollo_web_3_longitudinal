@@ -174,6 +174,19 @@ async def test_cambiar_destinatario_vuelve_a_consultar_usuarios(client, users_ap
     assert response.json()["contacto"]["email"] == "luis@unimodelo.edu.mx"
 
 
+async def test_mongo_caido_devuelve_503_controlado(client, database, monkeypatch):
+    from pymongo.errors import ServerSelectionTimeoutError
+
+    async def falla(*args, **kwargs):
+        raise ServerSelectionTimeoutError("mongo-service:27017: timed out")
+
+    monkeypatch.setattr(type(database["notificaciones"]), "count_documents", falla)
+    response = await client.get("/notificaciones")
+
+    assert response.status_code == 503
+    assert response.json()["dependencia"] == "mongodb"
+
+
 # --- X-Request-Id ------------------------------------------------------------
 
 

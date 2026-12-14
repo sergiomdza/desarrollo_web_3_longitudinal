@@ -1,5 +1,5 @@
 # Entorno local: MongoDB (mismas credenciales que kubernetes/mongo_statefulset.yaml)
-# y la API de notificaciones.
+# Usuarios (dependencia) y la API de notificaciones.
 #   docker compose up --build
 #   docker compose run --rm api python scripts/seeder.py
 services:
@@ -27,8 +27,28 @@ services:
       MONGO_PASSWORD: web3
       MONGO_AUTH_SOURCE: admin
       MONGO_DB: proyecto_final
+      # Dependencia: Usuarios (Equipo 5), construido desde backend/users.
+      USERS_SERVICE_URL: http://users:8000
     ports:
       - "8000:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      users:
+        condition: service_started
+
+  users:
+    build:
+      context: ../users
+      dockerfile: dockerfile
+    environment:
+      MONGO_URL: mongodb://admin:web3@mongo:27017/?authSource=admin
+      MONGO_DATABASE: desarrollo_web_3
+      SECRET_KEY: solo-para-desarrollo-local
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+    ports:
+      - "8001:8000"
     depends_on:
       mongo:
         condition: service_healthy

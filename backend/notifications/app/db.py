@@ -4,7 +4,6 @@ from urllib.parse import quote_plus
 from pymongo import AsyncMongoClient
 from pymongo.errors import ServerSelectionTimeoutError
 
-
 COLLECTION_NAME = "notificaciones"
 
 _client = None

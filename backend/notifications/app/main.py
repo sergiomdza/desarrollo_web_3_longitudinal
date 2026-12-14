@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import COLLECTION_NAME, close_mongo, connect_to_mongo, get_database
@@ -141,6 +141,22 @@ async def dependency_error(request: Request, exc: DependenciaError):
         request_id=current_request_id(),
     )
     return JSONResponse(status_code=exc.status_code, content=body.model_dump())
+
+
+@app.exception_handler(PyMongoError)
+async def database_error(request: Request, exc: PyMongoError):
+    logger.error(
+        "Falla de MongoDB",
+        extra={"dependencia": "mongodb", "causa": f"{type(exc).__name__}: {exc}"[:500]},
+    )
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "detail": "La base de datos no está disponible.",
+            "dependencia": "mongodb",
+            "request_id": current_request_id(),
+        },
+    )
 
 
 @app.exception_handler(UsuarioNoEncontrado)
