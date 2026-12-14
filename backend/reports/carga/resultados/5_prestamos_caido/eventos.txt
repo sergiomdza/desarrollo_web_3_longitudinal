@@ -1,0 +1,2 @@
+18:51:11 Préstamos a 0 réplicas
+18:51:32 Préstamos de vuelta a 1 réplica

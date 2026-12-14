@@ -1,0 +1,69 @@
+
+
+  █ THRESHOLDS 
+
+    errores_5xx
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_duration
+    ✓ 'p(95)<500' p(95)=36.33ms
+
+      {name:GET /estadisticas/activos}
+      ✓ 'p(95)<500' p(95)=42.54ms
+
+      {name:GET /estadisticas/prestamos}
+      ✓ 'p(95)<500' p(95)=67.37ms
+
+      {name:GET /estadisticas/resumen}
+      ✓ 'p(95)<500' p(95)=88.23ms
+
+      {name:GET /reportes}
+      ✓ 'p(95)<500' p(95)=14.57ms
+
+      {name:GET /reportes/{id}}
+      ✓ 'p(95)<500' p(95)=7.53ms
+
+      {name:POST /reportes}
+      ✓ 'p(95)<500' p(95)=17.61ms
+
+      {name:POST /reportes/generar}
+      ✓ 'p(95)<500' p(95)=75.36ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 19340   37.861674/s
+    checks_succeeded...: 100.00% 19340 out of 19340
+    checks_failed......: 0.00%   0 out of 19340
+
+    ✓ código esperado
+
+    CUSTOM
+    errores_5xx..............................: 0.00%  0 out of 19340
+    errores_no_controlados...................: 0.00%  0 out of 19340
+
+    HTTP
+    http_req_duration........................: avg=12.41ms med=5.49ms  p(95)=36.33ms p(99)=90.44ms  max=1.02s   
+      { expected_response:true }.............: avg=12.41ms med=5.49ms  p(95)=36.33ms p(99)=90.44ms  max=1.02s   
+      { name:GET /estadisticas/activos }.....: avg=18.48ms med=10.87ms p(95)=42.54ms p(99)=98.82ms  max=865.78ms
+      { name:GET /estadisticas/prestamos }...: avg=29.17ms med=20.65ms p(95)=67.37ms p(99)=126.39ms max=887.99ms
+      { name:GET /estadisticas/resumen }.....: avg=40.34ms med=28.95ms p(95)=88.23ms p(99)=184.84ms max=910.86ms
+      { name:GET /reportes }.................: avg=7.96ms  med=4.78ms  p(95)=14.57ms p(99)=45.99ms  max=788.19ms
+      { name:GET /reportes/{id} }............: avg=4.32ms  med=1.87ms  p(95)=7.53ms  p(99)=24.6ms   max=816.24ms
+      { name:POST /reportes }................: avg=8.29ms  med=5.46ms  p(95)=17.61ms p(99)=38.47ms  max=553.99ms
+      { name:POST /reportes/generar }........: avg=33.56ms med=24.26ms p(95)=75.36ms p(99)=143.91ms max=1.02s   
+    http_req_failed..........................: 0.00%  0 out of 19346
+    http_reqs................................: 19346  37.87342/s
+
+    EXECUTION
+    iteration_duration.......................: avg=1.01s   med=1.01s   p(95)=1.46s   p(99)=1.5s     max=2.26s   
+    iterations...............................: 19362  37.904743/s
+    vus......................................: 2      min=1          max=50
+    vus_max..................................: 50     min=50         max=50
+
+    NETWORK
+    data_received............................: 62 MB  121 kB/s
+    data_sent................................: 7.6 MB 15 kB/s
+
+
+

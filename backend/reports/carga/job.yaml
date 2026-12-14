@@ -1,0 +1,39 @@
+# k6 corre dentro del cluster: un port-forward manda todo a un solo pod y sería el cuello
+# de botella. PRUEBA lo reemplaza correr.sh.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-reportes
+  namespace: proyecto-final
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: k6-reportes
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:1.4.2
+          args: ["run", "--quiet", "--no-color", "/scripts/PRUEBA.js"]
+          resources:
+            limits:
+              memory: 256Mi # si k6 se excede muere él, no los servicios que se están midiendo
+          env:
+            - name: GOMEMLIMIT
+              value: 180MiB
+            - name: API_URL
+              value: http://reportes-service:8000
+            - name: USUARIOS_URL
+              value: http://users-service:8000
+          envFrom:
+            - secretRef:
+                name: reportes-demo
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: k6-reportes
