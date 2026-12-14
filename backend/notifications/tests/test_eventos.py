@@ -6,7 +6,6 @@ from pydantic import ValidationError
 from app.eventos import construir_notificaciones, tipos_a_cancelar
 from app.models import EventoPrestamo
 
-
 NOW = datetime(2026, 10, 1, 12, 0, tzinfo=timezone.utc)
 
 

@@ -3,7 +3,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
 TipoNotificacion = Literal[
     "recordatorio_devolucion",
     "alerta_vencimiento",
@@ -125,8 +124,20 @@ class NotificacionUpdate(BaseModel):
     leida_at: datetime | None = None
 
 
+class Contacto(BaseModel):
+    """Datos de contacto del destinatario obtenidos de Usuarios."""
+
+    nombre: str
+    email: str
+
+
 class NotificacionResponse(NotificacionBase):
     id: str
+    # Proyecto Final: datos que Notificaciones consulta en Usuarios.
+    contacto: Contacto | None = None
+    # True cuando Usuarios no respondió y la notificación se guardó sin
+    # contacto (degradación controlada en /eventos/prestamos).
+    contacto_pendiente: bool = False
     created_at: datetime
     updated_at: datetime | None = None
 
@@ -187,6 +198,16 @@ class EventoPrestamoResponse(BaseModel):
     prestamo_id: str
     notificaciones: list[NotificacionResponse]
     canceladas: int = 0
+    contacto_pendiente: bool = False
+
+
+class ErrorDependencia(BaseModel):
+    """Cuerpo de los 502/503/504 cuando falla un servicio del que dependemos."""
+
+    detail: str
+    dependencia: str
+    causa: str
+    request_id: str
 
 
 class DespachoResponse(BaseModel):

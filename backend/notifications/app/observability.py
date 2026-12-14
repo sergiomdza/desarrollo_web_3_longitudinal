@@ -8,6 +8,13 @@
     * http_request_duration_seconds  -> latencia (histograma)
     * http_response_size_bytes       -> tamaño de las respuestas (histograma)
     * http_requests_in_progress      -> requests en curso (gauge)
+  Proyecto Final:
+    * dependencia_requests_total / dependencia_latencia_seconds -> llamadas
+      salientes (Usuarios) por destino y resultado, y su latencia
+    * notificaciones_creadas_total, notificaciones_estado_total,
+      eventos_prestamo_total, notificaciones_sin_contacto_total -> negocio
+- X-Request-Id: se toma del request (o se genera), viaja en cada log como
+  request_id, se devuelve en la respuesta y se propaga a Usuarios.
 - /health y /metrics no generan métricas ni logs (son ruido: las probes de
   Kubernetes y el scrape de Prometheus los llaman cada pocos segundos).
 """
@@ -18,12 +25,12 @@ import logging.config
 import os
 import socket
 import traceback
+import uuid
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from time import perf_counter
 
 from prometheus_client import Counter, Gauge, Histogram
-
 
 SERVICE_NAME = os.getenv("SERVICE_NAME", "notificaciones")
 POD_NAME = os.getenv("POD_NAME", socket.gethostname())
@@ -33,9 +40,14 @@ EXCLUDED_PATHS = {"/health", "/metrics"}
 
 # Contexto de la petición actual (método, ruta...). Se agrega a cada log
 # que se emita mientras se atiende esa petición.
-request_context: ContextVar[dict] = ContextVar("request_context", default={})
+request_context: ContextVar[dict | None] = ContextVar("request_context", default=None)
 
 logger = logging.getLogger("notificaciones")
+
+
+def current_request_id() -> str:
+    """request_id de la petición en curso (o uno nuevo si no hay)."""
+    return (request_context.get() or {}).get("request_id") or str(uuid.uuid4())
 
 
 # ---------------------------------------------------------------------------
@@ -61,7 +73,7 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
         }
 
-        payload.update(request_context.get())
+        payload.update(request_context.get() or {})
 
         for key, value in record.__dict__.items():
             if key not in _RESERVED and not key.startswith("_"):
@@ -140,6 +152,51 @@ HTTP_IN_PROGRESS = Gauge(
     ["method"],
 )
 
+# Llamadas salientes a otros módulos (labels acotados: destino y resultado).
+DEPENDENCY_REQUESTS = Counter(
+    "dependencia_requests_total",
+    "Llamadas a otros servicios por destino y resultado.",
+    ["destino", "resultado"],
+)
+
+DEPENDENCY_LATENCY = Histogram(
+    "dependencia_latencia_seconds",
+    "Latencia de las llamadas a otros servicios en segundos.",
+    ["destino"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 1.5, 2.5, 5),
+)
+
+DEPENDENCY_RETRIES = Counter(
+    "dependencia_reintentos_total",
+    "Reintentos de llamadas a otros servicios.",
+    ["destino"],
+)
+
+# Métricas de negocio (valores de label acotados por los Literal del modelo).
+NOTIFICACIONES_CREADAS = Counter(
+    "notificaciones_creadas_total",
+    "Notificaciones creadas por tipo, canal y origen (manual o evento).",
+    ["tipo", "canal", "origen"],
+)
+
+NOTIFICACIONES_ESTADO = Counter(
+    "notificaciones_estado_total",
+    "Cambios de estado de notificaciones (enviada, leida, cancelada...).",
+    ["estado"],
+)
+
+EVENTOS_PRESTAMO = Counter(
+    "eventos_prestamo_total",
+    "Eventos recibidos del módulo de Préstamos por tipo.",
+    ["evento"],
+)
+
+NOTIFICACIONES_SIN_CONTACTO = Counter(
+    "notificaciones_sin_contacto_total",
+    "Notificaciones guardadas sin datos de contacto porque Usuarios falló "
+    "(degradación controlada).",
+)
+
 
 # ---------------------------------------------------------------------------
 # Middleware ASGI: mide y loggea cada petición
@@ -155,7 +212,12 @@ class ObservabilityMiddleware:
             return
 
         method = scope["method"]
-        token = request_context.set({"method": method, "path": scope["path"]})
+        request_id = _header(scope, b"x-request-id") or str(uuid.uuid4())
+        token = request_context.set({
+            "request_id": request_id,
+            "method": method,
+            "path": scope["path"],
+        })
 
         status_code = 500
         response_size = 0
@@ -169,6 +231,10 @@ class ObservabilityMiddleware:
             if message["type"] == "http.response.start":
                 response_started = True
                 status_code = message["status"]
+                message = dict(message)
+                message["headers"] = list(message.get("headers", [])) + [
+                    (b"x-request-id", request_id.encode()),
+                ]
             elif message["type"] == "http.response.body":
                 response_size += len(message.get("body", b""))
             await send(message)
@@ -185,6 +251,7 @@ class ObservabilityMiddleware:
                     "type": "http.response.start",
                     "status": 500,
                     "headers": [
+                        (b"x-request-id", request_id.encode()),
                         (b"content-type", b"application/json"),
                         (b"content-length", str(len(body)).encode()),
                     ],
@@ -224,3 +291,12 @@ class ObservabilityMiddleware:
                 },
             )
             request_context.reset(token)
+
+
+def _header(scope, name: bytes) -> str | None:
+    for key, value in scope.get("headers", []):
+        if key.lower() == name:
+            valor = value.decode("latin-1").strip()
+            # Se acota para no aceptar valores gigantes en los logs.
+            return valor[:128] or None
+    return None

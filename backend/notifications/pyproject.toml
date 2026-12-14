@@ -1,6 +1,6 @@
 [project]
 name = "modulo-notificaciones"
-version = "0.1.0"
+version = "1.0.0"
 description = "API REST del módulo de Notificaciones para el sistema de préstamos"
 requires-python = ">=3.12,<3.14"
 
@@ -9,7 +9,8 @@ dependencies = [
     "uvicorn[standard]>=0.34,<1.0",
     "pymongo>=4.13,<5.0",
     "pydantic>=2.10,<3.0",
-    "prometheus-client>=0.21,<1.0"
+    "prometheus-client>=0.21,<1.0",
+    "httpx>=0.28,<1.0"
 ]
 
 [tool.poetry]
@@ -23,7 +24,32 @@ build-backend = "poetry.core.masonry.api"
 [dependency-groups]
 dev = [
     "pytest>=8.3,<9.0",
+    "pytest-asyncio>=0.25,<2.0",
+    "pytest-cov>=6.0,<8.0",
+    "respx>=0.22,<1.0",
+    "mongomock-motor>=0.0.35,<1.0",
+    "ruff>=0.8,<1.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: estilo PEP 8, F: errores (imports sin usar, nombres indefinidos),
+# I: orden de imports, B: errores comunes (bugbear).
+select = ["E", "F", "W", "I", "B"]
+ignore = ["B008"]  # Query()/Depends() en defaults es el patrón de FastAPI.
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/__init__.py"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 70

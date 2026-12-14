@@ -1,0 +1,1124 @@
+# Contrato OpenAPI del módulo de Notificaciones (generado desde el código).
+# Regenerar con: poetry run python scripts/exportar_contrato.py
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de Notificaciones",
+    "description": "API REST para gestionar recordatorios de devolución, alertas de vencimiento y confirmaciones relacionadas con préstamos.",
+    "version": "1.0.0",
+    "x-equipo": "Equipo 6 - Notificaciones"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Comprobar estado de la API y MongoDB",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones": {
+      "post": {
+        "summary": "Crear una notificación",
+        "operationId": "create_notification_notificaciones_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificacionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Payload inválido o destinatario inexistente"
+          },
+          "502": {
+            "description": "Usuarios respondió con error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDependencia"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usuarios no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDependencia"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Usuarios no respondió a tiempo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDependencia"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Obtener notificaciones",
+        "operationId": "list_notifications_notificaciones_get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "destinatario_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destinatario Id"
+            }
+          },
+          {
+            "name": "prestamo_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Prestamo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones/despachar": {
+      "post": {
+        "summary": "Enviar las notificaciones programadas que ya vencieron",
+        "operationId": "dispatch_notifications_notificaciones_despachar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DespachoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones/{notification_id}": {
+      "get": {
+        "summary": "Obtener una notificación por ID",
+        "operationId": "get_notification_notificaciones__notification_id__get",
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Actualizar una notificación",
+        "operationId": "update_notification_notificaciones__notification_id__put",
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificacionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Usuarios respondió con error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDependencia"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usuarios no disponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDependencia"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Usuarios no respondió a tiempo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDependencia"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Eliminar una notificación",
+        "operationId": "delete_notification_notificaciones__notification_id__delete",
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notificaciones/{notification_id}/leida": {
+      "patch": {
+        "summary": "Marcar una notificación como leída",
+        "operationId": "mark_notification_read_notificaciones__notification_id__leida_patch",
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/eventos/prestamos": {
+      "post": {
+        "summary": "Reaccionar a un evento del módulo de Préstamos",
+        "operationId": "handle_loan_event_eventos_prestamos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventoPrestamo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventoPrestamoResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Payload inválido o usuario inexistente"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Contacto": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "email"
+        ],
+        "title": "Contacto",
+        "description": "Datos de contacto del destinatario obtenidos de Usuarios."
+      },
+      "DespachoResponse": {
+        "properties": {
+          "despachadas": {
+            "type": "integer",
+            "title": "Despachadas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "despachadas"
+        ],
+        "title": "DespachoResponse"
+      },
+      "ErrorDependencia": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "dependencia": {
+            "type": "string",
+            "title": "Dependencia"
+          },
+          "causa": {
+            "type": "string",
+            "title": "Causa"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "dependencia",
+          "causa",
+          "request_id"
+        ],
+        "title": "ErrorDependencia",
+        "description": "Cuerpo de los 502/503/504 cuando falla un servicio del que dependemos."
+      },
+      "EventoPrestamo": {
+        "properties": {
+          "evento": {
+            "type": "string",
+            "enum": [
+              "prestamo_aprobado",
+              "prestamo_rechazado",
+              "prestamo_por_vencer",
+              "prestamo_vencido",
+              "prestamo_devuelto"
+            ],
+            "title": "Evento"
+          },
+          "prestamo_id": {
+            "type": "string",
+            "maxLength": 46,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Prestamo Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Usuario Id"
+          },
+          "activo_nombre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activo Nombre"
+          },
+          "fecha_devolucion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Devolucion"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp",
+              "push",
+              "in_app"
+            ],
+            "title": "Canal",
+            "default": "in_app"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evento",
+          "prestamo_id",
+          "usuario_id"
+        ],
+        "title": "EventoPrestamo",
+        "description": "Evento emitido por el módulo de Préstamos (Equipo #4)."
+      },
+      "EventoPrestamoResponse": {
+        "properties": {
+          "evento": {
+            "type": "string",
+            "enum": [
+              "prestamo_aprobado",
+              "prestamo_rechazado",
+              "prestamo_por_vencer",
+              "prestamo_vencido",
+              "prestamo_devuelto"
+            ],
+            "title": "Evento"
+          },
+          "prestamo_id": {
+            "type": "string",
+            "title": "Prestamo Id"
+          },
+          "notificaciones": {
+            "items": {
+              "$ref": "#/components/schemas/NotificacionResponse"
+            },
+            "type": "array",
+            "title": "Notificaciones"
+          },
+          "canceladas": {
+            "type": "integer",
+            "title": "Canceladas",
+            "default": 0
+          },
+          "contacto_pendiente": {
+            "type": "boolean",
+            "title": "Contacto Pendiente",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "evento",
+          "prestamo_id",
+          "notificaciones"
+        ],
+        "title": "EventoPrestamoResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "NotificacionCreate": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Codigo",
+            "description": "Identificador funcional de la notificación"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "recordatorio_devolucion",
+              "alerta_vencimiento",
+              "confirmacion_aprobacion",
+              "confirmacion_rechazo",
+              "notificacion_general"
+            ],
+            "title": "Tipo"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp",
+              "push",
+              "in_app"
+            ],
+            "title": "Canal"
+          },
+          "destinatario_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Destinatario Id"
+          },
+          "prestamo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestamo Id"
+          },
+          "titulo": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Titulo"
+          },
+          "mensaje": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Mensaje"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "enviada",
+              "leida",
+              "fallida",
+              "cancelada"
+            ],
+            "title": "Estado",
+            "default": "pendiente"
+          },
+          "fecha_programada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Programada"
+          },
+          "leida_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leida At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "tipo",
+          "canal",
+          "destinatario_id",
+          "titulo",
+          "mensaje"
+        ],
+        "title": "NotificacionCreate"
+      },
+      "NotificacionListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificacionResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "skip": {
+            "type": "integer",
+            "title": "Skip"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "skip",
+          "limit"
+        ],
+        "title": "NotificacionListResponse"
+      },
+      "NotificacionResponse": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Codigo",
+            "description": "Identificador funcional de la notificación"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "recordatorio_devolucion",
+              "alerta_vencimiento",
+              "confirmacion_aprobacion",
+              "confirmacion_rechazo",
+              "notificacion_general"
+            ],
+            "title": "Tipo"
+          },
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp",
+              "push",
+              "in_app"
+            ],
+            "title": "Canal"
+          },
+          "destinatario_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Destinatario Id"
+          },
+          "prestamo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestamo Id"
+          },
+          "titulo": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Titulo"
+          },
+          "mensaje": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Mensaje"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "enviada",
+              "leida",
+              "fallida",
+              "cancelada"
+            ],
+            "title": "Estado",
+            "default": "pendiente"
+          },
+          "fecha_programada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Programada"
+          },
+          "leida_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leida At"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "contacto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contacto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contacto_pendiente": {
+            "type": "boolean",
+            "title": "Contacto Pendiente",
+            "default": false
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "tipo",
+          "canal",
+          "destinatario_id",
+          "titulo",
+          "mensaje",
+          "id",
+          "created_at"
+        ],
+        "title": "NotificacionResponse"
+      },
+      "NotificacionUpdate": {
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 3,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "recordatorio_devolucion",
+                  "alerta_vencimiento",
+                  "confirmacion_aprobacion",
+                  "confirmacion_rechazo",
+                  "notificacion_general"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "canal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "whatsapp",
+                  "push",
+                  "in_app"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canal"
+          },
+          "destinatario_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destinatario Id"
+          },
+          "prestamo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestamo Id"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          },
+          "mensaje": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mensaje"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pendiente",
+                  "enviada",
+                  "leida",
+                  "fallida",
+                  "cancelada"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          },
+          "fecha_programada": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Programada"
+          },
+          "leida_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leida At"
+          }
+        },
+        "type": "object",
+        "title": "NotificacionUpdate"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://notificaciones.proyecto-final.svc.cluster.local",
+      "description": "Service de Kubernetes (puerto 80 -> 8000)"
+    }
+  ]
+}

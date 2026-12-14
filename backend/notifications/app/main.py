@@ -12,14 +12,16 @@ from fastapi.exception_handlers import (
 )
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pymongo.errors import DuplicateKeyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.db import COLLECTION_NAME, connect_to_mongo, close_mongo, get_database
+from app.db import COLLECTION_NAME, close_mongo, connect_to_mongo, get_database
 from app.eventos import construir_notificaciones, tipos_a_cancelar
 from app.models import (
     DespachoResponse,
+    ErrorDependencia,
     EventoPrestamo,
     EventoPrestamoResponse,
     NotificacionCreate,
@@ -28,11 +30,21 @@ from app.models import (
     NotificacionUpdate,
 )
 from app.observability import (
+    EVENTOS_PRESTAMO,
     EXCLUDED_PATHS,
+    NOTIFICACIONES_CREADAS,
+    NOTIFICACIONES_ESTADO,
+    NOTIFICACIONES_SIN_CONTACTO,
     ObservabilityMiddleware,
     configure_logging,
+    current_request_id,
 )
-
+from app.usuarios import (
+    DependenciaError,
+    UsuarioNoEncontrado,
+    close_client,
+    obtener_contacto,
+)
 
 configure_logging()
 logger = logging.getLogger("notificaciones")
@@ -43,6 +55,7 @@ async def lifespan(app: FastAPI):
     await connect_to_mongo()
     logger.info("Conexión con MongoDB establecida")
     yield
+    await close_client()
     await close_mongo()
     logger.info("Conexión con MongoDB cerrada")
 
@@ -54,7 +67,7 @@ app = FastAPI(
         "alertas de vencimiento y confirmaciones relacionadas "
         "con préstamos."
     ),
-    version="0.1.0",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -112,6 +125,49 @@ async def log_http_error(request: Request, exc: StarletteHTTPException):
     return await http_exception_handler(request, exc)
 
 
+@app.exception_handler(DependenciaError)
+async def dependency_error(request: Request, exc: DependenciaError):
+    # El log ERROR con la causa ya lo dejó app.usuarios; aquí solo se arma
+    # la respuesta controlada (502/503/504) con un cuerpo JSON claro.
+    mensajes = {
+        502: "El servicio de Usuarios respondió con un error.",
+        503: "El servicio de Usuarios no está disponible.",
+        504: "El servicio de Usuarios tardó demasiado en responder.",
+    }
+    body = ErrorDependencia(
+        detail=mensajes.get(exc.status_code, "Falla de una dependencia."),
+        dependencia=exc.destino,
+        causa=exc.causa,
+        request_id=current_request_id(),
+    )
+    return JSONResponse(status_code=exc.status_code, content=body.model_dump())
+
+
+@app.exception_handler(UsuarioNoEncontrado)
+async def user_not_found(request: Request, exc: UsuarioNoEncontrado):
+    logger.warning(
+        "Destinatario inexistente en Usuarios",
+        extra={"status_code": 422, "destinatario_id": exc.user_id},
+    )
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": f"El destinatario '{exc.user_id}' no existe en Usuarios.",
+            "request_id": current_request_id(),
+        },
+    )
+
+
+ERRORES_DEPENDENCIA = {
+    code: {"model": ErrorDependencia, "description": desc}
+    for code, desc in (
+        (502, "Usuarios respondió con error"),
+        (503, "Usuarios no disponible"),
+        (504, "Usuarios no respondió a tiempo"),
+    )
+}
+
+
 def parse_object_id(notification_id: str) -> ObjectId:
     try:
         return ObjectId(notification_id)
@@ -119,7 +175,7 @@ def parse_object_id(notification_id: str) -> ObjectId:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="El ID proporcionado no es un ObjectId válido.",
-        )
+        ) from None
 
 
 def serialize_notification(document: dict) -> NotificacionResponse:
@@ -158,7 +214,7 @@ async def health():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="MongoDB no disponible.",
-        )
+        ) from None
 
 
 @app.post(
@@ -166,6 +222,10 @@ async def health():
     response_model=NotificacionResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Crear una notificación",
+    responses={
+        422: {"description": "Payload inválido o destinatario inexistente"},
+        **ERRORES_DEPENDENCIA,
+    },
 )
 async def create_notification(
     notification: NotificacionCreate,
@@ -173,9 +233,15 @@ async def create_notification(
     database = get_database()
     collection = database[COLLECTION_NAME]
 
+    # Integración: datos de contacto del destinatario desde Usuarios.
+    # Si Usuarios falla se responde 502/503/504 (ver dependency_error).
+    contacto = await obtener_contacto(notification.destinatario_id)
+
     now = datetime.now(timezone.utc)
 
     document = notification.model_dump()
+    document["contacto"] = contacto
+    document["contacto_pendiente"] = False
     document["created_at"] = now
     document["updated_at"] = None
 
@@ -189,7 +255,7 @@ async def create_notification(
                 f"Ya existe una notificación con el código "
                 f"'{notification.codigo}'."
             ),
-        )
+        ) from None
 
     created = await collection.find_one(
         {"_id": result.inserted_id}
@@ -201,8 +267,13 @@ async def create_notification(
             "notification_id": str(result.inserted_id),
             "codigo": notification.codigo,
             "tipo": notification.tipo,
+            "destinatario_id": notification.destinatario_id,
         },
     )
+    NOTIFICACIONES_CREADAS.labels(
+        notification.tipo, notification.canal, "manual"
+    ).inc()
+    NOTIFICACIONES_ESTADO.labels(notification.estado).inc()
 
     return serialize_notification(created)
 
@@ -307,6 +378,8 @@ async def dispatch_notifications():
         "Notificaciones despachadas",
         extra={"despachadas": result.modified_count},
     )
+    if result.modified_count:
+        NOTIFICACIONES_ESTADO.labels("enviada").inc(result.modified_count)
 
     return DespachoResponse(despachadas=result.modified_count)
 
@@ -346,6 +419,7 @@ async def get_notification(
     "/notificaciones/{notification_id}",
     response_model=NotificacionResponse,
     summary="Actualizar una notificación",
+    responses=ERRORES_DEPENDENCIA,
 )
 async def update_notification(
     notification_id: str,
@@ -372,6 +446,11 @@ async def update_notification(
     ):
         updates["leida_at"] = datetime.now(timezone.utc)
 
+    if "destinatario_id" in updates:
+        # Cambió el destinatario: se vuelven a pedir sus datos a Usuarios.
+        updates["contacto"] = await obtener_contacto(updates["destinatario_id"])
+        updates["contacto_pendiente"] = False
+
     updates["updated_at"] = datetime.now(timezone.utc)
 
     try:
@@ -384,7 +463,7 @@ async def update_notification(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Ya existe otra notificación con ese código.",
-        )
+        ) from None
 
     if result.matched_count == 0:
         raise HTTPException(
@@ -403,6 +482,8 @@ async def update_notification(
             "campos": sorted(k for k in updates if k != "updated_at"),
         },
     )
+    if "estado" in updates:
+        NOTIFICACIONES_ESTADO.labels(updates["estado"]).inc()
 
     return serialize_notification(document)
 
@@ -441,6 +522,7 @@ async def mark_notification_read(
         "Notificación marcada como leída",
         extra={"notification_id": notification_id},
     )
+    NOTIFICACIONES_ESTADO.labels("leida").inc()
 
     return serialize_notification(document)
 
@@ -480,6 +562,7 @@ async def delete_notification(
     "/eventos/prestamos",
     response_model=EventoPrestamoResponse,
     summary="Reaccionar a un evento del módulo de Préstamos",
+    responses={422: {"description": "Payload inválido o usuario inexistente"}},
 )
 async def handle_loan_event(
     evento: EventoPrestamo,
@@ -488,6 +571,27 @@ async def handle_loan_event(
     collection = database[COLLECTION_NAME]
 
     now = datetime.now(timezone.utc)
+    EVENTOS_PRESTAMO.labels(evento.evento).inc()
+
+    # Degradación controlada: si Usuarios no responde, el evento de Préstamos
+    # NO falla; las notificaciones se guardan sin contacto y se marcan con
+    # contacto_pendiente=True para completarlas después. Queda constancia en
+    # el log (ERROR de app.usuarios + WARNING aquí) y en una métrica.
+    contacto_pendiente = False
+    try:
+        contacto = await obtener_contacto(evento.usuario_id)
+    except DependenciaError as exc:
+        contacto = None
+        contacto_pendiente = True
+        logger.warning(
+            "Evento procesado en modo degradado: notificaciones sin contacto",
+            extra={
+                "evento": evento.evento,
+                "prestamo_id": evento.prestamo_id,
+                "dependencia": exc.destino,
+                "causa": exc.causa,
+            },
+        )
 
     canceladas = 0
     tipos = tipos_a_cancelar(evento)
@@ -502,21 +606,33 @@ async def handle_loan_event(
             {"$set": {"estado": "cancelada", "updated_at": now}},
         )
         canceladas = result.modified_count
+        if canceladas:
+            NOTIFICACIONES_ESTADO.labels("cancelada").inc(canceladas)
 
     notificaciones = []
 
     for notification in construir_notificaciones(evento, now):
         document = notification.model_dump()
+        document["contacto"] = contacto
+        document["contacto_pendiente"] = contacto_pendiente
         document["created_at"] = now
         document["updated_at"] = None
 
         # $setOnInsert hace el evento idempotente: si Préstamos
         # reintenta, se devuelve la notificación ya existente.
-        await collection.update_one(
+        result = await collection.update_one(
             {"codigo": notification.codigo},
             {"$setOnInsert": document},
             upsert=True,
         )
+
+        if result.upserted_id is not None:
+            NOTIFICACIONES_CREADAS.labels(
+                notification.tipo, notification.canal, "evento"
+            ).inc()
+            NOTIFICACIONES_ESTADO.labels(notification.estado).inc()
+            if contacto_pendiente:
+                NOTIFICACIONES_SIN_CONTACTO.inc()
 
         stored = await collection.find_one(
             {"codigo": notification.codigo}
@@ -530,6 +646,7 @@ async def handle_loan_event(
             "prestamo_id": evento.prestamo_id,
             "notificaciones_generadas": [n.id for n in notificaciones],
             "canceladas": canceladas,
+            "contacto_pendiente": contacto_pendiente,
         },
     )
 
@@ -538,4 +655,5 @@ async def handle_loan_event(
         prestamo_id=evento.prestamo_id,
         notificaciones=notificaciones,
         canceladas=canceladas,
+        contacto_pendiente=contacto_pendiente,
     )

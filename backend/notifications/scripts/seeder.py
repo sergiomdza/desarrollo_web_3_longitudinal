@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asyncio
 from datetime import datetime, timezone
@@ -7,7 +8,6 @@ from datetime import datetime, timezone
 from pymongo import AsyncMongoClient, UpdateOne
 
 from app.db import COLLECTION_NAME, build_mongo_uri, require_env
-
 
 SEED_DATA = [
     {

@@ -22,4 +22,6 @@ htmlcov/
 
 # OS
 .DS_Store
-Thumbs.db
+Thumbs.dbcoverage.xml
+.ruff_cache/
+k8s/ultima_ejecucion.log
