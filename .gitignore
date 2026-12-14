@@ -24,3 +24,4 @@ mongo_data/
 
 # Python
 *.pyc
+kubernetes/levantar_todo.ps1
