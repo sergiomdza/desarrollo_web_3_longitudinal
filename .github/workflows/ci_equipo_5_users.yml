@@ -39,8 +39,14 @@ jobs:
           POETRY_INSTALLER_ONLY_BINARY: ":all:"
         run: |
           pip install --only-binary :all: "poetry==2.4.1"
-          poetry install --sync
+          poetry install --sync --no-root
       - name: Run-tests
+        env:
+          MONGO_URL: "mongodb://localhost:27017"
+          MONGO_DATABASE: "users_test"
+          SECRET_KEY: "test-secret-key-ci-only"
+          ALGORITHM: "HS256"
+          ACCESS_TOKEN_EXPIRE_MINUTES: "30"
         run: poetry run pytest --cov=app --cov-fail-under=70
   build-scan-smoke-and-push:
     runs-on: ubuntu-latest
@@ -112,7 +118,6 @@ jobs:
           kubectl apply -f kubernetes/mongo_statefulset.yaml
           kubectl wait -n proyecto-final --for=condition=ready pod -l app=mongo --timeout=120s || kubectl get pods -n proyecto-final
 
-          # Ajusta tag al SHA actual e imagePullPolicy solo en la copia temporal del runner.
           sed -E -i "s|image:.*users.*|image: ${IMAGE_TAG}|g" kubernetes/users/*.yaml
           sed -E -i "s|imagePullPolicy:[[:space:]]*Always|imagePullPolicy: IfNotPresent|g" kubernetes/users/*.yaml
           kubectl apply -f kubernetes/users/
