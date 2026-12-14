@@ -1,0 +1,15 @@
+# Al menos 1 réplica del API siempre disponible durante interrupciones
+# voluntarias (vaciar un nodo con `kubectl drain`, actualizar el cluster).
+# Junto con minReplicas 2 del HPA, nunca se quedan las 2 réplicas abajo a la vez.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: categorias-ubicaciones-api
+  namespace: proyecto-final
+  labels:
+    app: categorias-ubicaciones
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: categorias-ubicaciones

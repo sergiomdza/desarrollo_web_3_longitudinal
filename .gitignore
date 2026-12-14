@@ -24,3 +24,8 @@ mongo_data/
 
 # Python
 *.pyc
+
+# Cobertura de pruebas (pytest-cov)
+.coverage
+coverage.xml
+htmlcov/

@@ -23,6 +23,8 @@ $GrafanaUser = 'grafana_admin'
 $GrafanaPass = 'web3'
 $GrafanaLocalPort = 13000
 $K8S = $PSScriptRoot
+# Los manifiestos de Categorias & Ubicaciones viven junto a su codigo (lo pide el PDF)
+$PRODUCTS = Join-Path $PSScriptRoot '..\backend\products\k8s'
 $Fallos = New-Object System.Collections.ArrayList
 $PfProc = $null
 
@@ -72,13 +74,13 @@ if ($LASTEXITCODE -ne 0) {
 Paso "Cluster Kind '$Cluster'"
 $existentes = @(kind get clusters 2>$null)
 if ($existentes -notcontains $Cluster) {
-    kind create cluster --name $Cluster --config "$K8S/products/kind-config.yaml"
+    kind create cluster --name $Cluster --config "$PRODUCTS/kind-config.yaml"
     if ($LASTEXITCODE -ne 0) { Write-Host 'No se pudo crear el cluster Kind.'; exit 1 }
 } else {
     Write-Host 'Ya existe, se reutiliza.'
 }
 kubectl config use-context "kind-$Cluster" | Out-Null
-kubectl apply -f "$K8S/products/namespace.yaml"
+kubectl apply -f "$PRODUCTS/namespace.yaml"
 
 # --- 2. MongoDB (compartido) -------------------------------------------------
 Paso 'MongoDB'
@@ -90,10 +92,12 @@ Esperar 'statefulset' 'mongo'
 # mongo_statefulset.yaml (el deployment de requests usa las mismas claves de usuario/password).
 Paso 'Aplicando manifiestos de los 6 microservicios'
 kubectl apply `
-    -f "$K8S/products/secret.yaml" `
-    -f "$K8S/products/backend_configmap.yaml" `
-    -f "$K8S/products/backend_deployment.yaml" `
-    -f "$K8S/products/observabilidad/metrics_service.yaml"
+    -f "$PRODUCTS/secret.yaml" `
+    -f "$PRODUCTS/backend_configmap.yaml" `
+    -f "$PRODUCTS/backend_deployment.yaml" `
+    -f "$PRODUCTS/hpa.yaml" `
+    -f "$PRODUCTS/pdb.yaml" `
+    -f "$PRODUCTS/observabilidad/metrics_service.yaml"
 kubectl apply -f "$K8S/users/backend_deployment.yaml"
 kubectl apply `
     -f "$K8S/requests/backend_configmap.yaml" `
@@ -144,7 +148,7 @@ try {
         $ds = Invoke-RestMethod -Headers $script:AuthHeader `
             -Uri "http://localhost:$GrafanaLocalPort/api/datasources/name/Prometheus"
         $promUid = $ds.uid
-        Importar-Dashboard "$K8S/products/observabilidad/grafana_dashboard.json"      $promUid
+        Importar-Dashboard "$PRODUCTS/observabilidad/grafana_dashboard.json"      $promUid
         Importar-Dashboard "$K8S/requests/grafana-dashboard.json"                     $promUid
         Importar-Dashboard "$K8S/audits/grafana/audits-dashboard.json"                $promUid
         Importar-Dashboard "$K8S/notifications/grafana/notificaciones-dashboard.json" $promUid

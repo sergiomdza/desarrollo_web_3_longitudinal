@@ -3,6 +3,10 @@
 Lo usa el equipo 4 (Préstamos) para marcar un producto como prestado cuando se
 presta y como libre cuando se devuelve.
 
+> El contrato formal (OpenAPI 3, versionado y verificado con un test) está en
+> [`contrato/openapi.yaml`](contrato/openapi.yaml). Este archivo es el resumen
+> que se le mandó al equipo 4; si no coinciden, manda el OpenAPI.
+
 ## Endpoint
 
 ```

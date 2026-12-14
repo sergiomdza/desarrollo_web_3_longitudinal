@@ -70,7 +70,7 @@ data:
 
     scrape_configs:
       # Categorías & Ubicaciones (products): un target por réplica vía Service headless
-      # (kubernetes/products/observabilidad/metrics_service.yaml).
+      # (backend/products/k8s/observabilidad/metrics_service.yaml).
       - job_name: categorias-ubicaciones
         metrics_path: /metrics
         dns_sd_configs:

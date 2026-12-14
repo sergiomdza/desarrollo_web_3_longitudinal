@@ -77,68 +77,26 @@ docker compose down -v
 
 ## Desplegar en Kubernetes (Equipo 2)
 
-Los manifiestos de Categorías & Ubicaciones viven en `kubernetes/equipo_2/`:
-
-| Archivo                   | Qué hace                                             |
-| ------------------------- | ---------------------------------------------------- |
-| `kind-config.yaml`        | Topología del cluster: 1 control-plane + 2 workers   |
-| `namespace.yaml`          | Namespace compartido `proyecto-final`                |
-| `secret.yaml`             | `MONGO_URI` hacia el Mongo común                     |
-| `backend_configmap.yaml`  | Nombre de la DB y de las 3 colecciones               |
-| `backend_deployment.yaml` | Deployment del backend (**2 réplicas**) + Service    |
-| `setup_app.sh`            | Aplica todo lo anterior en el orden correcto         |
+Los manifiestos de Categorías & Ubicaciones viven junto a su código, en
+[`backend/products/k8s/`](backend/products/k8s). Un solo script levanta desde
+cero el cluster kind `web3`, metrics-server, Mongo, Usuarios, Auditoría,
+Prometheus/Grafana/Loki/Alloy y el módulo (Deployment con probes, recursos,
+HPA y PDB), e importa su dashboard:
 
 ```bash
-cd kubernetes/equipo_2
-./setup_app.sh
-```
-
-El script crea el cluster `web3` si no existe (usando `kind-config.yaml`), aplica
-el namespace `proyecto-final`, el Mongo común (`kubernetes/mongo_statefulset.yaml`),
-el Secret, el ConfigMap y el Deployment del backend, y espera a que todo quede
-listo. Todos nuestros recursos llevan el prefijo `categorias-ubicaciones-` para
-no chocar con los de otros equipos en el namespace compartido.
-
-Para verlo en tu navegador:
-
-```bash
+bash backend/products/k8s/setup_app.sh
 kubectl port-forward -n proyecto-final service/categorias-ubicaciones-service 8000:8000
+# http://localhost:8000/docs
 ```
 
-Luego abre http://localhost:8000/docs. En OpenLens: selecciona el contexto
-`kind-web3`, filtra por el namespace `proyecto-final` y entra a **Network →
-Services → categorias-ubicaciones-service** para hacer el port-forward con un clic (ícono de
-conector) en vez de usar la terminal.
+La imagen la publica el pipeline en `ghcr.io/sergiomdza/categorias-ubicaciones`
+con el SHA corto del commit (nunca `latest`), para `linux/amd64` y
+`linux/arm64`. Detalles (probes, requests/limits, HPA, demostraciones de
+resiliencia y rollout, CI/CD): [backend/products/README.md](backend/products/README.md).
 
-> La imagen `ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-products:main-latest` la publica el
-> pipeline para `linux/amd64` y `linux/arm64`, así que funciona igual en Macs
-> con Apple Silicon sin construir nada a mano.
->
 > Si `mongo-0` se traba en `ContainerCreating`, puede ser que el nodo donde
 > cayó el pod todavía esté descargando `mongo:7.0`. Para no esperar, precárgala
 > con `kind load docker-image mongo:7.0 --name web3`.
-
-**Probar que los datos persisten** (StatefulSet con PVC + Deployment con 2
-réplicas no deberían perder nada al reiniciar un pod):
-
-```bash
-# 1. Crea un activo de prueba
-curl -X POST http://localhost:8000/activos -H 'Content-Type: application/json' -d '{
-  "codigo":"TEST-001","nombre":"Prueba de persistencia",
-  "categoria":{"nombre":"Infraestructura"},"ubicacion":{"nombre":"Rack 1","sede":"CDMX"},
-  "estado":"libre","valor_adquisicion":1}'
-
-# 2. Borra mongo-0 y uno de los dos pods del backend (copia un nombre del
-#    kubectl get pods de abajo)
-kubectl get pods -n proyecto-final
-kubectl delete pod mongo-0 -n proyecto-final
-kubectl delete pod -n proyecto-final <nombre-de-un-pod-categorias-ubicaciones-api-...>
-
-# 3. Espera a que se regeneren y vuelve a consultar: el activo debe seguir ahí
-kubectl rollout status statefulset/mongo -n proyecto-final
-kubectl rollout status deployment/categorias-ubicaciones-api -n proyecto-final
-curl http://localhost:8000/activos
-```
 
 ## CHEAT SHEET
 
@@ -181,12 +139,9 @@ kubectl get nodes
 kind create cluster --name web3
 ```
 
-> El Equipo 2 ya tiene su `kind-config.yaml` y sus manifiestos de
-> `Deployment`/`Service` completos en `kubernetes/equipo_2/` (ver sección
-> [Desplegar en Kubernetes](#desplegar-en-kubernetes-equipo-2) arriba). El
-> stack de observabilidad (Prometheus/Grafana) todavía no existe en ningún
-> módulo. Si tu equipo necesita sus propios manifiestos, sigue el mismo
-> patrón: una carpeta `kubernetes/<modulo>/` con su Secret, ConfigMap,
+> El Equipo 2 tiene sus manifiestos completos en `backend/products/k8s/` (ver
+> [Desplegar en Kubernetes](#desplegar-en-kubernetes-equipo-2) arriba). Si tu
+> equipo necesita los suyos, sigue el mismo patrón: Secret, ConfigMap,
 > Deployment, Service y un `setup_app.sh`, todo en el namespace `proyecto-final`
 > y con nombres prefijados por módulo.
 
@@ -194,7 +149,7 @@ kind create cluster --name web3
 
 | Módulo                              | Carpeta                 | README                                                             | Kubernetes                |
 | ----------------------------------- | ----------------------- | ------------------------------------------------------------------ | ------------------------- |
-| Categorías & Ubicaciones (Equipo 2) | `backend/products`      | [backend/products/README.md](backend/products/README.md)           | ✅ `kubernetes/equipo_2/` |
+| Categorías & Ubicaciones (Equipo 2) | `backend/products`      | [backend/products/README.md](backend/products/README.md)           | ✅ `backend/products/k8s/` |
 | Auditorías                          | `backend/audits`        | [backend/audits/README.md](backend/audits/README.md)               | —                         |
 | Notificaciones                      | `backend/notifications` | [backend/notifications/README.md](backend/notifications/README.md) | —                         |
 | Reportes                            | `backend/reports`       | [backend/reports/README.md](backend/reports/README.md)             | —                         |

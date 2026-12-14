@@ -1,0 +1,401 @@
+# Contrato del módulo Categorías & Ubicaciones (Equipo 2) para los equipos que lo
+# consumen:
+#   - Préstamos (equipo 4): GET /activos/{activo_id} y PATCH /activos/{activo_id}/estado
+#   - Reportes:             GET /activos con filtros
+#
+# Versionado (SemVer, campo info.version):
+#   - MAYOR: cambio que rompe a un consumidor (quitar un campo, renombrar una ruta,
+#     cambiar un código de respuesta).
+#   - MENOR: algo nuevo que no rompe (un filtro o campo opcional más).
+#   - PARCHE: solo documentación.
+# El historial está en el README de backend/products (sección "Contrato OpenAPI").
+#
+# tests/test_contrato_openapi.py compara este archivo con main.app.openapi():
+# si el servicio cambia una ruta, un método, un filtro o un campo de Activo y no
+# se actualiza el contrato, el test falla.
+openapi: 3.0.3
+info:
+  title: Categorías & Ubicaciones - contrato para Préstamos y Reportes
+  version: 1.0.0
+  description: |
+    Catálogo de activos (productos) de la institución. Este contrato solo incluye
+    los endpoints que consumen otros equipos; el CRUD completo está en /docs del
+    servicio.
+
+    **Autenticación.** Todos los endpoints piden el token de Usuarios (equipo 5),
+    que se obtiene con `POST /auth/token` (formulario `username`/`password`) en el
+    servicio de Usuarios. Se acepta de dos formas:
+    - la cookie `access_token` que deja ese login (`Bearer <token>`), o
+    - el header `Authorization: Bearer <token>`.
+
+    El servicio valida el token en cada request con `GET /auth/validate` de Usuarios
+    y revisa que el rol tenga permiso del módulo PRODUCTOS para el método HTTP
+    (GET para leer; PUT o PATCH para cambiar el estado).
+
+    **Trazabilidad.** Si mandan `X-Request-Id`, se reutiliza en nuestros logs y se
+    reenvía a Auditoría; si no, se genera uno. Siempre regresa en la respuesta, así
+    que sirve para buscar la misma request en Loki en los dos servicios.
+  contact:
+    name: Equipo 2 - Categorías & Ubicaciones
+servers:
+  - url: http://categorias-ubicaciones-service.proyecto-final.svc.cluster.local:8000
+    description: Dentro del cluster (namespace proyecto-final)
+  - url: http://categorias-ubicaciones-service:8000
+    description: Desde otro pod del mismo namespace
+  - url: http://localhost:8000
+    description: Con kubectl port-forward svc/categorias-ubicaciones-service 8000:8000
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+tags:
+  - name: Préstamos
+    description: Lo que usa el equipo 4 para validar y prestar/devolver un activo
+  - name: Reportes
+    description: Consultas del catálogo con filtros
+
+paths:
+  /activos:
+    get:
+      tags: [Reportes]
+      operationId: listarActivos
+      summary: Lista los activos, con filtros opcionales
+      description: |
+        Todos los filtros son opcionales y se combinan con AND. `categoria`,
+        `ubicacion`, `codigo` y `nombre` buscan el texto en cualquier parte del
+        campo y sin distinguir mayúsculas (`categoria=tecno` encuentra
+        "Tecnología"). `estado` es exacto. Sin filtros regresa todo el catálogo.
+      parameters:
+        - $ref: '#/components/parameters/XRequestId'
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EstadoActivo'
+        - name: categoria
+          in: query
+          required: false
+          description: Texto dentro de categoria.nombre
+          schema: { type: string }
+          example: tecno
+        - name: ubicacion
+          in: query
+          required: false
+          description: Texto dentro de ubicacion.nombre
+          schema: { type: string }
+          example: almacén
+        - name: codigo
+          in: query
+          required: false
+          description: Texto dentro del código
+          schema: { type: string }
+          example: ACT-0
+        - name: nombre
+          in: query
+          required: false
+          description: Texto dentro del nombre
+          schema: { type: string }
+          example: laptop
+      responses:
+        '200':
+          description: Activos que cumplen los filtros (puede ser una lista vacía)
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Activo' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '422': { $ref: '#/components/responses/ValidacionFallida' }
+        '500': { $ref: '#/components/responses/ErrorBaseDatos' }
+        '503': { $ref: '#/components/responses/DependenciaLecturaNoDisponible' }
+
+  /activos/{activo_id}:
+    get:
+      tags: [Préstamos]
+      operationId: obtenerActivo
+      summary: Obtiene un activo por su id
+      description: |
+        Préstamos lo usa para validar que el activo existe y ver si está `libre`
+        antes de prestarlo. Un id con formato inválido también responde 404.
+      parameters:
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/ActivoId'
+      responses:
+        '200':
+          description: El activo
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activo' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorBaseDatos' }
+        '503': { $ref: '#/components/responses/DependenciaLecturaNoDisponible' }
+
+  /activos/{activo_id}/estado:
+    patch:
+      tags: [Préstamos]
+      operationId: cambiarEstadoActivo
+      summary: Marca un activo como prestado o libre
+      description: |
+        - Prestar: `{"estado": "prestado"}`. Devolver: `{"estado": "libre"}`.
+        - Es atómico: si dos préstamos piden el mismo activo al mismo tiempo, solo
+          uno recibe 200 y el otro 409.
+        - Una llamada por activo: si un préstamo tiene varios, se llama una vez
+          por cada uno.
+        - El cambio se registra en Auditoría. Si Auditoría no responde, el cambio
+          se revierte y se responde 502, 503 o 504; se puede reintentar con el
+          mismo body.
+      parameters:
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/ActivoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CambioEstado' }
+            examples:
+              prestar:
+                value: { estado: prestado }
+              devolver:
+                value: { estado: libre }
+      responses:
+        '200':
+          description: Estado cambiado; regresa el activo con el estado nuevo
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activo' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: |
+            El activo ya está en ese estado (p. ej. prestar uno que ya está
+            prestado). No se cambió nada. Para Préstamos significa "no disponible".
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { detail: El activo ya está prestado }
+        '422': { $ref: '#/components/responses/ValidacionFallida' }
+        '500': { $ref: '#/components/responses/ErrorBaseDatos' }
+        '502':
+          description: Auditoría respondió con un error. El cambio se revirtió.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorAuditoria' }
+              example:
+                detail: No se pudo registrar la operación en Auditoría; no se aplicó ningún cambio
+                dependencia: auditoria
+                motivo: respuesta_invalida
+        '503':
+          description: |
+            Una dependencia no está disponible y no se aplicó ningún cambio:
+            Usuarios (no se pudo validar el token), MongoDB, o Auditoría sin
+            conexión (en ese caso el body trae `dependencia` y `motivo`).
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/ErrorAuditoria'
+              examples:
+                usuarios:
+                  value: { detail: El servicio de usuarios no está disponible }
+                auditoria:
+                  value:
+                    detail: No se pudo registrar la operación en Auditoría; no se aplicó ningún cambio
+                    dependencia: auditoria
+                    motivo: sin_conexion
+        '504':
+          description: Auditoría no respondió a tiempo (con reintentos). El cambio se revirtió.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorAuditoria' }
+              example:
+                detail: No se pudo registrar la operación en Auditoría; no se aplicó ningún cambio
+                dependencia: auditoria
+                motivo: timeout
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: Cookie que deja POST /auth/token de Usuarios; su valor es "Bearer <token>"
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: El mismo token en el header Authorization
+
+  parameters:
+    ActivoId:
+      name: activo_id
+      in: path
+      required: true
+      description: id del activo (ObjectId de MongoDB, 24 caracteres hexadecimales)
+      schema: { type: string }
+      example: 66f0d0b5e0f1d3d4ab12cd34
+    XRequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: |
+        Id para seguir la request en los logs. Solo letras, números, punto, guion y
+        guion bajo, hasta 128 caracteres; si no cumple o no viene, se genera uno.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._-]{1,128}$'
+      example: prestamos-7f3a9c
+
+  headers:
+    XRequestId:
+      description: El X-Request-Id recibido o el que generó el servicio
+      schema: { type: string }
+
+  responses:
+    NoAutenticado:
+      description: No viene token, o Usuarios dice que es inválido o está vencido
+      headers:
+        WWW-Authenticate:
+          schema: { type: string }
+          example: Bearer
+        X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            sinToken:
+              value: { detail: No autenticado }
+            tokenInvalido:
+              value: { detail: Token inválido o vencido }
+    SinPermiso:
+      description: El token es válido, pero el usuario está inactivo o su rol no tiene permiso de PRODUCTOS para ese método
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            sinPermiso:
+              value: { detail: Sin permiso de PRODUCTOS para PATCH }
+            inactivo:
+              value: { detail: Usuario inactivo }
+    NoEncontrado:
+      description: No existe un activo con ese id
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { detail: Activo no encontrado }
+    ValidacionFallida:
+      description: Un parámetro o el body no cumple el esquema (p. ej. estado distinto de libre/prestado)
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/HTTPValidationError' }
+    ErrorBaseDatos:
+      description: MongoDB respondió con un error inesperado
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { detail: Error interno al consultar la base de datos }
+    DependenciaLecturaNoDisponible:
+      description: Usuarios no responde (no se pudo validar el token) o MongoDB no está disponible
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            usuarios:
+              value: { detail: El servicio de usuarios no está disponible }
+            mongo:
+              value: { detail: La base de datos no está disponible }
+
+  schemas:
+    EstadoActivo:
+      type: string
+      enum: [libre, prestado]
+      description: Disponibilidad del activo; lo cambia Préstamos al prestarlo o devolverlo
+    Categoria:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 80, example: Tecnología }
+        descripcion: { type: string, maxLength: 250, nullable: true }
+    Ubicacion:
+      type: object
+      required: [nombre, sede]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 80, example: Almacén }
+        sede: { type: string, minLength: 1, maxLength: 80, example: Mérida }
+        piso: { type: integer, minimum: 0, nullable: true }
+    Activo:
+      type: object
+      required: [id, codigo, nombre, categoria, ubicacion, estado, valor_adquisicion]
+      properties:
+        id: { type: string, example: 66f0d0b5e0f1d3d4ab12cd34 }
+        codigo: { type: string, minLength: 1, maxLength: 50, example: ACT-001 }
+        nombre: { type: string, minLength: 1, maxLength: 120, example: Laptop Lenovo }
+        categoria: { $ref: '#/components/schemas/Categoria' }
+        ubicacion: { $ref: '#/components/schemas/Ubicacion' }
+        estado: { $ref: '#/components/schemas/EstadoActivo' }
+        valor_adquisicion: { type: number, exclusiveMinimum: true, minimum: 0, example: 1500.0 }
+        descripcion: { type: string, maxLength: 500, nullable: true }
+    CambioEstado:
+      type: object
+      required: [estado]
+      properties:
+        estado: { $ref: '#/components/schemas/EstadoActivo' }
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string }
+    ErrorAuditoria:
+      type: object
+      required: [detail, dependencia, motivo]
+      properties:
+        detail: { type: string }
+        dependencia:
+          type: string
+          enum: [auditoria]
+        motivo:
+          type: string
+          enum: [timeout, sin_conexion, respuesta_invalida]
+    HTTPValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  oneOf:
+                    - type: string
+                    - type: integer
+              msg: { type: string }
+              type: { type: string }

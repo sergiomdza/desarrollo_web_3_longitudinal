@@ -122,10 +122,11 @@ def usuario_actual(request: Request) -> UsuarioActual:
                 "error_detail": str(exc)[:300],
             },
         )
+        # from None: el detalle ya quedó en el log; no se encadena el traceback
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="El servicio de usuarios no está disponible",
-        )
+        ) from None
 
     if datos is None:
         raise _rechazar(request, 401, "token_invalido", "Token inválido o vencido")

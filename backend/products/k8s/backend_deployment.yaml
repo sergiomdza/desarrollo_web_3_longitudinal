@@ -1,0 +1,140 @@
+# API de Categorías & Ubicaciones: Deployment + Service.
+# Por qué cada valor: README de backend/products, sección "Kubernetes".
+#
+# Imagen: la publica el pipeline en GHCR con el SHA corto (7 caracteres) del
+# commit, nunca "latest". Para apuntar a la última imagen publicada:
+#   bash backend/products/k8s/actualizar_imagen.sh
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: categorias-ubicaciones-api
+  namespace: proyecto-final
+  labels:
+    app: categorias-ubicaciones
+spec:
+  # El HPA (hpa.yaml) mueve las réplicas entre 2 y 5; este valor solo aplica
+  # la primera vez que se crea el Deployment.
+  replicas: 2
+  revisionHistoryLimit: 5 # versiones guardadas para `kubectl rollout undo`
+  selector:
+    matchLabels:
+      app: categorias-ubicaciones
+  # Rollout sin errores: primero se crea un pod nuevo (maxSurge 1) y solo
+  # cuando está Ready se quita uno viejo (maxUnavailable 0). Así nunca hay
+  # menos de 2 pods atendiendo.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  # El pod nuevo debe seguir Ready 5 s antes de contar como disponible: si
+  # arranca y se cae enseguida, el rollout no avanza.
+  minReadySeconds: 5
+  template:
+    metadata:
+      labels:
+        app: categorias-ubicaciones
+    spec:
+      # Reparte las réplicas entre los 2 workers de kind: si se cae un nodo
+      # (o se borra un pod), la otra réplica sigue atendiendo.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: categorias-ubicaciones
+      # Tiempo para terminar las requests en curso: preStop (5 s) + el
+      # apagado ordenado de Uvicorn. Muy por debajo de los 30 s.
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001 # el usuario "app" del Dockerfile
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: categorias-ubicaciones
+          image: ghcr.io/sergiomdza/categorias-ubicaciones:pendiente-sha
+          # Las etiquetas SHA no cambian: si el nodo ya tiene la imagen, no
+          # hace falta volver a descargarla.
+          imagePullPolicy: IfNotPresent
+          ports:
+            # Puerto con nombre: lo usa el Service headless de métricas
+            # (observabilidad/metrics_service.yaml) como targetPort.
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: categorias-ubicaciones-config
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: categorias-ubicaciones-secret
+                  key: MONGO_URI
+          # Medidos con k6 contra el servicio (1 proceso de Uvicorn):
+          #   reposo 0m / 55Mi · 20 VUs ~120m / 55Mi · 120 VUs ~310m / 64Mi.
+          # requests = lo que el pod usa normalmente (con 2 réplicas, ~60m
+          # cada una a 20 VUs) redondeado con margen; limits = ~1.6x el pico
+          # de 120 VUs en CPU y 4x en memoria (Python + pool de pymongo).
+          # Ajustar con los números de carga/REPORTE.md (kubectl top pods).
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # /health responde 200 mientras el proceso atiende requests, aunque
+          # Mongo no responda (en ese caso dice "database": "unreachable").
+          # Su ping a Mongo puede tardar hasta 3 s (serverSelectionTimeoutMS),
+          # por eso timeoutSeconds es 5: con el default (1 s), una caída de
+          # Mongo haría fallar las probes y reiniciaría pods sanos.
+          readinessProbe:
+            # ¿Le mando tráfico? Se revisa seguido para sacar rápido del
+            # Service a un pod que dejó de responder (~15 s) y meterlo en
+            # cuanto arranca.
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            # ¿Lo reinicio? Más paciente que la readiness: solo reinicia si el
+            # proceso lleva ~45 s sin responder (colgado), no por un pico.
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            # Al borrar un pod, Kubernetes lo quita del Service y le manda
+            # SIGTERM casi al mismo tiempo. Los 5 s dejan que kube-proxy deje
+            # de enviarle requests antes de que Uvicorn empiece a cerrar.
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: categorias-ubicaciones-service
+  namespace: proyecto-final
+  labels:
+    app: categorias-ubicaciones
+spec:
+  selector:
+    app: categorias-ubicaciones
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8000
+      targetPort: http

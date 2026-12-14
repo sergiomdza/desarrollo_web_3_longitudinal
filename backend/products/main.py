@@ -20,10 +20,10 @@ configurar_logging()
 
 import auditoria_client
 import database
-from auth import UsuarioActual, usuario_actual
-from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, CambioEstado, EstadoActivo
 import metrics
+from auth import UsuarioActual, usuario_actual
 from metrics import instrumentar
+from models import ESTADOS_ANTERIORES, Activo, ActivoCreate, CambioEstado, EstadoActivo
 
 # Logger de los eventos de dominio del módulo. El formato JSON y los campos
 # "timestamp", "level" y "service" los agrega logging_config.py; aquí solo

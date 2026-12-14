@@ -4,6 +4,10 @@ __pycache__/
 *.pyo
 .venv/
 .pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 
 # Entorno y secretos locales
 .env
@@ -20,3 +24,11 @@ __pycache__/
 Dockerfile
 .dockerignore
 docker-compose.yaml
+
+# Lo que no necesita el servicio para correr
+tests/
+scripts/
+carga/
+contrato/
+k8s/
+*.md

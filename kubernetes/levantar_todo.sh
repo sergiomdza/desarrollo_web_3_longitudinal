@@ -31,6 +31,8 @@ GRAFANA_PASS="web3"
 GRAFANA_LOCAL_PORT=13000
 
 K8S="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Los manifiestos de Categorías & Ubicaciones viven junto a su código (lo pide el PDF)
+PRODUCTS="$(cd "$K8S/../backend/products/k8s" && pwd)"
 FALLOS=()
 PF_PID=""
 
@@ -88,12 +90,12 @@ docker info >/dev/null 2>&1 || { echo "Docker no está corriendo. Abre Docker De
 # --- 1. Cluster y namespace --------------------------------------------------
 paso "Cluster Kind '$CLUSTER'"
 if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
-  kind create cluster --name "$CLUSTER" --config "$K8S/products/kind-config.yaml"
+  kind create cluster --name "$CLUSTER" --config "$PRODUCTS/kind-config.yaml"
 else
   echo "Ya existe, se reutiliza."
 fi
 kubectl config use-context "kind-$CLUSTER" >/dev/null
-kubectl apply -f "$K8S/products/namespace.yaml"
+kubectl apply -f "$PRODUCTS/namespace.yaml"
 
 # --- 2. MongoDB (compartido) -------------------------------------------------
 paso "MongoDB"
@@ -105,10 +107,12 @@ esperar statefulset mongo
 # mongo_statefulset.yaml (el deployment de requests usa las mismas claves de usuario/password).
 paso "Aplicando manifiestos de los 6 microservicios"
 kubectl apply \
-  -f "$K8S/products/secret.yaml" \
-  -f "$K8S/products/backend_configmap.yaml" \
-  -f "$K8S/products/backend_deployment.yaml" \
-  -f "$K8S/products/observabilidad/metrics_service.yaml"
+  -f "$PRODUCTS/secret.yaml" \
+  -f "$PRODUCTS/backend_configmap.yaml" \
+  -f "$PRODUCTS/backend_deployment.yaml" \
+  -f "$PRODUCTS/hpa.yaml" \
+  -f "$PRODUCTS/pdb.yaml" \
+  -f "$PRODUCTS/observabilidad/metrics_service.yaml"
 kubectl apply -f "$K8S/users/backend_deployment.yaml"
 kubectl apply \
   -f "$K8S/requests/backend_configmap.yaml" \
@@ -154,7 +158,7 @@ if [ "$ok" = "1" ]; then
   PROM_UID="$(curl -s -u "$GRAFANA_USER:$GRAFANA_PASS" \
     "http://localhost:$GRAFANA_LOCAL_PORT/api/datasources/name/Prometheus" \
     | "$PY" -c 'import json,sys;print(json.load(sys.stdin)["uid"])' | tr -d '\r')"
-  importar_dashboard "$K8S/products/observabilidad/grafana_dashboard.json"      "$PROM_UID"
+  importar_dashboard "$PRODUCTS/observabilidad/grafana_dashboard.json"      "$PROM_UID"
   importar_dashboard "$K8S/requests/grafana-dashboard.json"                     "$PROM_UID"
   importar_dashboard "$K8S/audits/grafana/audits-dashboard.json"                "$PROM_UID"
   importar_dashboard "$K8S/notifications/grafana/notificaciones-dashboard.json" "$PROM_UID"

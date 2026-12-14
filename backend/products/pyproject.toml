@@ -15,10 +15,42 @@ dependencies = [
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^8.4.2"
+pyyaml = ">=6.0"
+ruff = ">=0.15,<0.18"
+pytest-cov = ">=7.0"
+httpx = ">=0.28"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 markers = ["auditoria_real: usa el cliente de Auditoría real (sin el doble de pruebas)"]
+
+# Lint del pipeline (CI/CD): `poetry run ruff check .`
+[tool.ruff]
+target-version = "py39"
+line-length = 120
+
+[tool.ruff.lint]
+# E/W: estilo PEP 8 · F: errores (imports o variables sin usar) · I: orden de imports
+# B: bugs comunes (bugbear) · UP: sintaxis moderna para Python 3.9
+select = ["E", "W", "F", "I", "B", "UP"]
+# B008: `Depends(...)` y `Query(...)` como default es el patrón de FastAPI
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# main.py configura el logging antes de importar `database` (si falla una
+# variable de entorno, el error ya sale en JSON); los tests ponen las variables
+# de entorno antes de importar `main`.
+"main.py" = ["E402"]
+"tests/*" = ["E402"]
+
+# Cobertura del pipeline: `pytest --cov --cov-fail-under=70`
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*", "scripts/*", "carga/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

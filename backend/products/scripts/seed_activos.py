@@ -28,8 +28,9 @@ import socket
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from typing import Any, Iterator
+from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 from pymongo import MongoClient
@@ -164,7 +165,7 @@ def _kubectl(*args: str) -> str:
         sys.exit(
             f"ERROR: falló 'kubectl {' '.join(args)}'.\n"
             f"{exc.stderr.strip()}\n\n"
-            "¿Ya corriste kubernetes/equipo_2/setup_app.sh?"
+            "¿Ya corriste backend/products/k8s/setup_app.sh?"
         )
     return result.stdout
 

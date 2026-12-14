@@ -1,0 +1,47 @@
+# [EXTRA] Escala el API por CPU. Necesita metrics-server (setup_app.sh lo instala).
+#
+# - minReplicas 2: con una sola réplica, borrar el pod o un rollout dejaría al
+#   servicio sin nadie que atienda; 2 es el mínimo para alta disponibilidad.
+# - maxReplicas 5: el cuello de botella después del API es Mongo (1 sola
+#   réplica) y Usuarios; más de 5 pods del API no aumentan la capacidad y solo
+#   le quitan CPU al resto del cluster kind (corre en una laptop).
+# - 70 % del request de CPU (70m de 100m): a 20 VUs cada pod usa ~60m, así que
+#   con la carga normal no escala, y sí escala en cuanto la carga sube. El 30 %
+#   restante es margen mientras arranca el pod nuevo (~10-15 s).
+# - scaleDown con ventana de 60 s (default 300 s): baja réplicas 1 minuto
+#   después de que termina la carga, lo suficiente para no subir y bajar en
+#   cada pico, y corto para ver el escalado hacia abajo en la prueba de carga.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: categorias-ubicaciones-api
+  namespace: proyecto-final
+  labels:
+    app: categorias-ubicaciones
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: categorias-ubicaciones-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 2 # hasta 2 pods nuevos cada 30 s
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1 # quita de 1 en 1 cada 30 s
+          periodSeconds: 30
