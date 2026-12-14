@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: reportes-service
+  namespace: proyecto-final
+spec:
+  selector:
+    app: reportes-backend
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+---
+# Headless: su DNS devuelve la IP de cada pod, para que Prometheus lea todas las réplicas.
+# Con el Service normal cada scrape caería en una réplica distinta y los contadores
+# subirían y bajarían sin sentido.
+apiVersion: v1
+kind: Service
+metadata:
+  name: reportes-metrics
+  namespace: proyecto-final
+spec:
+  clusterIP: None
+  selector:
+    app: reportes-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

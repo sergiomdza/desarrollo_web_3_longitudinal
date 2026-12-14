@@ -1,0 +1,92 @@
+# Categorías & Ubicaciones (Equipo 2). Copia reducida de kubernetes/products/ de su equipo:
+# mismos nombres y configuración, 1 réplica y su imagen publicada en un tag fijo.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: categorias-ubicaciones-config
+  namespace: proyecto-final
+data:
+  MONGO_DB_NAME: equipo_2
+  CATEGORIAS_COLLECTION: categorias
+  UBICACIONES_COLLECTION: ubicaciones
+  ACTIVOS_COLLECTION: activos
+  SERVICE_NAME: categorias-ubicaciones
+  LOG_LEVEL: INFO
+  USERS_SERVICE_URL: http://users-service:8000
+  USERS_TIMEOUT_SECONDS: "3"
+  AUDITORIA_URL: http://audits-service:8001
+  AUDITORIA_TIMEOUT_SEGUNDOS: "2"
+  AUDITORIA_REINTENTOS: "2"
+  AUDITORIA_MODO: estricto
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: categorias-ubicaciones-secret
+  namespace: proyecto-final
+type: Opaque
+stringData:
+  MONGO_URI: "mongodb://admin:web3@mongo-service:27017/?authSource=admin"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: categorias-ubicaciones-api
+  namespace: proyecto-final
+  labels:
+    app: categorias-ubicaciones
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: categorias-ubicaciones
+  template:
+    metadata:
+      labels:
+        app: categorias-ubicaciones
+    spec:
+      containers:
+        - name: categorias-ubicaciones
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-products:equipo_2_final-21
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: categorias-ubicaciones-config
+            - secretRef:
+                name: categorias-ubicaciones-secret
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: categorias-ubicaciones-service
+  namespace: proyecto-final
+spec:
+  selector:
+    app: categorias-ubicaciones
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+# Headless: Prometheus descubre aquí cada réplica (job categorias-ubicaciones).
+apiVersion: v1
+kind: Service
+metadata:
+  name: categorias-ubicaciones-metrics
+  namespace: proyecto-final
+spec:
+  clusterIP: None
+  selector:
+    app: categorias-ubicaciones
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

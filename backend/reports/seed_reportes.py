@@ -7,6 +7,7 @@ Uso (con el cluster de Kind arriba):
     export MONGO_COLLECTION="reportes_analitica"
     poetry run python seed_reportes.py [--reset]
 """
+
 import os
 import sys
 from datetime import datetime, timezone
@@ -19,16 +20,86 @@ def d(y, m, day):
 
 
 REPORTES = [
-    ("Uso de laptops - Septiembre", "uso_activos", d(2026, 9, 1), d(2026, 9, 30), "ana.lopez", {"total_prestamos": 142, "horas_uso_promedio": 4.5, "tasa_ocupacion": 0.78}),
-    ("Préstamos de proyectores - Agosto", "prestamos", d(2026, 8, 1), d(2026, 8, 31), "carlos.ruiz", {"total_prestamos": 57, "devoluciones_tardias": 6, "tasa_ocupacion": 0.41}),
-    ("Inventario de laboratorio de redes", "inventario", d(2026, 9, 1), d(2026, 9, 30), "maria.diaz", {"activos_totales": 210, "activos_disponibles": 163, "activos_en_mantenimiento": 9}),
-    ("Mantenimientos del semestre", "mantenimiento", d(2026, 8, 1), d(2026, 9, 30), "jorge.perez", {"mantenimientos_realizados": 34, "costo_total": 18250.0, "tiempo_promedio_dias": 3.2}),
-    ("Uso de cámaras - Septiembre", "uso_activos", d(2026, 9, 1), d(2026, 9, 30), "ana.lopez", {"total_prestamos": 38, "horas_uso_promedio": 6.1, "tasa_ocupacion": 0.52}),
-    ("Préstamos por departamento - Q3", "prestamos", d(2026, 7, 1), d(2026, 9, 30), "luis.herrera", {"total_prestamos": 420, "departamentos_activos": 8, "devoluciones_tardias": 21}),
-    ("Inventario de biblioteca", "inventario", d(2026, 9, 15), d(2026, 9, 15), "sofia.castro", {"activos_totales": 96, "activos_disponibles": 80, "activos_en_mantenimiento": 2}),
-    ("Activos más solicitados", "uso_activos", d(2026, 8, 1), d(2026, 9, 30), "carlos.ruiz", {"total_prestamos": 310, "activos_distintos": 45, "tasa_ocupacion": 0.69}),
-    ("Equipos con mantenimiento recurrente", "mantenimiento", d(2026, 1, 1), d(2026, 9, 30), "maria.diaz", {"equipos_afectados": 12, "mantenimientos_realizados": 29, "costo_total": 12400.0}),
-    ("Devoluciones tardías - Septiembre", "prestamos", d(2026, 9, 1), d(2026, 9, 30), "jorge.perez", {"total_prestamos": 142, "devoluciones_tardias": 11, "dias_retraso_promedio": 2.4}),
+    (
+        "Uso de laptops - Septiembre",
+        "uso_activos",
+        d(2026, 9, 1),
+        d(2026, 9, 30),
+        "ana.lopez",
+        {"total_prestamos": 142, "horas_uso_promedio": 4.5, "tasa_ocupacion": 0.78},
+    ),
+    (
+        "Préstamos de proyectores - Agosto",
+        "prestamos",
+        d(2026, 8, 1),
+        d(2026, 8, 31),
+        "carlos.ruiz",
+        {"total_prestamos": 57, "devoluciones_tardias": 6, "tasa_ocupacion": 0.41},
+    ),
+    (
+        "Inventario de laboratorio de redes",
+        "inventario",
+        d(2026, 9, 1),
+        d(2026, 9, 30),
+        "maria.diaz",
+        {"activos_totales": 210, "activos_disponibles": 163, "activos_en_mantenimiento": 9},
+    ),
+    (
+        "Mantenimientos del semestre",
+        "mantenimiento",
+        d(2026, 8, 1),
+        d(2026, 9, 30),
+        "jorge.perez",
+        {"mantenimientos_realizados": 34, "costo_total": 18250.0, "tiempo_promedio_dias": 3.2},
+    ),
+    (
+        "Uso de cámaras - Septiembre",
+        "uso_activos",
+        d(2026, 9, 1),
+        d(2026, 9, 30),
+        "ana.lopez",
+        {"total_prestamos": 38, "horas_uso_promedio": 6.1, "tasa_ocupacion": 0.52},
+    ),
+    (
+        "Préstamos por departamento - Q3",
+        "prestamos",
+        d(2026, 7, 1),
+        d(2026, 9, 30),
+        "luis.herrera",
+        {"total_prestamos": 420, "departamentos_activos": 8, "devoluciones_tardias": 21},
+    ),
+    (
+        "Inventario de biblioteca",
+        "inventario",
+        d(2026, 9, 15),
+        d(2026, 9, 15),
+        "sofia.castro",
+        {"activos_totales": 96, "activos_disponibles": 80, "activos_en_mantenimiento": 2},
+    ),
+    (
+        "Activos más solicitados",
+        "uso_activos",
+        d(2026, 8, 1),
+        d(2026, 9, 30),
+        "carlos.ruiz",
+        {"total_prestamos": 310, "activos_distintos": 45, "tasa_ocupacion": 0.69},
+    ),
+    (
+        "Equipos con mantenimiento recurrente",
+        "mantenimiento",
+        d(2026, 1, 1),
+        d(2026, 9, 30),
+        "maria.diaz",
+        {"equipos_afectados": 12, "mantenimientos_realizados": 29, "costo_total": 12400.0},
+    ),
+    (
+        "Devoluciones tardías - Septiembre",
+        "prestamos",
+        d(2026, 9, 1),
+        d(2026, 9, 30),
+        "jorge.perez",
+        {"total_prestamos": 142, "devoluciones_tardias": 11, "dias_retraso_promedio": 2.4},
+    ),
 ]
 
 

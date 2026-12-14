@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reportes-backend
+  namespace: proyecto-final
+  labels:
+    app: reportes-backend
+spec:
+  replicas: 2 # mínimo; después lo ajusta el HorizontalPodAutoscaler (hpa.yaml)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # nunca se quita un pod sin que su reemplazo esté listo
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: reportes-backend
+  template:
+    metadata:
+      labels:
+        app: reportes-backend
+    spec:
+      terminationGracePeriodSeconds: 30
+      # Reparte las réplicas entre nodos para que la caída de uno no tire el servicio.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: reportes-backend
+      containers:
+        - name: reportes-backend
+          # El tag es el SHA del commit que publicó el pipeline. Se cambia con fijar_imagen.sh
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-reports:SHA_DEL_COMMIT
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: reportes-config
+            - secretRef:
+                name: reportes-secret
+          # Medido en las pruebas de carga (carga/REPORTE.md):
+          #  - requests.cpu 100m: lo que usa un pod con 50 usuarios (máx. 107m). Es también la
+          #    base del HPA, así que 70 % significa "cada pod va a 70m".
+          #  - limits.cpu 500m: el pico observado fue 241m, al arrancar bajo carga.
+          #  - memoria: 45-76Mi en todas las pruebas; el límite es el doble del máximo.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 80Mi
+            limits:
+              cpu: 500m
+              memory: 160Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            # Da tiempo a que el Service deje de mandarle tráfico antes del SIGTERM.
+            preStop:
+              sleep:
+                seconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001

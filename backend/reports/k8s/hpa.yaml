@@ -1,0 +1,24 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: reportes-backend
+  namespace: proyecto-final
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: reportes-backend
+  minReplicas: 2 # tolera perder un pod sin interrumpir el servicio
+  # Con 50 usuarios bastan 3. Con 4 la laptop de pruebas (Docker con 3.8 GB) se quedó sin
+  # memoria y todo empeoró: más réplicas no ayudan si el nodo ya no tiene recursos.
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70 # porcentaje de requests.cpu
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60

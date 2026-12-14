@@ -1,8 +1,14 @@
-__pycache__/
+**/__pycache__/
 *.pyc
 .venv/
 .git/
 .gitignore
 .env
+.coverage
 .pytest_cache/
+.ruff_cache/
 README.md
+tests/
+contrato/
+carga/
+k8s/

@@ -2,10 +2,14 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: prometheus
+  namespace: proyecto-final
   labels:
     app: prometheus
 spec:
   replicas: 1
+  # Recreate: el TSDB de Prometheus no admite dos pods sobre el mismo PVC.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: prometheus
@@ -15,16 +19,22 @@ spec:
         app: prometheus
     spec:
       containers:
-      - name: prometheus
-        image: prom/prometheus:v3.5.0
-        imagePullPolicy: IfNotPresent
-        ports:
-          - containerPort: 9090
-        volumeMounts:
-          - name: prometheus-config
-            mountPath: /etc/prometheus
-          - name: prometheus-data
-            mountPath: /prometheus
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          imagePullPolicy: IfNotPresent
+          # Al definir args hay que repetir los del imagen (config y TSDB);
+          # el flag de remote-write permite que K6 envíe sus métricas a Prometheus.
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --web.enable-remote-write-receiver
+          ports:
+            - containerPort: 9090
+          volumeMounts:
+            - name: prometheus-config
+              mountPath: /etc/prometheus
+            - name: prometheus-data
+              mountPath: /prometheus
 
       volumes:
         - name: prometheus-config
@@ -39,6 +49,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: prometheus-service
+  namespace: proyecto-final
 spec:
   selector:
     app: prometheus
@@ -51,35 +62,57 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus-config
+  namespace: proyecto-final
 data:
   prometheus.yml: |
     global:
       scrape_interval: 15s
 
     scrape_configs:
-      - job_name: productos
+      # Categorías & Ubicaciones (products): un target por réplica vía Service headless
+      # (kubernetes/products/observabilidad/metrics_service.yaml).
+      - job_name: categorias-ubicaciones
         metrics_path: /metrics
-        static_configs:
-          - targets:
-            - products-service.default.svc.cluster.local:8000
+        dns_sd_configs:
+          - names:
+              - categorias-ubicaciones-metrics.proyecto-final.svc.cluster.local
+            type: A
+            port: 8000
+            refresh_interval: 15s
+        relabel_configs:
+          - target_label: app
+            replacement: categorias-ubicaciones
 
       - job_name: usuarios
         metrics_path: /metrics
         static_configs:
           - targets:
-            - users-service.default.svc.cluster.local:8000
+            - users-service.proyecto-final.svc.cluster.local:8000
+            labels:
+              app:  users-backend
 
       - job_name: solicitudes
         metrics_path: /metrics
+        scrape_interval: 15s
         static_configs:
           - targets:
-            - requests-service.default.svc.cluster.local:8000
+            - requests-service.proyecto-final.svc.cluster.local:8000
+            labels:
+              app: requests-backend
 
+      # Reportes & Analítica: un target por réplica vía Service headless
+      # (backend/reports/k8s/service.yaml).
       - job_name: reportes
         metrics_path: /metrics
-        static_configs:
-          - targets:
-            - reports-service.default.svc.cluster.local:8000
+        dns_sd_configs:
+          - names:
+              - reportes-metrics.proyecto-final.svc.cluster.local
+            type: A
+            port: 8000
+            refresh_interval: 15s
+        relabel_configs:
+          - target_label: app
+            replacement: reportes-backend
 
       - job_name: auditorias
         metrics_path: /metrics
@@ -95,18 +128,29 @@ data:
 
       - job_name: notificaciones
         metrics_path: /metrics
-        static_configs:
-          - targets:
-            - notifications-service.default.svc.cluster.local:8000
+        dns_sd_configs:
+          - names:
+              - notificaciones-metrics.proyecto-final.svc.cluster.local
+            type: A
+            port: 8000
+            refresh_interval: 15s
+        relabel_configs:
+          - target_label: app
+            replacement: notifications-backend
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: grafana
+  namespace: proyecto-final
   labels:
     app: grafana
 spec:
   replicas: 1
+  # Recreate: Grafana guarda un SQLite en el PVC; con RollingUpdate el pod nuevo y el
+  # viejo lo abren a la vez (p. ej. en un rollout restart) y puede corromperse.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: grafana
@@ -116,27 +160,27 @@ spec:
         app: grafana
     spec:
       containers:
-      - name: grafana
-        image: grafana/grafana:12.1.1
-        imagePullPolicy: IfNotPresent
-        env:
-          - name: GF_SECURITY_ADMIN_USER
-            valueFrom:
-              secretKeyRef:
-                name: grafana-secret
-                key: GRAFANA_USERNAME
-          - name: GF_SECURITY_ADMIN_PASSWORD
-            valueFrom:
-              secretKeyRef:
-                name: grafana-secret
-                key: GRAFANA_PASSWORD
-        ports:
-          - containerPort: 3000
-        volumeMounts:
-          - name: datasources
-            mountPath: /etc/grafana/provisioning/datasources
-          - name: data
-            mountPath: /var/lib/grafana
+        - name: grafana
+          image: grafana/grafana:12.1.1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-secret
+                  key: GRAFANA_USERNAME
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-secret
+                  key: GRAFANA_PASSWORD
+          ports:
+            - containerPort: 3000
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: data
+              mountPath: /var/lib/grafana
       volumes:
         - name: datasources
           configMap:
@@ -149,6 +193,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: grafana-service
+  namespace: proyecto-final
 spec:
   selector:
     app: grafana
@@ -161,6 +206,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: grafana-config
+  namespace: proyecto-final
 data:
   datasource.yml: |
     apiVersion: 1
@@ -183,6 +229,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: grafana-secret
+  namespace: proyecto-final
 type: Opaque
 stringData:
   GRAFANA_USERNAME: grafana_admin

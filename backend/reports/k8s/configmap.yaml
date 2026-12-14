@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reportes-config
+  namespace: proyecto-final
+data:
+  MONGO_DB: "desarrollo_web_3"
+  MONGO_COLLECTION: "reportes_analitica"
+  MONGO_TIMEOUT_MS: "2000"
+  SERVICE_NAME: "reportes-analitica"
+  APP_NAME: "reportes-backend"      # debe coincidir con el label app de los pods
+  LOG_LEVEL: "INFO"
+  # Dependencias: nombre del Service de Kubernetes de cada equipo
+  PRESTAMOS_URL: "http://requests-service:8000"
+  CATEGORIAS_URL: "http://categorias-ubicaciones-service:8000"
+  USUARIOS_URL: "http://users-service:8000"
+  # Timeouts (segundos) y reintentos de las llamadas salientes
+  DEP_TIMEOUT_CONEXION: "1"
+  DEP_TIMEOUT_LECTURA: "2"
+  DEP_INTENTOS: "3"
+  DEP_ESPERA_BASE: "0.1"
+  DEP_PRESUPUESTO: "3"

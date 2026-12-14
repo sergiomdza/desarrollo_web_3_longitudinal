@@ -1,0 +1,36 @@
+# Datos de prueba: usuario demo, activos, solicitudes y reportes (seed_dependencias.py).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: reportes-demo
+  namespace: proyecto-final
+type: Opaque
+stringData:
+  DEMO_EMAIL: "reportes.demo@email.com"
+  DEMO_PASSWORD: "Reportes123"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: reportes-semilla
+  namespace: proyecto-final
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        app: reportes-semilla
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: semilla
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-reports:SHA_DEL_COMMIT
+          imagePullPolicy: IfNotPresent
+          command: ["python", "seed_dependencias.py"]
+          envFrom:
+            - configMapRef:
+                name: reportes-config
+            - secretRef:
+                name: reportes-secret
+            - secretRef:
+                name: reportes-demo

@@ -1,0 +1,59 @@
+# Usuarios & Autenticación (Equipo 5). Copia reducida de kubernetes/users/ de su equipo:
+# mismos nombres y configuración, 1 réplica y su imagen publicada en un tag fijo.
+apiVersion: v1
+kind: Service
+metadata:
+  name: users-service
+  namespace: proyecto-final
+spec:
+  selector:
+    app: users-backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+  namespace: proyecto-final
+type: Opaque
+stringData:
+  MONGO_URL: "mongodb://admin:web3@mongo-service:27017/?authSource=admin"
+  MONGO_DATABASE: "desarrollo_web_3"
+  SECRET_KEY: "7cf1d71f8a3651cb6dfb7bcddf3150d9b0cd10133d7f690afab0ebc14c94234c"
+  ALGORITHM: "HS256"
+  ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: proyecto-final
+  labels:
+    app: users-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: users-backend
+  template:
+    metadata:
+      labels:
+        app: users-backend
+    spec:
+      containers:
+        - name: backend-fast
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-users:equipo_5_final-6
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: db-secret
+          readinessProbe:
+            httpGet:
+              path: /usuarios/health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3

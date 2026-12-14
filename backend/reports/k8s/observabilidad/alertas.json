@@ -1,0 +1,47 @@
+{
+  "title": "reportes-slo",
+  "folderUid": "equipo-3",
+  "interval": 30,
+  "rules": [
+    {
+      "uid": "reportes-slo-5xx",
+      "title": "Reportes: errores 5xx por encima del SLO (1 %)",
+      "ruleGroup": "reportes-slo",
+      "folderUID": "equipo-3",
+      "condition": "B",
+      "for": "2m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": { "app": "reportes-backend", "slo": "errores_5xx", "severidad": "critica" },
+      "annotations": {
+        "summary": "Más del 1 % de las respuestas de Reportes son 5xx desde hace 2 minutos.",
+        "description": "Tasa actual: {{ $values.A.Value | printf \"%.1f\" }} %. Primer paso: panel 'Resultado de las llamadas por destino'. Si un destino está en rojo es una dependencia; si no, revisar MongoDB en Loki.",
+        "__dashboardUid__": "reportes-analitica",
+        "__panelId__": "2"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "relativeTimeRange": { "from": 300, "to": 0 },
+          "datasourceUid": "${DS_PROMETHEUS}",
+          "model": {
+            "refId": "A",
+            "instant": true,
+            "expr": "100 * (sum(rate(http_requests_by_status_total{app=\"reportes-backend\",status_code=~\"5..\"}[1m])) or vector(0)) / sum(rate(http_requests_by_status_total{app=\"reportes-backend\"}[1m]))"
+          }
+        },
+        {
+          "refId": "B",
+          "relativeTimeRange": { "from": 0, "to": 0 },
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "B",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [{ "evaluator": { "type": "gt", "params": [1] } }]
+          }
+        }
+      ]
+    }
+  ]
+}
