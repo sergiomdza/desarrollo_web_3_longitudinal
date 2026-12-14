@@ -21,7 +21,7 @@ iniciar_cliente() {
     --labels=app=cliente-demo --env="DURACION=$duracion" --command -- sh -c '
 U=http://users-service:8000
 A=http://categorias-ubicaciones-service:8000
-EMAIL=demo.k8s@equipo2.test
+EMAIL=demo.k8s@equipo2.mx
 PASS=DemoK8s-Equipo2
 ALTA=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$U/usuarios/create" -H "Content-Type: application/json" \
   -d "{\"nombre\":\"Demo\",\"apellido\":\"K8s\",\"email\":\"$EMAIL\",\"role\":\"Admin\",\"password\":\"$PASS\"}")

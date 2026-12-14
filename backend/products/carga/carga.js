@@ -24,7 +24,7 @@ import { Counter, Rate } from 'k6/metrics';
 const MODO = __ENV.MODO || 'carga';
 const BASE_URL = (__ENV.BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
 const USERS_URL = (__ENV.USERS_URL || 'http://localhost:8001').replace(/\/$/, '');
-const EMAIL = __ENV.K6_EMAIL || 'k6.carga@equipo2.test';
+const EMAIL = __ENV.K6_EMAIL || 'k6.carga@equipo2.mx';
 const PASSWORD = __ENV.K6_PASSWORD || 'CargaK6-Equipo2';
 const VUS = parseInt(__ENV.VUS || '20', 10);
 const SEMILLA = parseInt(__ENV.SEMILLA || '40', 10);

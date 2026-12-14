@@ -198,9 +198,9 @@ cookie queda en `cookies.txt`); después, `-b cookies.txt` en cada request:
 
 ```bash
 curl -X POST http://localhost:8001/usuarios/create -H 'Content-Type: application/json' \
-  -d '{"nombre":"Ana","apellido":"Pérez","email":"ana@equipo2.test","role":"Admin","password":"Equipo2-2026"}'
+  -d '{"nombre":"Ana","apellido":"Pérez","email":"ana@equipo2.mx","role":"Admin","password":"Equipo2-2026"}'
 curl -c cookies.txt -X POST http://localhost:8001/auth/token \
-  -d 'username=ana@equipo2.test&password=Equipo2-2026'
+  -d 'username=ana@equipo2.mx&password=Equipo2-2026'
 
 curl http://localhost:8000/health                      # {"status":"ok","database":"ok"}
 curl -b cookies.txt http://localhost:8000/activos      # lista
@@ -841,7 +841,7 @@ ejecutarla, revisar la respuesta y esperar de 0.5 a 1.5 s.
 | Ver uno | 30 % | Cambiar estado (prestar/devolver) | 8 % |
 | | | Eliminar | 6 % |
 
-- **setup():** crea el usuario `k6.carga@equipo2.test` como Admin en Usuarios (si
+- **setup():** crea el usuario `k6.carga@equipo2.mx` como Admin en Usuarios (si
   ya existe, lo reutiliza), hace login en `POST /auth/token` y toma el token de
   la cookie `access_token`. Después siembra 40 activos variados (5 categorías, 5
   ubicaciones en 2 sedes, 8 tipos) con un prefijo único de la corrida.
