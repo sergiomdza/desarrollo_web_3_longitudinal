@@ -3,8 +3,8 @@ import logging
 import sys
 import time
 import uuid
-from datetime import datetime, timezone
 from contextvars import ContextVar
+from datetime import datetime, timezone
 
 from fastapi import Request
 
@@ -68,13 +68,13 @@ async def log_requests(request: Request, call_next):
             if response is not None:
                 nivel = logging.ERROR if response.status_code >= 500 else logging.INFO
                 logger.log(
-                  nivel,
-                  "peticion",
-                  extra={
-                    **info,
-                    "estado": response.status_code,
-                    "duracion_ms": duracion_ms
-                  }
+                    nivel,
+                    "peticion",
+                    extra={
+                        **info,
+                        "estado": response.status_code,
+                        "duracion_ms": duracion_ms,
+                    },
                 )
             else:
                 logger.error(
