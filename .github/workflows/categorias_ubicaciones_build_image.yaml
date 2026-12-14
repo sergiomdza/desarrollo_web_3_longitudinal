@@ -1,55 +1,200 @@
-name: Build & publish imagen Categorías & Ubicaciones
+# CI/CD de Categorías & Ubicaciones (Equipo 2).
+#
+# En cada push a equipo_2_final con cambios en backend/products/** (o en este
+# archivo), en este orden:
+#
+#   1. instalar dependencias con Poetry (versiones exactas de poetry.lock)
+#   2. lint con ruff
+#   3. pytest con cobertura (falla si es menor a 70 %)
+#   4. build de la imagen (linux/amd64 y linux/arm64), SIN publicarla
+#   5. escaneo con Trivy de las dos imágenes construidas
+#   6. [extra] prueba de humo: kind efímero + Mongo + el API + GET /health
+#   7. publicar en GHCR: ghcr.io/sergiomdza/categorias-ubicaciones:<sha corto>
+#
+# Todo es un solo job: si cualquier paso falla, los siguientes no corren y la
+# imagen NO se publica. Nunca se publica "latest": la etiqueta es el SHA corto
+# (7 caracteres) del commit, así cada imagen corresponde a un commit exacto.
+#
+# Seguridad: cada acción va fijada al commit exacto de su versión (no a la
+# etiqueta). En marzo de 2026 secuestraron casi todas las etiquetas de
+# aquasecurity/trivy-action (CVE-2026-33634); una etiqueta se puede mover, un
+# commit no.
+name: CI/CD Categorías & Ubicaciones
 
 on:
   push:
+    branches: [equipo_2_final]
     paths:
       - "backend/products/**"
       - ".github/workflows/categorias_ubicaciones_build_image.yaml"
+  # Para volver a correrlo a mano desde la pestaña Actions
+  workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
+  packages: write # solo para publicar en GHCR
+
+# Si llegan dos pushes seguidos, se cancela la corrida vieja
+concurrency:
+  group: ci-categorias-ubicaciones-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGEN: ghcr.io/sergiomdza/categorias-ubicaciones
+  PYTHON_VERSION: "3.12"
+  POETRY_VERSION: "2.3.4"
+  TRIVY_VERSION: v0.70.0
 
 jobs:
-  build-and-push:
+  pipeline:
+    name: Lint, pruebas, imagen, Trivy, humo y publicación
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend/products
+
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Definir nombre de imagen en minúsculas
-        id: image
+      - name: Etiqueta de la imagen (SHA corto del commit)
+        id: tag
+        run: echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      # --- 1. Dependencias -------------------------------------------------------
+      - name: Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Instalar Poetry y dependencias
         run: |
-          # Nombre de rama válido para un tag (minúsculas, "/" y otros caracteres -> "-").
-          BRANCH="$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')"
-          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}-products" >> "$GITHUB_OUTPUT"
-          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          pipx install "poetry==${POETRY_VERSION}"
+          poetry install --no-root --no-interaction
 
+      # --- 2. Lint -------------------------------------------------------------
+      - name: Lint (ruff)
+        run: poetry run ruff check --output-format=github .
+
+      # --- 3. Pruebas ----------------------------------------------------------
+      - name: Pruebas con cobertura (mínimo 70 %)
+        run: poetry run python -m pytest --cov --cov-report=term-missing --cov-fail-under=70
+
+      # --- 4. Build (sin publicar) ---------------------------------------------
+      # QEMU: construir linux/arm64 (Macs con Apple Silicon) en un runner amd64
+      - name: Configurar QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # load: true deja cada imagen en el Docker del runner para escanearla;
+      # todavía no sale a ningún registry.
+      - name: Build linux/amd64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend/products
+          platforms: linux/amd64
+          pull: true # base python:3.12-slim al día, con sus parches de seguridad
+          load: true
+          push: false
+          tags: categorias-ubicaciones:ci-amd64
+          cache-from: type=gha,scope=amd64
+          cache-to: type=gha,mode=max,scope=amd64
+
+      - name: Build linux/arm64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend/products
+          platforms: linux/arm64
+          pull: true
+          load: true
+          push: false
+          tags: categorias-ubicaciones:ci-arm64
+          cache-from: type=gha,scope=arm64
+          cache-to: type=gha,mode=max,scope=arm64
+
+      # --- 5. Trivy --------------------------------------------------------------
+      # Falla solo con vulnerabilidades CRITICAL que ya tienen corrección
+      # (ignore-unfixed): esas sí se pueden arreglar actualizando el paquete o la
+      # imagen base. Las demás severidades se muestran en el reporte, sin frenar.
+      - name: Trivy (linux/amd64)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: categorias-ubicaciones:ci-amd64
+          severity: CRITICAL
+          ignore-unfixed: true
+          vuln-type: os,library
+          exit-code: "1"
+
+      - name: Trivy (linux/arm64)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          skip-setup-trivy: true # ya lo instaló el paso anterior
+          scan-type: image
+          image-ref: categorias-ubicaciones:ci-arm64
+          severity: CRITICAL
+          ignore-unfixed: true
+          vuln-type: os,library
+          exit-code: "1"
+
+      # --- 6. [Extra] Prueba de humo en kind -----------------------------------
+      - name: Crear cluster kind efímero
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: ci-humo
+          wait: 120s
+
+      - name: Prueba de humo (Mongo + API + /health)
+        working-directory: .
+        run: |
+          kind load docker-image categorias-ubicaciones:ci-amd64 --name ci-humo
+          bash backend/products/k8s/smoke_test.sh categorias-ubicaciones:ci-amd64
+
+      # --- 7. Publicar -----------------------------------------------------------
+      # Solo llega aquí si todo lo anterior pasó. Reconstruye las dos
+      # plataformas desde la caché (las mismas capas que se escanearon) y las
+      # publica juntas bajo una sola etiqueta.
       - name: Login a GHCR
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # QEMU permite construir también linux/arm64 (Macs con Apple Silicon)
-      - name: Configurar QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build & push
-        uses: docker/build-push-action@v6
+      - name: Publicar ${{ env.IMAGEN }}:${{ steps.tag.outputs.sha }}
+        id: publicar
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: backend/products
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.branch }}-${{ github.run_number }}
-            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.branch }}-latest
+          tags: ${{ env.IMAGEN }}:${{ steps.tag.outputs.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            org.opencontainers.image.title=categorias-ubicaciones
+          cache-from: |
+            type=gha,scope=amd64
+            type=gha,scope=arm64
+
+      - name: Resumen
+        env:
+          TAG: ${{ steps.tag.outputs.sha }}
+          DIGEST: ${{ steps.publicar.outputs.digest }}
+        run: |
+          {
+            echo "### Imagen publicada"
+            echo
+            echo "\`${IMAGEN}:${TAG}\`"
+            echo
+            echo "Digest: \`${DIGEST}\`"
+            echo
+            echo "Para desplegarla: \`bash backend/products/k8s/actualizar_imagen.sh ${TAG}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
