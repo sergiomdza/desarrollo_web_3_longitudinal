@@ -73,6 +73,16 @@ cd backend
 cd requests
 2. poetry run python create_table_mongo.py
 
+Correr prueba de carga (con todo levantado, desde la raíz del repositorio en Git Bash):
+1.Usar la imagen de equipo_4_final
+kubectl set image deployment/requests-backend requests-backend=ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-requests:equipo_4_final-latest -n proyecto-final
+2.Para ver CPU y memoria de los pods con kubectl top pods -n proyecto-final
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml
+kubectl patch deploy metrics-server -n kube-system --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+3.Correr la prueba
+kubectl run k6-prestamos --rm -i --restart=Never --pod-running-timeout=5m --image=grafana/k6:1.8.3 -n proyecto-final -- run - < backend/requests/carga/carga.js
+SLOs // Latencia p95 menor a 1 s y errores 5xx menores a 1% con 20 usuarios virtuales.
+
 Runbook (dashboard de Préstamos / Solicitudes en Grafana y logs en Explore con Loki):
 Primero revisar que pod esta caído con kubectl get pods -n proyecto-final
 Usuarios caído // El Panel 2 muestra 503 en todos los endpoints. Levantarlo con kubectl scale deployment/backend --replicas=2 -n proyecto-final
@@ -86,6 +96,7 @@ CAMPOS DAGUER EMILIO
 COBOS BRACAMONTE JOSHUA ARTURO
 GUILLERMO PIÑA ANDERSON
 ROSADO SANTIAGO ANGEL EFREN
+SALDAÑA PACHECO ANDRES
 YUPIT BENITEZ ROBERTO
 
 -------------------------------------------
