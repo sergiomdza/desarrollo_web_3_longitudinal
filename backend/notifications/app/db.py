@@ -67,6 +67,26 @@ async def connect_to_mongo() -> None:
         "prestamo_id",
     )
 
+    await crear_indices_listado(_database)
+
+
+# Índices para GET /notificaciones (mejora encontrada con la prueba de carga):
+# el listado filtra por estado, tipo o destinatario y ordena por created_at.
+# Sin estos índices MongoDB recorría y ordenaba toda la colección en cada
+# consulta y su CPU crecía conforme se acumulaban notificaciones
+# (ver carga/REPORTE.md, "Cuello de botella").
+INDICES_LISTADO = (
+    [("estado", 1), ("created_at", -1)],
+    [("tipo", 1), ("created_at", -1)],
+    [("destinatario_id", 1), ("created_at", -1)],
+    [("created_at", -1)],
+)
+
+
+async def crear_indices_listado(database) -> None:
+    for campos in INDICES_LISTADO:
+        await database[COLLECTION_NAME].create_index(campos)
+
 
 async def close_mongo() -> None:
     global _client, _database

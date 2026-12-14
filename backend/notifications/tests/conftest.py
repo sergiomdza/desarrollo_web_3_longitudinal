@@ -12,6 +12,9 @@ os.environ.setdefault("USERS_SERVICE_URL", "http://users-service.test:8000")
 os.environ.setdefault("USERS_TIMEOUT_SECONDS", "0.5")
 os.environ.setdefault("USERS_BACKOFF_SECONDS", "0")
 os.environ.setdefault("USERS_MAX_RETRIES", "2")
+# La caché se apaga por defecto para que cada prueba controle a Usuarios;
+# test_cache_de_contactos la prende explícitamente.
+os.environ.setdefault("USERS_CACHE_SECONDS", "0")
 
 import httpx  # noqa: E402
 import pytest  # noqa: E402
@@ -59,6 +62,7 @@ async def database():
 async def users_api():
     """Usuarios simulado. Por defecto el usuario de prueba existe."""
     await usuarios.close_client()
+    usuarios.limpiar_cache()
     with respx.mock(base_url=USERS_URL, assert_all_called=False) as mock:
         mock.get(f"/usuarios/{USUARIO['id']}", name="usuario").respond(200, json=USUARIO)
         yield mock

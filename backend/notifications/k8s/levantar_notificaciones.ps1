@@ -148,7 +148,7 @@ try {
     $r = Invoke-RestMethod -Method Post "$g/api/dashboards/db" -Headers $auth -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
     Write-Host "  Dashboard: $($r.status) -> $($r.url)"
 
-    try { Invoke-RestMethod -Method Post "$g/api/folders" -Headers $auth -ContentType 'application/json' -Body '{"uid":"notificaciones","title":"Notificaciones"}' | Out-Null } catch {}
+    try { Invoke-RestMethod -Method Post "$g/api/folders" -Headers $auth -ContentType 'application/json' -Body '{"uid":"equipo6-alertas","title":"Notificaciones - alertas"}' | Out-Null } catch {}
     $prom = Invoke-RestMethod "$g/api/datasources/name/Prometheus" -Headers $auth
     $regla = [IO.File]::ReadAllText((Join-Path $K8sDir 'grafana\alerta-slo-5xx.json')).Replace('__PROM_UID__', $prom.uid)
     $bytes = [Text.Encoding]::UTF8.GetBytes($regla)

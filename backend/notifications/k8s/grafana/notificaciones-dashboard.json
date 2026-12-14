@@ -1322,7 +1322,7 @@
       "id": 30,
       "type": "timeseries",
       "title": "CPU por réplica (cores)",
-      "description": "rate(process_cpu_seconds_total): request = 0.15, límite = 0.5.",
+      "description": "rate(process_cpu_seconds_total): request = 0.25, límite = 1.",
       "gridPos": {
         "x": 0,
         "y": 79,
@@ -1360,7 +1360,7 @@
               },
               {
                 "color": "red",
-                "value": 0.5
+                "value": 1
               }
             ]
           }

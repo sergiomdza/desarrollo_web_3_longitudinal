@@ -26,3 +26,6 @@ data:
   # repetir). Espera creciente: 0.2 s, 0.4 s.
   USERS_MAX_RETRIES: "2"
   USERS_BACKOFF_SECONDS: "0.2"
+  # Caché del contacto por usuario (segundos). Reduce llamadas a Usuarios y
+  # la latencia de las escrituras (ver carga/REPORTE.md). 0 = sin caché.
+  USERS_CACHE_SECONDS: "60"

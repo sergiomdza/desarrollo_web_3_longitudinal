@@ -11,6 +11,10 @@ Reglas de resiliencia (Proyecto Final, sección 3.2):
   o Usuarios respondió 502/503/504. Un timeout NO se reintenta: si Usuarios
   ya tardó demasiado, reintentar solo alargaría la espera del cliente.
 - Propaga X-Request-Id para correlacionar logs de ambos servicios.
+- Caché corta (USERS_CACHE_SECONDS, 60 s): el contacto de un usuario ya
+  consultado se reutiliza. Reduce la latencia de las escrituras y la carga
+  sobre Usuarios (mejora encontrada con la prueba de carga). Solo se guardan
+  respuestas exitosas: un 404 o una falla nunca se cachean.
 - Cada llamada deja métrica (contador por destino y resultado + histograma
   de latencia) y, si falla, un log ERROR con la causa y el destino.
 """
@@ -18,11 +22,12 @@ Reglas de resiliencia (Proyecto Final, sección 3.2):
 import asyncio
 import logging
 import os
-from time import perf_counter
+from time import monotonic, perf_counter
 
 import httpx
 
 from app.observability import (
+    DEPENDENCY_CACHE,
     DEPENDENCY_LATENCY,
     DEPENDENCY_REQUESTS,
     DEPENDENCY_RETRIES,
@@ -74,6 +79,31 @@ def _config() -> tuple[str, float, int, float]:
 
 _client: httpx.AsyncClient | None = None
 
+# user_id -> (expira_en, contacto)
+_cache: dict[str, tuple[float, dict]] = {}
+CACHE_MAX = 5000
+
+
+def limpiar_cache() -> None:
+    _cache.clear()
+
+
+def _cache_get(user_id: str) -> dict | None:
+    entrada = _cache.get(user_id)
+    if entrada and entrada[0] > monotonic():
+        return entrada[1]
+    _cache.pop(user_id, None)
+    return None
+
+
+def _cache_put(user_id: str, contacto: dict) -> None:
+    ttl = float(os.getenv("USERS_CACHE_SECONDS", "60"))
+    if ttl <= 0:
+        return
+    if len(_cache) >= CACHE_MAX:
+        _cache.clear()
+    _cache[user_id] = (monotonic() + ttl, contacto)
+
 
 def get_client() -> httpx.AsyncClient:
     global _client
@@ -101,6 +131,13 @@ def _registrar(resultado: str, inicio: float) -> None:
 async def obtener_contacto(user_id: str) -> dict:
     """Devuelve {"nombre", "email"} del usuario o lanza una excepción."""
     base_url, timeout, max_retries, backoff = _config()
+
+    contacto = _cache_get(user_id)
+    if contacto is not None:
+        DEPENDENCY_CACHE.labels(DESTINO, "hit").inc()
+        return contacto
+    DEPENDENCY_CACHE.labels(DESTINO, "miss").inc()
+
     url = f"{base_url}/usuarios/{user_id}"
     headers = {"X-Request-Id": current_request_id()}
     client = get_client()
@@ -144,6 +181,7 @@ async def obtener_contacto(user_id: str) -> dict:
                     )
                 else:
                     _registrar("ok", inicio)
+                    _cache_put(user_id, contacto)
                     return contacto
             elif response.status_code == 404:
                 _registrar("no_encontrado", inicio)

@@ -93,7 +93,7 @@ G=http://localhost:13000
 for _ in $(seq 1 60); do curl -fs "$G/api/health" >/dev/null && break; sleep 2; done
 printf '{"dashboard":%s,"overwrite":true}' "$(cat "$K8S_DIR/grafana/notificaciones-dashboard.json")" | \
   curl -fsS -u "$GUSER:$GPASS" -H 'Content-Type: application/json' -X POST "$G/api/dashboards/db" --data-binary @- && echo
-curl -s -u "$GUSER:$GPASS" -H 'Content-Type: application/json' -X POST "$G/api/folders" -d '{"uid":"notificaciones","title":"Notificaciones"}' >/dev/null
+curl -s -u "$GUSER:$GPASS" -H 'Content-Type: application/json' -X POST "$G/api/folders" -d '{"uid":"equipo6-alertas","title":"Notificaciones - alertas"}' >/dev/null
 PROM_UID="$(curl -fsS -u "$GUSER:$GPASS" "$G/api/datasources/name/Prometheus" | sed -E 's/.*"uid":"([^"]+)".*/\1/')"
 REGLA="$(sed "s/__PROM_UID__/$PROM_UID/" "$K8S_DIR/grafana/alerta-slo-5xx.json")"
 curl -fsS -u "$GUSER:$GPASS" -H 'Content-Type: application/json' -H 'X-Disable-Provenance: true' \

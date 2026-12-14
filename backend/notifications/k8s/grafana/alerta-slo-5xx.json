@@ -2,7 +2,7 @@
   "uid": "notificaciones-slo-5xx",
   "title": "Notificaciones - SLO errores 5xx > 1 %",
   "ruleGroup": "notificaciones-slo",
-  "folderUID": "notificaciones",
+  "folderUID": "equipo6-alertas",
   "condition": "C",
   "for": "2m",
   "noDataState": "OK",
