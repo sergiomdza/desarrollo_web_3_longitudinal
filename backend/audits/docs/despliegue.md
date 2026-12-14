@@ -23,10 +23,10 @@ no aplicar un Secret generado a un Mongo ya inicializado con otra contraseña.
 Desde la raíz del repositorio:
 
 ```bash
-export AUDITS_STATE_DIR="${TMPDIR:-/tmp}/audits-juan-ake"
-KIND_CLUSTER_NAME=audits-juan-ake bash backend/audits/k8s/crear_kind.sh
+export AUDITS_STATE_DIR="${TMPDIR:-/tmp}/audits-local"
+KIND_CLUSTER_NAME=audits-local bash backend/audits/k8s/crear_kind.sh
 export KUBECONFIG="$AUDITS_STATE_DIR/kubeconfig"
-export KUBE_CONTEXT=kind-audits-juan-ake
+export KUBE_CONTEXT=kind-audits-local
 ```
 
 El nodo está fijado al mismo digest de Kind que el CI de Emiliano (Kubernetes 1.36.4).

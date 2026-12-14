@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
-NAME="${KIND_CLUSTER_NAME:-audits-juan-ake}"
+NAME="${KIND_CLUSTER_NAME:-audits-local}"
 [[ "$NAME" == audits-* ]] || { echo "El nombre de prueba debe empezar por audits-" >&2; exit 2; }
 STATE="${AUDITS_STATE_DIR:-${TMPDIR:-/tmp}/$NAME}"
 mkdir -p "$STATE"; chmod 700 "$STATE"
