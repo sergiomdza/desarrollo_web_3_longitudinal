@@ -25,7 +25,7 @@ class RequestStatus(str, Enum):
 
 class RequestCreate(BaseModel):
     id_responsable: str
-    id_activos: list[int] = Field(..., min_length=1)
+    id_activos: list[str] = Field(..., min_length=1)
 
     receive_date: datetime
     return_date: datetime
@@ -53,7 +53,7 @@ class Requests(BaseModel):
 
     id_solicitante: str | None = None
     id_responsable: str
-    id_activos: list[int] = Field(..., min_length=1)
+    id_activos: list[str] = Field(..., min_length=1)
 
     approval: ApprovalState = Field(
         default=ApprovalState.PENDING
@@ -80,7 +80,7 @@ class Requests(BaseModel):
             "example": {
                 "id_solicitante": "66f123456789abcdef123456",
                 "id_responsable": "66f123456789abcdef123457",
-                "id_activos": [1, 2],
+                "id_activos": ["66f0d0b5e0f1d3d4ab12cd34", "66f0d0b5e0f1d3d4ab12cd35"],
                 "approval": "Pending",
                 "status": "Requested",
                 "receive_date": "2026-09-30T10:46:00.000Z",

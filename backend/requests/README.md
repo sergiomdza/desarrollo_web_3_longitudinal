@@ -2,15 +2,29 @@ Equipo #4
 
 Descripcion del modulo: El módulo esta destinado a gestionar solicitudes y préstamos de activos realizadas por el sistema. Este módulo nos permite crear, actualizar, eliminar y consultar en las distintas peticiones de los usuarios. Las distintas petiviones se encuentran en una base de datos.
 
+Entidades involucradas:
+Requests // Guarda el solicitante, el responsable, los activos, las fechas de entrega y devolución, la aprobación (Pending, Approved, Denied) y el estado (Requested, Lended, Completed).
+Usuarios // Comunica por medio de httpx para validar la sesión y en base a los permisos de la cuenta los endpoints que podrás usar.
+Productos // Comunica por medio de httpx para marcar los activos como prestado o libre, si uno falla no se presta ninguno.
+Notificaciones // Comunica por medio de httpx para avisar al solicitante y al responsable cuando se crea, acepta, deniega o completa una solicitud.
+Reportes // Consulta nuestro GET Requests para sacar sus estadísticas.
+
+Permisos:
+Admin // Consulta, crea, aprueba, completa y elimina.
+Mod // Consulta.
+Usuario // Consulta y crea.
+
 Tabla de enpoints:
 health_router // GET que recibe el status para saber si esta funcionando.
+metrics // GET que expone las métricas para Prometheus.
 
 request_router:
 GET Requests // Consulta los request de la bd en general.
 POST Requests // Generas un request llenando los datos.
 GET Requests {id} // Consulta el request de la bd que contenga el ID ingresado.
-PUT Requests // Actualiza el request ingresado.
-DELETE Requests // Elimina el request ingresado por ID.
+DELETE Requests {id} // Elimina el request ingresado por ID si sigue pendiente.
+PUT Requests {id} Approval // Marca una solicitud como aceptada o denegada
+PUT Requests {id} Complete // Marca una solicitud como completada.
 
 Instrucciones para levantar:
 Para crear el namespace si no lo tienes creado aplica kubectl create namespace proyecto-final
@@ -19,20 +33,53 @@ Para ejecutar el dockerfile ubicate dentro de la carpeta de /requests y realiza 
 docker build -t backend_requests
 
 Cluster:
+Desde la raíz del repositorio, crea el cluster y levanta nuestro servicio
+bash kubernetes/requests/setup_app.sh
 
 Aplicar manifiestos:
+Desde la raíz del repositorio, levanta los servicios de todos los equipos con Prometheus, Grafana y Loki
+bash kubernetes/levantar_todo.sh
+Para usar la versión final de productos
+kubectl set image deployment/categorias-ubicaciones-api categorias-ubicaciones=ghcr.io/sergiomdza/categorias-ubicaciones:ecbc710 -n proyecto-final
+Para abrir nuestro servicio en http://localhost:8002/docs
+kubectl port-forward svc/requests-service 8002:8000 -n proyecto-final
+
+Variables de entorno (archivo .env dentro de /requests):
+MONGO_USER y MONGO_PASSWORD // Los de kubernetes/requests/secret.yaml
+MONGO_HOST=localhost
+MONGO_PORT=27017
+MONGO_DB=database_proyecto
+USERS_SERVICE_URL=http://127.0.0.1:8001
+PRODUCTS_SERVICE_URL=http://127.0.0.1:8000
 
 Probar API:
 1.Primero ejecutar este comando en una terminal que apunte a /kubernetes
 kubectl port-forward svc/mongo-service 27017:27017 -n proyecto-final
-2.Despues correr el crud en una terminal que a punte a /requests
-poetry run uvicorn app.main:app --reload
+2.En otra terminal abrir usuarios para validar la sesión
+kubectl port-forward svc/users-service 8001:8000 -n proyecto-final
+3.Despues correr el crud en una terminal que a punte a /requests
+poetry install --no-root
+poetry run uvicorn app.main:app --reload --port 8002
+4.Iniciar sesión con POST /auth/token de usuarios, sin la cookie access_token los endpoints responden 401
+
+Correr servicios:
+Para correr el los distintos servicios dentro de la carpeta de cada módulo en una terminal separada corre los siguientes comandos
+poetry run uvicorn app.main:app --reload --port (Numero del puerto que gustes que no repita con el de otro modulo)
+kubectl port-forward service/mongo-service 27017:27017 -n proyecto-final
 
 Ejecutar script para crear la tabla "Requests" y poblarlo:
 1. Ir al dirrectorio de requests
 cd backend
 cd requests
 2. poetry run python create_table_mongo.py
+
+Runbook (dashboard de Préstamos / Solicitudes en Grafana y logs en Explore con Loki):
+Primero revisar que pod esta caído con kubectl get pods -n proyecto-final
+Usuarios caído // El Panel 2 muestra 503 en todos los endpoints. Levantarlo con kubectl scale deployment/backend --replicas=2 -n proyecto-final
+MongoDB caído // El Panel 2 muestra 502 o 503 en todos los endpoints porque Usuarios usa el mismo Mongo. Reiniciarlo con kubectl rollout restart statefulset/mongo -n proyecto-final
+Productos caído // El Panel 2 muestra 502 o 503 en approval y complete. Buscar en Loki {app="requests-backend"} |= "servicio de productos" y levantarlo con kubectl scale deployment/categorias-ubicaciones-api --replicas=2 -n proyecto-final
+Notificaciones caído // Las solicitudes se guardan pero no llega el aviso. Buscar en Loki {app="requests-backend"} |= "Error al enviar notificación" y levantarlo con kubectl scale deployment/notificaciones --replicas=2 -n proyecto-final
+Latencia alta // El Panel 3 muestra que endpoint tiene el p95 alto. Si son todos revisar Usuarios y Mongo, si no reiniciar el nuestro con kubectl rollout restart deployment/requests-backend -n proyecto-final
 
 Integrantes del equipo:
 CAMPOS DAGUER EMILIO

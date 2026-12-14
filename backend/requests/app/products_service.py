@@ -13,7 +13,7 @@ logger = logging.getLogger("requests-backend")
 
 PRODUCTS_SERVICE_URL = os.getenv(
     "PRODUCTS_SERVICE_URL",
-    "http://127.0.0.1:8000"
+    "http://categorias-ubicaciones-service:8000"
 ).rstrip("/")
 
 
@@ -23,7 +23,7 @@ def change_product_state(id_activo: str, estado: str, access_token: str) -> None
             f"{PRODUCTS_SERVICE_URL}/activos/{quote(id_activo, safe='')}/estado",
             json={"estado": estado},
             cookies={"access_token": access_token},
-            timeout=5.0,
+            timeout=10.0,
         )
 
     except httpx.RequestError:
@@ -44,7 +44,8 @@ def change_product_state(id_activo: str, estado: str, access_token: str) -> None
     if response.status_code == 200:
         return
 
-    logger.warning(
+    logger.log(
+        logging.ERROR if response.status_code >= 500 else logging.WARNING,
         "El servicio de productos rechazo el cambio de estado",
         extra={
             "event": "product_state_rejected",
