@@ -6,6 +6,8 @@ data:
   MONGO_DB: DB_Proyecto
   MONGO_COLLECTION: auditorias
   MONGO_TIMEOUT_MS: "2000"
+  # Segundos de respuesta 503 inmediata tras una falla de conexión con Mongo (app/disponibilidad.py).
+  MONGO_CORTE_S: "5"
   SERVICE_NAME: audits-api
   LOG_LEVEL: INFO
 ---

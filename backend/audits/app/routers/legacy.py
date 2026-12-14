@@ -11,10 +11,14 @@ from pymongo.errors import DuplicateKeyError
 from app.dependencies import (
     Principal, borrado_historico, edicion_historica, escritura, get_collection, lectura,
 )
+from app.disponibilidad import exigir_mongo_disponible
 from app.logging_config import get_logger
 from app.models import Auditoria, AuditoriaUpdate
 
-router = APIRouter(prefix="/legacy/auditorias", tags=["CRUD histórico"], deprecated=True)
+router = APIRouter(
+    prefix="/legacy/auditorias", tags=["CRUD histórico"], deprecated=True,
+    dependencies=[Depends(exigir_mongo_disponible)],
+)
 logger = get_logger("app")
 
 

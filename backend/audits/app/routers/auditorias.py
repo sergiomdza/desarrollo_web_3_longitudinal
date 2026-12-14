@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from app import observabilidad
 from app.dependencies import Principal, escritura, get_collection, lectura
+from app.disponibilidad import exigir_mongo_disponible
 from app.logging_config import get_logger
 from app.models import (
     ACCIONES_POR_MODULO, Accion, AuditoriaCreate, AuditoriaEvento,
@@ -12,7 +13,11 @@ from app.models import (
 )
 from app.repository import AuditoriasRepository, AuditoriaNoEncontrada, ConflictoEvento
 
-router = APIRouter(prefix="/auditorias", tags=["Eventos de auditoría"])
+# Emiliano: falla rápida (503) sin ocupar hilos mientras MongoDB no responde (app.disponibilidad).
+router = APIRouter(
+    prefix="/auditorias", tags=["Eventos de auditoría"],
+    dependencies=[Depends(exigir_mongo_disponible)],
+)
 logger = get_logger("app")
 
 

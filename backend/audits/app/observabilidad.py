@@ -57,7 +57,7 @@ _OPERACION_POR_RUTA = {
 
 TIPOS_ERROR_MONGO = (
     "ServerSelectionTimeoutError", "NetworkTimeout", "AutoReconnect",
-    "WaitQueueTimeoutError", "ExecutionTimeout", "OperationFailure", "otro",
+    "WaitQueueTimeoutError", "ExecutionTimeout", "OperationFailure", "CortocircuitoAbierto", "otro",
 )
 
 # Clave en request.state / scope["state"] para que un manejador indique el motivo exacto.

@@ -64,3 +64,12 @@ def collection(mongo_database):
     finally:
         app.dependency_overrides.pop(get_collection, None)
         mongo_database.drop_collection(nombre)
+
+
+@pytest.fixture(autouse=True)
+def _cortocircuito_cerrado():
+    # Emiliano: el cortocircuito de MongoDB es estado de proceso; cada prueba empieza cerrada.
+    from app import disponibilidad
+    disponibilidad.mongo.restablecer()
+    yield
+    disponibilidad.mongo.restablecer()

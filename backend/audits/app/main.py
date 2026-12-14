@@ -18,7 +18,7 @@ from prometheus_fastapi_instrumentator import Instrumentator, metrics
 from app import autenticacion
 from app.contrato import construir_openapi
 from app.correlacion import CorrelacionMiddleware, instalar_en_logs
-from app import observabilidad
+from app import disponibilidad, observabilidad
 from app.routers.auditorias import router as auditorias_router
 from app.routers.legacy import router as legacy_router
 
@@ -72,6 +72,7 @@ async def error_mongodb(request: Request, exc: PyMongoError):
     operacion = observabilidad.operacion_mongo(request.method, ruta)
     tipo_error = observabilidad.tipo_error_mongo(exc)
     observabilidad.registrar_error_mongo(operacion, tipo_error)
+    disponibilidad.mongo.registrar_falla(exc)
     setattr(request.state, observabilidad.ESTADO_MOTIVO, "persistencia_no_disponible")
     logger.error(
         "Error en la operación con MongoDB",
@@ -81,6 +82,7 @@ async def error_mongodb(request: Request, exc: PyMongoError):
             "dependencia": "mongodb", "destino": observabilidad.destino_mongo(),
             "base_datos": os.getenv("MONGO_DB"), "coleccion": os.getenv("MONGO_COLLECTION"),
             "operacion": operacion, "tipo_error": tipo_error,
+            "cortocircuito": isinstance(exc, disponibilidad.CortocircuitoAbierto),
         },
     )
     return JSONResponse(status_code=503, content={"detail": "Error al comunicarse con la base de datos"})
