@@ -26,18 +26,23 @@ PASS=DemoK8s-Equipo2
 curl -s -o /dev/null -X POST "$U/usuarios/create" -H "Content-Type: application/json" \
   -d "{\"nombre\":\"Demo\",\"apellido\":\"K8s\",\"email\":\"$EMAIL\",\"role\":\"Admin\",\"password\":\"$PASS\"}"
 curl -s -o /dev/null -c /tmp/cookies -X POST "$U/auth/token" -d "username=$EMAIL&password=$PASS"
-R=$(curl -s -b /tmp/cookies -X POST "$A/activos" -H "Content-Type: application/json" \
+# La cookie es de users-service: curl no la manda a otro host. Se saca el
+# token de ella y se manda en Authorization, como haría Préstamos.
+TOKEN=$(awk -F "\t" "\$6 == \"access_token\" {print \$7}" /tmp/cookies | tr -d "\"" | sed "s/^Bearer //")
+[ -n "$TOKEN" ] || { echo "ERROR no se pudo iniciar sesión en Usuarios ($U/auth/token)"; exit 1; }
+AUTH="Authorization: Bearer $TOKEN"
+R=$(curl -s -H "$AUTH" -X POST "$A/activos" -H "Content-Type: application/json" \
   -d "{\"codigo\":\"DEMO-$(date +%s)\",\"nombre\":\"Laptop de demostración\",\"categoria\":{\"nombre\":\"Tecnología\"},\"ubicacion\":{\"nombre\":\"Almacén\",\"sede\":\"Mérida\"},\"valor_adquisicion\":15000}")
 ID=$(echo "$R" | sed -n "s/.*\"id\":\"\([0-9a-f]*\)\".*/\1/p")
 [ -n "$ID" ] || { echo "ERROR no se pudo crear el activo: $R"; exit 1; }
 echo "ACTIVO $ID"
 FIN=$(( $(date +%s) + DURACION ))
 while [ "$(date +%s)" -lt "$FIN" ]; do
-  CODIGO=$(curl -s -o /dev/null -w "%{http_code}" -m 3 -b /tmp/cookies "$A/activos/$ID")
+  CODIGO=$(curl -s -o /dev/null -w "%{http_code}" -m 3 -H "$AUTH" "$A/activos/$ID")
   echo "$(date +%H:%M:%S) $CODIGO"
   sleep 0.2
 done
-echo "BORRADO $(curl -s -o /dev/null -w "%{http_code}" -b /tmp/cookies -X DELETE "$A/activos/$ID")"
+echo "BORRADO $(curl -s -o /dev/null -w "%{http_code}" -H "$AUTH" -X DELETE "$A/activos/$ID")"
 ' >/dev/null
   # Espera a que el cliente haya creado su activo (o falle)
   for _ in $(seq 1 60); do
