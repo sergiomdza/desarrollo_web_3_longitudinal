@@ -1,6 +1,6 @@
 {
-  "uid": "k6-notificaciones",
-  "title": "K6 - Pruebas de carga (notificaciones)",
+  "uid": "k6-usuarios",
+  "title": "K6 - Pruebas de carga (usuarios)",
   "tags": ["k6", "carga"],
   "timezone": "browser",
   "schemaVersion": 39,
@@ -125,7 +125,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "CPU de los pods de notificaciones y auditorías (cores)",
+      "title": "CPU de los pods de usuarios (cores)",
       "description": "Uso de CPU observado por cAdvisor para cada pod durante el rango seleccionado.",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
@@ -133,7 +133,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"proyecto-final\",pod=~\"notificaciones-.*|audits-api-.*\",container!=\"\",container!=\"POD\"}[1m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"proyecto-final\",pod=~\"backend-.*\",container!=\"\",container!=\"POD\"}[1m]))",
           "legendFormat": "{{pod}}"
         }
       ]
@@ -141,7 +141,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Memoria de los pods de notificaciones y auditorías",
+      "title": "Memoria de los pods de usuarios",
       "description": "Memoria working set observada por cAdvisor para cada pod durante el rango seleccionado.",
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
@@ -149,7 +149,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"proyecto-final\",pod=~\"notificaciones-.*|audits-api-.*\",container!=\"\",container!=\"POD\"})",
+          "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"proyecto-final\",pod=~\"backend-.*\",container!=\"\",container!=\"POD\"})",
           "legendFormat": "{{pod}}"
         }
       ]

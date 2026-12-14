@@ -194,7 +194,8 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "unit": "s"
         },
         "overrides": []
       },
@@ -222,8 +223,8 @@
       "targets": [
         {
           "disableTextWrap": false,
-          "editorMode": "builder",
-          "expr": "histogram_quantile(0.95, sum by(le) (rate(http_request_duration_seconds_bucket[$__rate_interval])))",
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(users_http_request_duration_seconds_bucket{app=\"users-backend\"}[$__rate_interval])))",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "legendFormat": "__auto",
@@ -233,7 +234,7 @@
         }
       ],
       "title": "Latencia p95",
-      "type": "histogram"
+      "type": "timeseries"
     },
     {
       "datasource": {
@@ -295,7 +296,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "(\r\n  sum(rate(users_http_requests_total{\r\n    app=\"users-backend\",\r\n    status_code=~\"500\"\r\n  }[5m]))\r\n  /\r\n  clamp_min(\r\n    sum(rate(users_http_requests_total{\r\n      app=\"users-backend\"\r\n    }[5m])),\r\n    0.000001\r\n  )\r\n) * 100",
+          "expr": "(\r\n  sum(rate(users_http_requests_total{\r\n    app=\"users-backend\",\r\n    status_code=~\"5..\"\r\n  }[5m]))\r\n  /\r\n  clamp_min(\r\n    sum(rate(users_http_requests_total{\r\n      app=\"users-backend\"\r\n    }[5m])),\r\n    0.000001\r\n  )\r\n) * 100",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "__auto",
@@ -550,7 +551,8 @@
                 "value": 80
               }
             ]
-          }
+          },
+          "unit": "s"
         },
         "overrides": []
       },
@@ -579,8 +581,8 @@
       "targets": [
         {
           "disableTextWrap": false,
-          "editorMode": "builder",
-          "expr": "histogram_quantile(0.95, sum by(le, method, route) (users_http_request_duration_seconds_bucket{app=\"users-backend\"}))",
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by(le, method, route) (rate(users_http_request_duration_seconds_bucket{app=\"users-backend\"}[$__rate_interval])))",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "legendFormat": "__auto",
@@ -590,7 +592,7 @@
         }
       ],
       "title": "Latencia",
-      "type": "histogram"
+      "type": "timeseries"
     },
     {
       "datasource": {

@@ -28,14 +28,16 @@ $DIR = $PSScriptRoot
 $JOB = "k6-$Test"
 $TEST_ID = "load-$TargetVus-$((Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ'))"
 
+if ($Test -eq 'smoke') { $TEST_ID = 'smoke' }
+
 function Fallar($msg) { Write-Host $msg -ForegroundColor Red; exit 1 }
 
 Write-Host '==> Verificando que el servicio a probar este arriba...'
-kubectl -n $NS get deployment notificaciones *> $null
+kubectl -n $NS get deployment backend *> $null
 if ($LASTEXITCODE -ne 0) {
-    Fallar "No existe deployment/notificaciones en $NS. Corre primero kubernetes\levantar_todo.ps1"
+    Fallar "No existe deployment/backend en $NS. Corre primero kubernetes\levantar_todo.ps1"
 }
-kubectl -n $NS rollout status deployment/notificaciones --timeout=60s
+kubectl -n $NS rollout status deployment/backend --timeout=60s
 
 Write-Host '==> Publicando scripts en el ConfigMap k6-scripts...'
 kubectl -n $NS create configmap k6-scripts "--from-file=$DIR/scripts" --dry-run=client -o yaml | kubectl apply -f -
@@ -82,5 +84,5 @@ Write-Host @"
 
 Para ver las metricas en Grafana:
   kubectl -n $NS port-forward svc/grafana-service 3000:3000
-  -> http://localhost:3000/d/k6-notificaciones   (testid = $TEST_ID)
+  -> http://localhost:3000/d/k6-usuarios   (testid = $TEST_ID)
 "@
