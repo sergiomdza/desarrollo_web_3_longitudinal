@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from typing import Annotated
 from starlette import status
 from datetime import timedelta
 from ..Models.users import UsersResponse
-from ..services.auth_service import authenticate_user, create_access_token, get_current_user
+from ..Models.auth_models import ResetPasswordRequest, ForgotPasswordRequest
+from ..services.auth_service import authenticate_user, create_access_token, get_current_user, request_password_reset, reset_password
 from ..config import setting
 
 router = APIRouter(
@@ -41,3 +42,18 @@ async def validate_token(
     current_user: Annotated[UsersResponse, Depends(get_current_user)]
 ):
     return current_user
+
+@router.post("/forgot_password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(body: ForgotPasswordRequest):
+    await request_password_reset(body.email)
+    return {"message": "Si el email está registrado, recibirás instrucciones en breve."}
+
+@router.post("/reset_password", status_code=status.HTTP_200_OK)
+async def reset_password(request: Request, body: ResetPasswordRequest):
+    ok = await reset_password(body.token, body.new_password)
+    if not ok:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Token inválido o expirado",
+        )
+    return {"message": "Contraseña actualizada"}

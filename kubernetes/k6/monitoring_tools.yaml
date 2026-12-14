@@ -1,0 +1,2 @@
+kubectl top pods -n proyecto-final --containers
+kubectl top nodes

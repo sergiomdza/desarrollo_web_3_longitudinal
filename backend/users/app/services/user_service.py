@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from app.database import usuarios_collection, save_document
 from ..Models.users import UsersCreate, UsersResponse
 from ..routers.users import usuario_dict
@@ -30,3 +32,13 @@ class UserService:
         }
         saved_doc = await save_document(usuarios_collection, nuevo_usuario)
         return usuario_dict(saved_doc)
+
+    async def update_password(self, email: str, password_hash: str) -> bool:
+        result = await usuarios_collection.update_one(
+            {"email": email, "activo": True},
+            {"$set": {
+                "password_hash": password_hash,
+                "password_changed_at": datetime.now(),
+            }},
+        )
+        return result.matched_count == 1
