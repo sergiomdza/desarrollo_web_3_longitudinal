@@ -32,7 +32,7 @@ spec:
             - /scripts/smoke.js
           env:
             - name: BASE_URL
-              value: http://notificaciones.proyecto-final.svc.cluster.local
+              value: http://users-service.proyecto-final.svc.cluster.local:8000
             - name: K6_PROMETHEUS_RW_SERVER_URL
               value: http://prometheus-service.proyecto-final.svc.cluster.local:9090/api/v1/write
             # Estadísticos de las métricas de tiempo que se exportan como series.

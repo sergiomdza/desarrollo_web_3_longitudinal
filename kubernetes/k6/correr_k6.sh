@@ -35,6 +35,7 @@ esac
 JOB="k6-$TEST"
 TARGET_VUS="${TARGET_VUS:-30}"
 TEST_ID="${TEST_ID:-load-${TARGET_VUS}-$(date -u +%Y%m%dT%H%M%SZ)}"
+if [[ "$TEST" == "smoke" ]]; then TEST_ID="smoke"; fi
 REPORT_DIR="$DIR/reportes/resultados/$(date -u +%Y%m%dT%H%M%SZ)-$TEST_ID"
 MONITOR_PID=""
 
@@ -46,20 +47,16 @@ fi
 cleanup() {
   if [[ -n "$MONITOR_PID" ]] && kill -0 "$MONITOR_PID" 2>/dev/null; then
     kill "$MONITOR_PID"
-    wait "$MONITOR_PID"
+    wait "$MONITOR_PID" || true
   fi
 }
 trap cleanup EXIT
 
 echo "==> Verificando que el servicio a probar esté arriba..."
-kubectl -n "$NS" get deployment notificaciones >/dev/null \
-  || { echo "No existe deployment/notificaciones en $NS. Corre primero kubernetes/levantar_todo.sh"; exit 1; }
-kubectl -n "$NS" rollout status deployment/notificaciones --timeout=60s
-if [[ "$TEST" == "load" ]]; then
-  kubectl -n "$NS" get deployment audits-api >/dev/null \
-    || { echo "No existe deployment/audits-api en $NS."; exit 1; }
-  kubectl -n "$NS" rollout status deployment/audits-api --timeout=60s
-fi
+kubectl -n "$NS" get deployment backend >/dev/null \
+  || { echo "No existe deployment/backend en $NS. Corre primero kubernetes/levantar_todo.sh"; exit 1; }
+kubectl -n "$NS" rollout status deployment/backend --timeout=60s
+
 
 echo "==> Publicando scripts en el ConfigMap k6-scripts..."
 kubectl -n "$NS" create configmap k6-scripts --from-file="$DIR/scripts" \
@@ -114,11 +111,10 @@ for _ in $(seq 1 30); do
 done
 
 if [[ "$TEST" == "load" ]]; then
-  kubectl -n "$NS" logs -l app=notifications-backend --all-containers=true \
-    --since=15m --prefix=true >"$REPORT_DIR/notificaciones.log"
-  kubectl -n "$NS" logs -l app=audits-api --all-containers=true \
-    --since=15m --prefix=true >"$REPORT_DIR/auditorias.log"
-  cp "$DIR/reportes/plantilla_resultado.md" "$REPORT_DIR/reporte.md"
+  kubectl -n "$NS" logs -l app=users-backend --all-containers=true \
+    --since=15m --prefix=true >"$REPORT_DIR/usuarios.log"
+
+  cp "$DIR/reportes/plantilla_usuarios.md" "$REPORT_DIR/reporte.md"
   printf 'VUs máximos: %s\nTest ID: %s\nJob: %s\n' \
     "$TARGET_VUS" "$TEST_ID" "$JOB" >"$REPORT_DIR/resultado.txt"
 fi
@@ -144,5 +140,5 @@ cat <<EOF
 
 Para ver las métricas en Grafana:
   kubectl -n $NS port-forward svc/grafana-service 3000:3000
-  -> http://localhost:3000/d/k6-notificaciones   (testid = $TEST_ID)
+  -> http://localhost:3000/d/k6-usuarios   (testid = $TEST_ID)
 EOF
