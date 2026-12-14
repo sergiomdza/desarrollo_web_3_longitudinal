@@ -18,7 +18,7 @@
 #   0. Verifica contexto kind-*, regla existente y línea base 200 (si no, aborta sin tocar nada).
 #   1. Tráfico continuo de lectura autenticada (2 req/s) durante toda la prueba -> trafico.tsv
 #   2. Línea base 90 s; consulta el estado de la regla cada 10 s -> estados.tsv
-#   3. Falla: kubectl scale statefulset/mongo --replicas=0 (el PVC NO se toca).
+#   3. Falla: kubectl scale statefulset/$MONGO_STS --replicas=0 (el PVC NO se toca).
 #   4. Espera pending -> firing (máx. 10 min) y la mantiene 60 s más.
 #   5. Recuperación: réplicas originales de Mongo, espera 200 en la API y estado Normal.
 #   6. Exporta la regla, la serie Prometheus de la tasa 5xx y el conteo de logs ERROR
@@ -27,7 +27,7 @@
 # No se configuran receptores: no se envía ninguna notificación a cuentas reales.
 #
 # Variables: NS, GRAFANA_USER, GRAFANA_PASS, TOKEN_FILE, BASE_S (90), MANTENER_S (60),
-#            LIMITE_S (600), MONGO_STS (mongo).
+#            LIMITE_S (600), MONGO_STS (audits-mongo, StatefulSet de backend/audits/k8s/).
 # =============================================================================
 set -uo pipefail
 
@@ -39,7 +39,7 @@ GRAFANA_PASS="${GRAFANA_PASS:-web3}"
 BASE_S="${BASE_S:-90}"
 MANTENER_S="${MANTENER_S:-60}"
 LIMITE_S="${LIMITE_S:-600}"
-MONGO_STS="${MONGO_STS:-mongo}"
+MONGO_STS="${MONGO_STS:-audits-mongo}"
 REGLA_UID="audits-slo2-5xx"
 P_API=18011 P_GRAFANA=13011 P_PROM=19011 P_LOKI=13111
 

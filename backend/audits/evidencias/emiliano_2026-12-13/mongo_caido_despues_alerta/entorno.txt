@@ -1,0 +1,5 @@
+# Prueba de alerta SLO-2 (falla controlada: MongoDB a 0 réplicas)
+contexto=kind-audits-emiliano namespace=proyecto-final mongo_replicas_originales=1
+commit=ef2fa0cf2a3913690e346eb000bd9f4f1f6b4f36 cambios_sin_commit=6
+imagen_api=ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:ef2fa0cf2a3913690e346eb000bd9f4f1f6b4f36
+replicas_api=2

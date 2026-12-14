@@ -1,0 +1,134 @@
+{
+  "tipo_evidencia": "simulador -> Auditorías (tokens del emisor de PRUEBA, no de Usuarios real)",
+  "escenario": "caida",
+  "inicio_utc": "2026-12-14T01:03:32+00:00",
+  "urls": {
+    "auditorias": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+    "usuarios": "http://simulador-usuarios.proyecto-final.svc.cluster.local:8080",
+    "productos": "http://simulador-productos.proyecto-final.svc.cluster.local:8080",
+    "prestamos": "http://simulador-prestamos.proyecto-final.svc.cluster.local:8080"
+  },
+  "pasos": [
+    {
+      "paso": "caida-prestamos-solicitar",
+      "destino": "prestamos POST /simulacion/operaciones",
+      "esperado": [
+        503,
+        504,
+        502
+      ],
+      "obtenido": 503,
+      "ok": true,
+      "request_id": "esc-20261214T010332-caida-prestamos-solicitar",
+      "request_id_eco": "esc-20261214T010332-caida-prestamos-solicitar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-prestamos",
+        "request_id": "esc-20261214T010332-caida-prestamos-solicitar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "prestamo-sim-7",
+          "estado": "solicitado"
+        },
+        "auditoria": {
+          "entregada": false,
+          "pendiente": true,
+          "id_evento": "76cc2d1d-fe92-4b47-a979-2a5b6f318b47",
+          "intentos": 4,
+          "estado_http": null,
+          "esperas_s": [
+            0.221,
+            0.466,
+            0.815
+          ]
+        },
+        "error": "auditorias_no_disponible",
+        "detail": "El cambio de negocio simulado se aplicó, pero el evento NO se entregó a Auditorías",
+        "destino": "http://audits-service.proyecto-final.svc.cluster.local:8001/auditorias",
+        "causa": "ConnectError: All connection attempts failed",
+        "tipo_falla": "conexion"
+      }
+    },
+    {
+      "paso": "caida-usuarios-cambiar-rol",
+      "destino": "usuarios POST /simulacion/operaciones",
+      "esperado": [
+        503,
+        504,
+        502
+      ],
+      "obtenido": 503,
+      "ok": true,
+      "request_id": "esc-20261214T010332-caida-usuarios-cambiar-rol",
+      "request_id_eco": "esc-20261214T010332-caida-usuarios-cambiar-rol",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-usuarios",
+        "request_id": "esc-20261214T010332-caida-usuarios-cambiar-rol",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "usuario-sim-8",
+          "estado": "rol_cambiado"
+        },
+        "auditoria": {
+          "entregada": false,
+          "pendiente": true,
+          "id_evento": "d71b2ff1-642d-4b0f-8cf9-0843773f26ac",
+          "intentos": 4,
+          "estado_http": null,
+          "esperas_s": [
+            0.167,
+            0.495,
+            0.598
+          ]
+        },
+        "error": "auditorias_no_disponible",
+        "detail": "El cambio de negocio simulado se aplicó, pero el evento NO se entregó a Auditorías",
+        "destino": "http://audits-service.proyecto-final.svc.cluster.local:8001/auditorias",
+        "causa": "ConnectError: All connection attempts failed",
+        "tipo_falla": "conexion"
+      }
+    },
+    {
+      "paso": "caida-pendientes-no-durables",
+      "destino": "prestamos GET /simulacion/pendientes",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010332-caida-pendientes-no-durables",
+      "request_id_eco": "esc-20261214T010332-caida-pendientes-no-durables",
+      "respuesta": {
+        "simulacion": true,
+        "durable": false,
+        "pendientes": [
+          {
+            "id_evento": "76cc2d1d-fe92-4b47-a979-2a5b6f318b47",
+            "modulo": "prestamos",
+            "accion": "solicitar",
+            "actor_id": "solicitante-sim-1",
+            "recurso_id": "prestamo-sim-7",
+            "fecha": "2026-12-14T01:03:32.910+00:00",
+            "detalles": {
+              "solicitante_id": "solicitante-sim-1",
+              "productos_ids": [
+                "producto-sim-29",
+                "producto-sim-41"
+              ],
+              "antes": {
+                "estado": "nuevo"
+              },
+              "despues": {
+                "estado": "solicitado"
+              },
+              "simulacion": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

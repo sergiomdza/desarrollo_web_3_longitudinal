@@ -1,0 +1,27 @@
+fecha_utc: 2026-12-14T01:48:29Z
+perfil: estres  modo: cluster  base_url: http://audits-service.proyecto-final.svc.cluster.local:8001  k6: grafana/k6:2.4.0
+commit_repo: ef2fa0cf2a3913690e346eb000bd9f4f1f6b4f36
+host: Darwin 27.2.0 arm64
+cpus_host: 10
+docker: 29.8.2 cpus=10 mem_bytes=8319504384 os=Docker Desktop
+--- nodos
+NAME                            STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION            CONTAINER-RUNTIME
+audits-emiliano-control-plane   Ready    control-plane   66m   v1.36.4   172.19.0.5    <none>        Debian GNU/Linux 13 (trixie)   7.0.14-linuxkit (arm64)   containerd://2.3.4
+--- audits-api (imagen, réplicas, recursos)
+2 réplicas; ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:ef2fa0cf2a3913690e346eb000bd9f4f1f6b4f36 {"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"96Mi"}}
+NAME         REFERENCE               TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+audits-api   Deployment/audits-api   cpu: 3%/60%   2         4         2          44m
+NAME                                        CPU(cores)   MEMORY(bytes)   
+alloy-6bb7495c89-xtb64                      2m           59Mi            
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m           46Mi            
+audits-api-dc6989876-4tf4d                  3m           79Mi            
+audits-api-dc6989876-5hs8m                  3m           76Mi            
+audits-escenarios                           0m           3Mi             
+audits-generador                            0m           3Mi             
+audits-mongo-0                              6m           220Mi           
+grafana-66f8b76c69-bk8jn                    3m           167Mi           
+loki-6bb488c7cf-bslmf                       6m           124Mi           
+prometheus-bd5f6c7f8-l4r5p                  2m           52Mi            
+simulador-prestamos-6847f974f4-5fnfd        2m           50Mi            
+simulador-productos-86954f9d66-8vxh8        2m           50Mi            
+simulador-usuarios-658d858c5b-rf642         2m           50Mi            

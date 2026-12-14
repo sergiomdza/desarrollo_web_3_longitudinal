@@ -1,14 +1,157 @@
-# Kubernetes y rendimiento — Juan Ake
+# Rendimiento y Kubernetes — reporte de cumplimiento
+
+| Sección | Autor | Entorno |
+|---|---|---|
+| [Medición formal del 13/14-dic](#medición-formal-1314-dic-slo-acordado) | Emiliano | Apple M5 (más recursos) |
+| [Mediciones exploratorias](#kubernetes-y-rendimiento--juan-ake) | Juan Ake | MacBook Air M2 |
+
+La medición formal es la que responde las tres preguntas del documento del proyecto.
+
+## Medición formal (13/14-dic, SLO acordado)
+
+Las corridas del 14 de diciembre de 2026 están en UTC (en Mérida, 6 horas menos). Evidencias en
+[`evidencias/emiliano_2026-12-13/k6/`](../evidencias/emiliano_2026-12-13/k6/).
+
+**Entorno**:
+- MacBook con Apple M5, 10 CPU, 24 GB.
+- Docker Desktop 29.8.2 con 10 CPU y 7.75 GiB, compartido con otros contenedores del usuario que seguían en ejecución.
+- Kind `kind-audits-emiliano` con un solo nodo, Kubernetes 1.36.4, levantado desde cero con `k8s/crear_kind.sh`, `desplegar.sh`, `observabilidad.sh` y `demo.sh`.
+- k6 2.4.0 corre **dentro** del clúster (`MODO=cluster`) y comparte el nodo con la API, MongoDB y la observabilidad.
+
+**Imagen medida**: `ef2fa0cf2a3913690e346eb000bd9f4f1f6b4f36`, construida localmente desde el commit. Incluye el cortocircuito de `app/disponibilidad.py`.
+
+**Configuración**:
+- API: 2 réplicas, HPA de 2 a 4 réplicas, requests 100m/96Mi, límites 500m/256Mi.
+- MongoDB: una instancia, límites 1 CPU/512Mi.
+
+**SLO**: `carga/slo/slos-v1.json` se pasó a estado `acordado` en el commit `f97fa36`, antes de la corrida, sin tocar las cifras.
+- SLO-1: p95 de negocio menor a 300 ms.
+- SLO-2: tasa 5xx menor a 1 %.
+
+### 1. ¿Se cumplen los SLO? Sí, con la carga acordada
+
+Perfil `base`: 40 rps, con 1 minuto de calentamiento, 2 de rampa y 10 sostenidos (01:29:52–01:42:53). La mezcla es de 60 % escrituras de los tres orígenes y 40 % lecturas, sobre una base de más de 20 000 documentos.
+
+| Métrica | Resultado | Umbral |
+|---|---|---|
+| Peticiones HTTP | 27 160 | — |
+| p95 de negocio, fase sostenida | **13.75 ms** | < 300 ms: cumple |
+| Tasa 5xx | **0 %** | < 1 %: cumple |
+| Errores de transporte | 0 % | — |
+| Pico de API (por pod) | 69m CPU / 83Mi | límite 500m / 256Mi |
+| Pico de MongoDB | 100m / 218Mi | límite 1 CPU / 512Mi |
+
+Archivos: [base-formal](../evidencias/emiliano_2026-12-13/k6/base-formal/) (resumen, entorno y muestras de recursos). El dashboard de esa ventana está capturado en el documento de entrega.
+
+### 2. ¿Con qué carga deja de cumplir? Entre 300 y 350 rps
+
+Perfil `estres` (01:48:29–01:58:01): escalones de 15 s de rampa y 45 s sostenidos, de 50 a 600 rps. k6 corta la prueba cuando los 5xx pasan de 50 %.
+
+| Escalón (rps) | Peticiones | p95 (ms) | 5xx | SLO |
+|---|---|---|---|---|
+| 50 | 2 250 | 39.21 | 0 % | cumple |
+| 100 | 4 500 | 12.84 | 0 % | cumple |
+| 150 | 6 750 | 12.83 | 0 % | cumple |
+| 200 | 9 000 | 13.90 | 0 % | cumple |
+| 250 | 11 250 | 15.18 | 0 % | cumple |
+| 300 | 13 500 | 17.66 | 0 % | cumple |
+| 350 | 15 812 | 961.97 | 2.17 % | **NO** |
+| 400 | 33 951 | 2 726.41 | 65.0 % | NO |
+| 450 | 52 221 | 2 516.25 | 88.1 % | NO |
+| 500 | 21 189 | 725.92 | 93.5 % | NO (corte) |
+
+**Último escalón que cumple: 300 rps** (7.5 veces la carga acordada). **Primer incumplimiento: 350 rps.**
+A partir de 400 rps el número de peticiones supera la tasa nominal por los reintentos de los emisores simulados.
+Archivos: [estres](../evidencias/emiliano_2026-12-13/k6/estres/).
+
+### 3. ¿Qué se satura primero? MongoDB
+
+Muestras de `kubectl top` cada 10 s ([recursos-pods.txt](../evidencias/emiliano_2026-12-13/k6/estres/recursos-pods.txt)):
+
+| Componente | Pico | Límite | Momento |
+|---|---|---|---|
+| `audits-mongo-0` | **983m** / 351Mi | 1 CPU / 512Mi | 01:56:24 (ya 507–668m en el escalón de 350 rps) |
+| cada pod `audits-api` | 432m / 89Mi | 500m / 256Mi | 01:57:45 |
+| HPA `audits-api` | 2 → 3 (01:49:20) → 4 réplicas (01:51:21) | máx. 4 | — |
+
+La secuencia observada:
+
+1. MongoDB, que es una sola instancia, llega a su límite de CPU.
+2. Las operaciones empiezan a superar `MONGO_TIMEOUT_MS`. Prometheus `auditorias_mongo_errores_total{tipo_error="NetworkTimeout"}` registró 5, 86 y 191 errores por minuto desde las 01:56.
+3. Cada `NetworkTimeout` abre el cortocircuito 5 s y la API responde 503 inmediato (`CortocircuitoAbierto`, miles por minuto).
+
+La API no llegó a su límite y la memoria nunca fue el problema. Las 2 réplicas que agregó el HPA tardaron en recibir tráfico, porque k6 reutiliza conexiones keep-alive con los pods originales.
+
+**Qué mejoraría la capacidad**:
+- Un replica set de MongoDB, o más CPU para él.
+- Repartir las conexiones entre las réplicas de la API.
+
+Agregar réplicas de la API, por sí solo, no ayuda.
+
+### Experimento descartado: no abrir el corte por lentitud de MongoDB
+
+Hipótesis: el corte por `NetworkTimeout` "amplificaba" unos pocos timeouts en miles de 503. Se cambió (commit `3f27d91`, con pruebas) y se repitió el mismo estrés con esa imagen ([evidencia](../evidencias/emiliano_2026-12-13/k6/estres-experimento-sin-corte-por-lentitud/)):
+
+| Escalón | Con corte (ef2fa0c) | Sin corte por lentitud (3f27d91) |
+|---|---|---|
+| 300 rps | p95 17.66 ms, 0 % 5xx | p95 5 000 ms, 38.6 % 5xx |
+| 350 rps | p95 961.97 ms, 2.17 % 5xx | p95 5 000 ms, 50.8 % 5xx |
+| Errores de transporte, total | 0.069 % | 6.81 % |
+
+La hipótesis era falsa. Abrir el corte **descarga** a MongoDB (load shedding): mientras está abierto, Mongo deja de recibir peticiones y se recupera. Sin el corte, las peticiones hacen cola hasta el timeout de 5 s. Se revirtió (commit `97de159`) y la imagen entregada es ef2fa0c. Sin el corte, el escalón de 200 rps también tuvo un p95 de 318 ms, posiblemente por el arranque de réplicas del HPA; no cambia la conclusión.
+
+## Extras demostrados
+
+### Cuello de botella corregido (antes/después): MongoDB caído durante la carga
+
+Se usó el mismo perfil `continuo` (escrituras de los 3 orígenes y lecturas, unos 30–35 rps) mientras `probar_alerta_slo.sh` escalaba MongoDB a 0 réplicas y después lo restauraba.
+
+| | Antes: imagen `5ea2f87`, sin cortocircuito | Después: imagen `ef2fa0c`, con cortocircuito |
+|---|---|---|
+| Peticiones HTTP | 21 516 | 27 129 |
+| **Errores de transporte** (sin respuesta) | **54.28 %** | **0.011 %** |
+| Tasa 5xx | 7.75 % | 66.89 % (503 controlado mientras Mongo estuvo caído) |
+| Tráfico de lectura de la sonda con Mongo caído | 000: 23, 200: 2, 503: 6 | 200: 1, 503: 327 |
+| La API vuelve a 200 después de restaurar Mongo | 7 s | 9 s |
+
+**Causa**: pymongo es síncrono. Con Mongo caído, cada petición ocupaba un hilo del threadpool hasta el timeout. Los emisores reintentaban, los hilos se agotaban y el cliente veía conexiones colgadas en lugar de un error.
+
+**Corrección** (`app/disponibilidad.py`, commit `ef2fa0c`): después de una falla de conectividad, durante `MONGO_CORTE_S` (5 s) las rutas de negocio responden 503 desde una dependencia `async` que no ocupa hilos. Cuando vence el plazo, la siguiente petición vuelve a probar Mongo.
+
+Que la tasa 5xx sea mayor "después" es lo esperado: las peticiones ahora **reciben** un 503 controlado, con log ERROR y métrica, en lugar de quedarse sin respuesta.
+
+Evidencias:
+- [mongo-caido-antes](../evidencias/emiliano_2026-12-13/k6/mongo-caido-antes/) y [mongo-caido-despues](../evidencias/emiliano_2026-12-13/k6/mongo-caido-despues/).
+- [Bitácora antes](../evidencias/emiliano_2026-12-13/mongo_caido_antes_alerta/) y [bitácora después](../evidencias/emiliano_2026-12-13/mongo_caido_despues_alerta/).
+
+### Alerta ligada al SLO-2
+
+La regla `audits-slo2-5xx` pasó por estos estados en las dos caídas:
+
+| Caída | pending | firing | Normal |
+|---|---|---|---|
+| 1 | 01:08:02 | 01:10:03 | 01:13:02 |
+| 2 | 01:19:34 | 01:21:34 | 01:24:55 |
+
+Ver la [bitácora](../evidencias/emiliano_2026-12-13/mongo_caido_despues_alerta/resumen.md).
+
+### HPA
+
+Durante el estrés escaló de 2 a 4 réplicas. La subida y la bajada completas, y el rollout sin errores, están en la sección de Juan Ake.
+
+---
+
+## Kubernetes y rendimiento — Juan Ake
 
 Ejecución local del 13–14 de diciembre de 2026 (UTC; Mérida UTC−6).
 Base: `equipo_1_ord_juan`, commit `808ac6b1155517c6a22e06796feb5035f81854c5`.
 Evidencias: [carpeta completa](../evidencias/juan_ake_2026-12-13/).
 No se modificó la lógica de los otros integrantes ni el stack compartido.
 
-## Alcance y condiciones
+### Alcance y condiciones
 
-Estas mediciones son **exploratorias**. `carga/slo/slos-v1.json` permanece en estado
-`propuesto`; falta aprobación de Emiliano/Juan Felipe antes de una corrida formal.
+Estas mediciones son **exploratorias**. Cuando se hicieron, `carga/slo/slos-v1.json` seguía en estado
+`propuesto` (se acordó después, antes de la medición formal de arriba); falta aprobación de Emiliano/Juan Felipe antes de una corrida formal.
 Se conservaron sus umbrales: p95 de negocio <300 ms y respuestas 5xx <1 %.
 Un error de transporte o un generador que no sostiene la tasa invalida una conclusión
 sobre capacidad aunque el porcentaje HTTP 5xx parezca bajo. No se rebajaron umbrales.
@@ -28,7 +171,7 @@ Candidata usada en integración/carga: `808ac6b1155517c6a22e06796feb5035f81854c5
 con cambios reales de observabilidad respecto a la anterior, construida localmente ARM64.
 No se afirma que esa candidata esté publicada o tenga Actions multiarch aprobado.
 
-## Configuración conservada
+### Configuración conservada
 
 API: 2 réplicas, HPA mínimo 2/máximo 4, objetivo CPU 60 % de request 100m;
 request memoria 96Mi, límites 500m/256Mi. En lecturas de continuidad cada API estuvo
@@ -50,7 +193,7 @@ por probe que agotaba 3s bajo presión. Metrics-server conserva su manifiesto of
 RollingUpdate: unavailable0/surge1, minReady5s, preStop5s, drenado Uvicorn25s,
 terminación40s. PDB minAvailable1.
 
-## Continuidad, persistencia, HPA y rollout
+### Continuidad, persistencia, HPA y rollout
 
 | Ensayo | Resultado observado | Evidencia |
 |---|---|---|
@@ -68,7 +211,7 @@ La comparación de imágenes no consiste en reetiquetar una imagen idéntica.
 El rollout coincidió parcialmente con un escaneo, por lo que su p95 no es una
 comparación causal de rendimiento con el ensayo anterior.
 
-## Dataset, carga y límites del entorno
+### Dataset, carga y límites del entorno
 
 Dataset inicial de referencia: **20 814** eventos versión2: usuarios7016,
 productos6805, préstamos6993. [Conteos](../evidencias/juan_ake_2026-12-13/dataset.json).
@@ -116,7 +259,7 @@ El rango de la captura incluye incidentes previos: sus máximos de 30 minutos NO
 corresponden exclusivamente a la ventana sostenida. Comparar con los timestamps
 crudos y las muestras de recursos, no con una cifra aislada de la captura.
 
-## Antes/después de CPU
+### Antes/después de CPU
 
 Primer experimento controlado, mismo dataset/16 clientes/45s, CPU500m→1000m:
 8 887 requests, 9 errores, p95 170,69ms antes; 6 618 requests, 0 errores,
@@ -126,7 +269,7 @@ No se añadió ningún índice ajeno ni se atribuye esta prueba a una mejora de 
 El extra de cuello de botella exige una comparación que realmente demuestre mejora;
 este ensayo por sí solo NO lo consigue.
 
-## Reproducción y pendientes externos
+### Reproducción y pendientes externos
 
 Seguir [despliegue](despliegue.md), usando un kubeconfig privado y contexto explícito.
 Todos los scripts y manifiestos necesarios están versionados. Tokens y contraseñas
@@ -138,7 +281,7 @@ JWT emitido por Usuarios real, publicación/CI del SHA integrado y aprobación d
 sobre la equivalencia del extra de dependencia caída. Mongo NO es un módulo HTTP ajeno.
 La evidencia local de un humo no equivale a un nuevo Actions exitoso.
 
-## Cierre solicitado por Juan Ake
+### Cierre solicitado por Juan Ake
 
 Se detuvo el trabajo para subir la rama por solicitud expresa del usuario.
 La comparación adicional `cpu-presupuesto/` quedó INTERRUMPIDA y no demuestra mejora;
@@ -159,3 +302,9 @@ Al cerrar se detuvo `audits-juan-ake-control-plane` para liberar memoria, sin bo
 PVC ni clúster. Para retomarlo: `docker start audits-juan-ake-control-plane`,
 exportar su kubeconfig con `crear_kind.sh` y esperar readiness. Los servicios
 anteriores se volvieron a iniciar; no se modificó su configuración ni sus datos.
+
+**Actualización del 13/14-dic (Emiliano):** se ejecutaron los pendientes listados arriba en
+`kind-audits-emiliano`: Kind desde cero con la nueva base, caída de Auditorías desde los simuladores y su
+recuperación (`evidencias/emiliano_2026-12-13/integracion/`), caída controlada de Mongo con la
+alerta de Grafana, y correlación en Loki (`traza_request_id/`). El punto de ruptura válido por
+escalones es 300 → 350 rps; ver la sección de medición formal al inicio de este documento.

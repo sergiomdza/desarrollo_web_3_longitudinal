@@ -68,143 +68,75 @@ poetry run pytest -m 'not integration' --cov=app --cov-report=term-missing --cov
 bash scripts/probar_api_mongo.sh
 ```
 
-Los manifiestos, pipeline y dashboard siguientes describen la infraestructura
-previa. Sus cambios para la entrega final corresponden a las otras partes del
-equipo; todavía no prueban cumplimiento de SHA, carga, HPA o SLOs.
+## Integraciones
 
----
+Auditoría **no llama** a otros microservicios (tabla de dependencias del proyecto: *Consume:
+Ninguno*); su única dependencia es MongoDB. **La llaman** Usuarios, Préstamos y
+Categorías/Productos con `POST /auditorias`. Mientras los backends reales de esos equipos
+no emiten eventos, el equipo usa tres simuladores (pods separados que hacen HTTP real al
+Service `audits-service`, con timeout, reintentos y `X-Request-Id`): ver
+[docs/integracion.md](docs/integracion.md).
 
-## Levantar el proyecto desde cero
+| Quién llama | Operación | Cómo |
+|---|---|---|
+| Usuarios & Autenticación | alta, baja, cambio de rol | `POST /auditorias` con `modulo=usuarios` |
+| Préstamos / Solicitudes | solicitar, aprobar, devolver | `POST /auditorias` con `modulo=prestamos` |
+| Categorías & Ubicaciones (productos) | crear, modificar, eliminar | `POST /auditorias` con `modulo=productos` |
+| Reportes / auditores | consulta | `GET /auditorias?modulo=&actor_id=&accion=` y `GET /auditorias/{id}` |
+| Auditoría → MongoDB | persistencia | `MONGO_URI` (Secret) con DNS del Service, `MONGO_TIMEOUT_MS` (ConfigMap) |
 
-### 1. Crear el namespace
+Si MongoDB no responde, la API devuelve **503** con cuerpo JSON y registra un log `ERROR`
+con la causa y el destino; nunca un 500 genérico.
 
-```bash
-kubectl create namespace proyecto-final
-```
+## Levantar todo desde cero (Kind, API, Mongo, simuladores y observabilidad)
 
-Si el namespace ya existe, este paso puede omitirse.
-
-### 2. Levantar MongoDB
-
-Desde la raíz del repositorio:
-
-```bash
-kubectl apply -f kubernetes/mongo_statefulset.yaml
-```
-
-Verificar que MongoDB esté corriendo:
-
-```bash
-kubectl get pods -n proyecto-final
-```
-
-Debe aparecer el pod:
-
-```text
-mongo-0
-```
-
-con estado `Running`.
-
-### 3. Preparar la inicialización
-
-Entrar a la carpeta del módulo:
+Procedimiento verificado de punta a punta el 13-dic-2026 en un cluster nuevo
+(`audits-emiliano`). Requisitos: Docker, Kind, kubectl y Python 3. Desde la raíz del repo:
 
 ```bash
-cd backend/audits
+# 1. Cluster aislado (no cambia tu contexto habitual de kubectl)
+export AUDITS_STATE_DIR="${TMPDIR:-/tmp}/audits-local"
+KIND_CLUSTER_NAME=audits-local bash backend/audits/k8s/crear_kind.sh
+export KUBECONFIG="$AUDITS_STATE_DIR/kubeconfig" KUBE_CONTEXT=kind-audits-local
+
+# 2. API + MongoDB (StatefulSet con PVC). Imagen publicada por el pipeline, por SHA:
+SHA=<sha de 40 caracteres publicado en GHCR>
+bash backend/audits/k8s/desplegar.sh --context "$KUBE_CONTEXT" --sha "$SHA"
+kubectl --context "$KUBE_CONTEXT" -n proyecto-final apply -f backend/audits/k8s/hpa.yaml
+
+# 3. Dependencias del módulo: emisores simulados de Usuarios, Productos y Préstamos
+#    (genera claves y tokens de PRUEBA fuera de Git, en $AUDITS_STATE_DIR/secretos)
+REF=ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:$SHA
+bash backend/audits/k8s/demo.sh "$KUBE_CONTEXT" "$REF"
+
+# 4. Stack de observabilidad (Prometheus, Grafana, Loki, Alloy) y metrics-server (HPA)
+bash backend/audits/k8s/observabilidad.sh "$KUBE_CONTEXT"
+bash backend/audits/k8s/metrics_server.sh "$KUBE_CONTEXT"
+
+# 5. Acceso (cada uno en su terminal) e importación del dashboard y las alertas
+kubectl --context "$KUBE_CONTEXT" -n proyecto-final port-forward svc/audits-service 18005:8001
+kubectl --context "$KUBE_CONTEXT" -n proyecto-final port-forward svc/grafana-service 15000:3000
+python3 backend/audits/k8s/importar_dashboard.py --context "$KUBE_CONTEXT"
+GRAFANA_PORT=15001 PROM_PORT=15091 bash kubernetes/audits/importar_dashboard_audits.sh
 ```
 
-El script actualizado prepara el esquema sin insertar registros. En Kubernetes
-necesita que la API con la nueva imagen esté desplegada: ejecutarlo al terminar
-el paso 4. La alternativa local está descrita arriba.
+- API: <http://localhost:18005/health> y <http://localhost:18005/docs>.
+- Grafana: <http://localhost:15000/d/audits-api> (dashboard) y `/alerting/list` (alertas).
+- Comprobación: `kubectl --context "$KUBE_CONTEXT" -n proyecto-final get pods,hpa`.
+- Para probar una imagen construida en local sin publicarla, agregar `--candidata-local`
+  a `desplegar.sh` después de `docker build -t "$REF" backend/audits`.
 
-Regresar a la raíz del repositorio:
+Detalle de probes, recursos, HPA, rollout y persistencia: [docs/despliegue.md](docs/despliegue.md).
+Los YAML antiguos del parcial (`kubernetes/audits/backend_deployment.yaml`, `crear_auditorias.sh`)
+ya no son el procedimiento de la entrega final.
+
+### Ver los logs
 
 ```bash
-cd ../..
+kubectl --context "$KUBE_CONTEXT" -n proyecto-final logs -l app=audits-api --tail=50
 ```
 
-### 4. Desplegar la API
-
-La imagen Docker de la API es generada y publicada automáticamente en GitHub Container Registry mediante GitHub Actions.
-
-Aplicar el manifiesto:
-
-```bash
-kubectl apply -f kubernetes/audits/backend_deployment.yaml
-```
-
-Verificar los pods:
-
-```bash
-kubectl get pods -n proyecto-final
-```
-
-Deben aparecer dos réplicas de `audits-api` y el pod de MongoDB con estado `Running`:
-
-```text
-audits-api-xxxxxxxxxx-xxxxx    Running
-audits-api-xxxxxxxxxx-xxxxx    Running
-mongo-0                        Running
-```
-
-También se pueden verificar el Deployment y Service:
-
-```bash
-kubectl get deployments -n proyecto-final
-kubectl get services -n proyecto-final
-```
-
-Después de que la API esté disponible, preparar el esquema:
-
-```bash
-bash backend/audits/crear_auditorias.sh
-```
-
-No usar el antiguo script de semillas que reemplazaba documentos por ID.
-
-### 5. Probar la API
-
-Realizar un port-forward del servicio:
-
-```bash
-kubectl port-forward -n proyecto-final svc/audits-service 8001:8001
-```
-
-Mientras el comando permanezca ejecutándose, la API estará disponible en:
-
-```text
-http://localhost:8001
-```
-
-Comprobar el estado:
-
-```text
-http://localhost:8001/health
-```
-
-Documentación Swagger:
-
-```text
-http://localhost:8001/docs
-```
-
-Desde `/docs` se pueden consultar los modelos y probar las rutas con una
-identidad validada cuando el adaptador de autenticación esté integrado.
-
-### 6. Ver los logs
-
-Para obtener los pods de la API:
-
-```bash
-kubectl get pods -n proyecto-final -l app=audits-api
-```
-
-Para consultar los logs:
-
-```bash
-kubectl logs -n proyecto-final <nombre-del-pod>
-```
+En Grafana → Explore → Loki: `{app="audits-api"} | json`.
 
 ---
 
@@ -363,7 +295,7 @@ Detalle de cada escenario (síntomas, consulta, comprobación, acción, verifica
 
 | Falla | Primer panel (dashboard `audits-api`) | Consulta Loki | Acción |
 |---|---|---|---|
-| MongoDB no disponible | SLO-2 tasa 5xx; Errores de MongoDB | `{app="audits-api"} \| json \| message="Error en la operación con MongoDB"` | revisar `statefulset/mongo` y endpoints; escalar a 1; nunca borrar el PVC |
+| MongoDB no disponible | SLO-2 tasa 5xx; Errores de MongoDB | `{app="audits-api"} \| json \| message="Error en la operación con MongoDB"` | revisar `statefulset/audits-mongo` y endpoints; escalar a 1; nunca borrar el PVC |
 | Latencia alta | SLO-1 p95/p99; latencia por ruta | `{app="audits-api"} \| json \| message="Petición HTTP atendida" \| duracion_ms > 300` | `kubectl top`; réplicas/limits; índices de Mongo |
 | Pod caído o reiniciando | Réplicas que exponen métricas | `{app="audits-api"} \| json \| message=~"Servicio de auditorías.*"` | `describe`/`logs --previous`; escalar o `rollout undo` |
 | OOM / recurso saturado | Réplicas; requests en curso | (arranque posterior al OOM) | `kubectl top`; ajustar limits con lo medido |

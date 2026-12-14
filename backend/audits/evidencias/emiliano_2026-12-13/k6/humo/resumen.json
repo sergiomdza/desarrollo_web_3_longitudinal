@@ -1,0 +1,69 @@
+{
+  "tipo_evidencia": "carga directa k6 -> Auditorías representando 3 orígenes (NO es integración por emisores)",
+  "perfil": "humo",
+  "corrida_formal": false,
+  "motivo_no_formal": "perfil humo",
+  "slo": {
+    "version": "1",
+    "estado": "propuesto",
+    "acordado_por": [],
+    "fecha_acuerdo": null
+  },
+  "base_url": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+  "fin": "2026-12-14T00:47:09.184Z",
+  "configuracion": {
+    "tasa_rps": 40,
+    "calentamiento": "1m",
+    "rampa": "2m",
+    "sostenida": "10m",
+    "mezcla": {
+      "usuarios": 0.2,
+      "productos": 0.2,
+      "prestamos": 0.2,
+      "lectura": 0.4
+    },
+    "mezcla_lectura": {
+      "lista_filtrada": 0.6,
+      "individual": 0.3,
+      "lista_paginada": 0.1
+    },
+    "max_reintentos": 3,
+    "timeout": "5s",
+    "vus_max": 300
+  },
+  "metricas": {
+    "peticiones_http": 92,
+    "p95_ms_todas": 15.680216849999994,
+    "p95_ms_sostenida_negocio": null,
+    "p95_ms_sostenida_escritura": null,
+    "p95_ms_sostenida_lectura": null,
+    "tasa_5xx": 0,
+    "tasa_5xx_sostenida": null,
+    "tasa_errores_transporte": 0,
+    "errores_fixture": 0,
+    "errores_negocio": 0,
+    "errores_4xx_otros": 0,
+    "eventos_creados_201": 32,
+    "reintentos": 0,
+    "reintentos_deduplicados_200": 0,
+    "eventos_sin_confirmar": 0
+  },
+  "umbrales": [
+    {
+      "metrica": "errores_negocio",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "errores_fixture",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_errores_transporte",
+      "umbral": "rate<0.01",
+      "cumple": true
+    }
+  ],
+  "estres": null
+}

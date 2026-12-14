@@ -1,0 +1,12 @@
+[2026-12-14T01:05:41Z] Línea base 90s (estado esperado: inactive)
+[2026-12-14T01:07:11Z] FALLA: kubectl scale statefulset/audits-mongo --replicas=0 (el PVC se conserva)
+[2026-12-14T01:08:02Z] Regla en PENDING
+[2026-12-14T01:10:03Z] Regla en FIRING
+[2026-12-14T01:10:03Z] Manteniendo la falla 60s más con la alerta disparada
+[2026-12-14T01:11:03Z] RECUPERACIÓN: audits-mongo a 1 réplica(s)
+Waiting for 1 pods to be ready...
+partitioned roll out complete: 1 new pods have been updated...
+[2026-12-14T01:11:10Z] API de nuevo en 200: 2026-12-14T01:11:10Z
+[2026-12-14T01:13:02Z] Regla de vuelta en Normal (inactive)
+[2026-12-14T01:13:02Z] Exportando series y conteos de la ventana
+[2026-12-14T01:13:02Z] Evidencia en: backend/audits/evidencias/alerta_slo_20261214T010536Z

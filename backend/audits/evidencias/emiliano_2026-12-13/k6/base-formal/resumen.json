@@ -1,0 +1,83 @@
+{
+  "tipo_evidencia": "carga directa k6 -> Auditorías representando 3 orígenes (NO es integración por emisores)",
+  "perfil": "base",
+  "corrida_formal": true,
+  "motivo_no_formal": null,
+  "slo": {
+    "version": "1",
+    "estado": "acordado",
+    "acordado_por": [
+      "Emiliano Martinez",
+      "Juan Ake",
+      "Juan Felipe Cervantes"
+    ],
+    "fecha_acuerdo": "2026-12-13"
+  },
+  "base_url": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+  "fin": "2026-12-14T01:42:53.740Z",
+  "configuracion": {
+    "tasa_rps": 40,
+    "calentamiento": "1m",
+    "rampa": "2m",
+    "sostenida": "10m",
+    "mezcla": {
+      "usuarios": 0.2,
+      "productos": 0.2,
+      "prestamos": 0.2,
+      "lectura": 0.4
+    },
+    "mezcla_lectura": {
+      "lista_filtrada": 0.6,
+      "individual": 0.3,
+      "lista_paginada": 0.1
+    },
+    "max_reintentos": 3,
+    "timeout": "5s",
+    "vus_max": 300
+  },
+  "metricas": {
+    "peticiones_http": 27160,
+    "p95_ms_todas": 13.845893449999998,
+    "p95_ms_sostenida_negocio": 13.7493851,
+    "p95_ms_sostenida_escritura": 8.732399699999998,
+    "p95_ms_sostenida_lectura": 15.592021149999999,
+    "tasa_5xx": 0,
+    "tasa_5xx_sostenida": 0,
+    "tasa_errores_transporte": 0,
+    "errores_fixture": 0,
+    "errores_negocio": 0,
+    "errores_4xx_otros": 0,
+    "eventos_creados_201": 16271,
+    "reintentos": 0,
+    "reintentos_deduplicados_200": 0,
+    "eventos_sin_confirmar": 0
+  },
+  "umbrales": [
+    {
+      "metrica": "tasa_5xx{fase:sostenida}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_errores_transporte",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "errores_fixture",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "errores_negocio",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{fase:sostenida,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    }
+  ],
+  "estres": null
+}

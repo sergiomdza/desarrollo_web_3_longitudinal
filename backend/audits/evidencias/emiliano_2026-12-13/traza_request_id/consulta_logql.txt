@@ -1,0 +1,1 @@
+{namespace="proyecto-final", app=~"audits-api|simulador-.+"} |= "traza-20261214T010357-simulador-prestamos" | json | request_id="traza-20261214T010357-simulador-prestamos"

@@ -1,0 +1,83 @@
+{
+  "tipo_evidencia": "carga directa k6 -> Auditorías representando 3 orígenes (NO es integración por emisores)",
+  "perfil": "continuo",
+  "corrida_formal": false,
+  "motivo_no_formal": "perfil continuo",
+  "slo": {
+    "version": "1",
+    "estado": "acordado",
+    "acordado_por": [
+      "Emiliano Martinez",
+      "Juan Ake",
+      "Juan Felipe Cervantes"
+    ],
+    "fecha_acuerdo": "2026-12-13"
+  },
+  "base_url": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+  "fin": "2026-12-14T01:16:23.416Z",
+  "configuracion": {
+    "tasa_rps": 40,
+    "calentamiento": "1m",
+    "rampa": "2m",
+    "sostenida": "10m",
+    "mezcla": {
+      "usuarios": 0.2,
+      "productos": 0.2,
+      "prestamos": 0.2,
+      "lectura": 0.4
+    },
+    "mezcla_lectura": {
+      "lista_filtrada": 0.6,
+      "individual": 0.3,
+      "lista_paginada": 0.1
+    },
+    "max_reintentos": 3,
+    "timeout": "5s",
+    "vus_max": 300
+  },
+  "metricas": {
+    "peticiones_http": 21516,
+    "p95_ms_todas": 5001.00849125,
+    "p95_ms_sostenida_negocio": null,
+    "p95_ms_sostenida_escritura": null,
+    "p95_ms_sostenida_lectura": null,
+    "tasa_5xx": 0.0775185902006723,
+    "tasa_5xx_sostenida": null,
+    "tasa_errores_transporte": 0.5428425072180311,
+    "errores_fixture": 0,
+    "errores_negocio": 0,
+    "errores_4xx_otros": 0,
+    "eventos_creados_201": 5313,
+    "reintentos": 9424,
+    "reintentos_deduplicados_200": 120,
+    "eventos_sin_confirmar": 1794
+  },
+  "umbrales": [
+    {
+      "metrica": "errores_fixture",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "eventos_sin_confirmar",
+      "umbral": "count==0",
+      "cumple": false
+    },
+    {
+      "metrica": "tasa_errores_transporte",
+      "umbral": "rate<0.01",
+      "cumple": false
+    },
+    {
+      "metrica": "http_req_duration{clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": false
+    },
+    {
+      "metrica": "tasa_5xx",
+      "umbral": "rate<0.01",
+      "cumple": false
+    }
+  ],
+  "estres": null
+}

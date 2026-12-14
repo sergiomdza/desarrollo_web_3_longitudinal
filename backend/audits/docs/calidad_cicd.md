@@ -4,8 +4,8 @@ Responsable: Emiliano (parte 3). Rama: `equipo_1_final`.
 Workflow: [`.github/workflows/cicd_equipo_1_audits.yaml`](../../../.github/workflows/cicd_equipo_1_audits.yaml).
 Carga: [`carga/README.md`](../carga/README.md).
 
-Este documento describe lo que existe y lo que se verificó. Lo que no se ha ejecutado
-en GitHub Actions o en el Kind del equipo está marcado **PENDIENTE**.
+Este documento describe lo que existe y lo que se verificó, con el identificador del run de
+GitHub Actions o la carpeta de evidencia de cada afirmación. Revisión: 13-dic-2026.
 
 ## 1. Pipeline
 
@@ -30,7 +30,11 @@ publicar (ubuntu-24.04, contents: read + packages: write)   needs: verificar, hu
 ```
 
 Cualquier paso fallido detiene los siguientes y `publicar` no corre. No hay
-`continue-on-error`. Las actions están fijadas por SHA de commit; Trivy, k6 y Kind se
+`continue-on-error`. Los tres jobs declaran `shell: bash`, que en Actions equivale a
+`bash --noprofile --norc -eo pipefail`: sin `pipefail`, los pasos `pytest ... | tee` y
+`trivy ... | tee` devolvían el estado de `tee` y **no bloqueaban** (hallazgo del run
+49187838451, corregido en `9d39bfc` y demostrado con el run fallido 49189449029, sección 6).
+Las actions están fijadas por SHA de commit; Trivy, k6 y Kind se
 descargan con checksum fijado en el workflow. `packages: write` solo existe en el job que
 publica, que no ejecuta código del proyecto salvo `ci/render.sh`/`ci/artefacto.sh`.
 El token es el `GITHUB_TOKEN` efímero de Actions; no hay secretos en el repositorio.
@@ -52,8 +56,10 @@ de importar el resto a propósito (documentado en el propio archivo).
 
 Autores: pruebas de dominio/persistencia de Eliam (`test_api.py`, `test_repository.py`,
 `test_database.py`, `test_mongo_integration.py`); consolidación CI de Emiliano
-(`test_calidad_cicd.py`). Las pruebas de contrato YAML, verificador de tokens y
-simuladores de Kevin se agregarán a esta misma suite cuando existan.
+(`test_calidad_cicd.py`, `test_disponibilidad.py`); contrato, autenticación, correlación y
+simuladores de Kevin (`test_contrato.py`, `test_autenticacion.py`, `test_correlacion.py`,
+`test_simuladores.py`); observabilidad de Juan Felipe (`test_observabilidad.py`); despliegue
+de Juan Ake (`test_despliegue.py`). Todas corren en el mismo paso bloqueante del pipeline.
 
 - **Unitarias** (sin red): `poetry run pytest -m 'not integration'`. Mocks del repositorio/colección.
 - **Integración** (`@pytest.mark.integration`): MongoDB real y aislado (`MONGO_TEST_URI`).
@@ -72,13 +78,18 @@ simuladores de Kevin se agregarán a esta misma suite cuando existan.
 | 404 | `test_no_encontrado_y_id_invalido` |
 | 422 | `test_entrada_invalida_no_llega_a_mongo`, `test_campos_obligatorios`, `test_paginacion_y_filtros_invalidos`, `test_limite_de_profundidad` |
 | Dependencia caída (mock) | `test_mongo_caido_log_json_y_metricas` (POST), `test_mongo_caido_en_consultas_503_sin_filtrar_credenciales` (GET lista e individual; log JSON con traceback y sin credenciales) |
+| Mongo caído sin colgar la API | `test_disponibilidad.py` (6): tras una falla de conectividad las siguientes peticiones responden 503 sin tocar Mongo, con log ERROR y métrica; se reabre al vencer `MONGO_CORTE_S`; `/health` no depende del corte |
 | Duplicados / conflictos | `test_reintento_devuelve_200_con_registro_original`, `test_conflicto_controlado`, `test_conflicto_compara_todos_los_campos`, `test_reintento_identico_y_conflictos`, `test_concurrencia_real_entre_repositorios`, `test_concurrencia_http` (int.) |
-| Contrato | `test_contrato_openapi_expone_operaciones_y_respuestas` (OpenAPI generado por la app). **PENDIENTE (Kevin)**: equivalencia con `contrato/openapi.yaml` |
+| Contrato | `test_contrato_openapi_expone_operaciones_y_respuestas` y `test_contrato.py::test_yaml_identico_a_la_api` (`contrato/openapi.yaml` == `app.openapi()`) |
 | Autenticación / autorización | `test_autenticacion_falla_cerrado`, `test_sin_permiso_get`, `test_sin_permiso_post`, `test_no_suplanta_actor_ni_modulo`, `test_historicos_con_permisos_y_actor` (int.) |
-| request_id concurrente | `test_request_id_concurrente_no_se_mezcla`: **PENDIENTE**, marcada `xfail(strict=True)` porque el middleware `X-Request-Id` no existe aún. Cuando Kevin/Juan Felipe lo implementen, la prueba pasa, `strict` hace fallar la suite y obliga a quitar el `xfail` en el mismo commit. No se cuenta como prueba aprobada. |
+| request_id concurrente | `test_request_id_concurrente_no_se_mezcla` (24 peticiones en 8 hilos) y `test_correlacion.py`. El `xfail` estricto original se retiró cuando Kevin implementó el middleware (`app/correlacion.py`). |
 
-Resultado local verificado (11-dic-2026, macOS arm64, Python 3.14.7, Mongo 7.0 en contenedor):
-`87 passed, 1 xfailed`, cobertura de `app/` **92.64 %** (solo unitarias: 79.56 %).
+Resultados verificados:
+
+| Dónde | Resultado |
+|---|---|
+| GitHub Actions, run 49188826105 (commit `f97fa36`, Mongo de servicio, integración obligatoria) | **199 passed**, cobertura de `app/` **95.50 %** |
+| Local 13-dic-2026 (macOS arm64, Python 3.14), solo unitarias, commit `ef2fa0c` | 184 passed, cobertura 89.31 % |
 
 ## 3. Imagen, Trivy y trazabilidad del artefacto
 
@@ -101,8 +112,9 @@ Resultado local verificado (11-dic-2026, macOS arm64, Python 3.14.7, Mongo 7.0 e
    remoto es el aprobado. Si la etiqueta del SHA ya existe con otro contenido, falla: una
    etiqueta por SHA no se sobrescribe; una corrección es un commit nuevo con su propio SHA.
 
-Estado de Trivy 0.77.0 sobre la imagen actual (local, 11-dic-2026): **0 CRITICAL** en
-amd64 y arm64; la puerta pasa. Hay HIGH con corrección disponible que no bloquean según la
+Estado de Trivy 0.77.0 en GitHub Actions (run 49188826105, ambas plataformas): **0 CRITICAL**
+corregibles, la puerta pasa; el reporte completo (todas las severidades, incluidas las no
+corregibles) da `HIGH=51 MEDIUM=62 LOW=71 UNKNOWN=16` por plataforma. Hay HIGH con corrección disponible que no bloquean según la
 regla pero conviene atender (propuesta para Eliam, vía `poetry update`, no a mano):
 `pymongo 4.18.2 -> 4.18.3` (CVE-2026-106435), `dnspython 2.8.0 -> 2.9.2`
 (CVE-2026-114605, CVE-2026-128089), `setuptools` de la imagen base. Control negativo:
@@ -130,10 +142,9 @@ kubectl -n proyecto-final get deploy audits-api -o jsonpath='{.spec.template.spe
 ```
 
 `render.sh` aplica una sola transformación (`images:` de kustomize) sobre la base y
-verifica que ninguna imagen de Auditorías quede sin el SHA. Base actual:
-`kubernetes/audits/backend_deployment.yaml`. **Cuando Juan Ake cree `backend/audits/k8s/`**
-(con `kustomization.yaml`), se cambia una línea (`AUDITS_K8S_BASE` por defecto en
-`ci/render.sh`) y CI/humo/despliegue usan esa única fuente; no hay copia de manifiestos en `ci/`.
+verifica que ninguna imagen de Auditorías quede sin el SHA. Base: `backend/audits/k8s/`
+(manifiestos de Juan Ake, única fuente para CI, humo y despliegue; no hay copia en `ci/`).
+`k8s/api.yaml` fija además la etiqueta del último SHA publicado y verificado, nunca `latest`.
 
 ## 5. Humo en Kind efímero (extra)
 
@@ -155,8 +166,9 @@ verifica que ninguna imagen de Auditorías quede sin el SHA. Base actual:
    inventado no autoriza; `POST` sin credenciales no persiste nada; `/openapi.json` y `/metrics`.
 7. Siempre recoge recursos, eventos, `describe`, logs de API/Mongo y elimina el cluster.
 
-**PENDIENTE (Kevin)**: cuando exista el verificador y un emisor de prueba, añadir al humo
-`POST` autenticado → 201 y `GET /auditorias/{id}` → 200 (marcado en el script).
+Mejora posible (no exigida): añadir al humo un `POST` autenticado → 201 con el emisor de
+prueba de Kevin. Hoy el flujo autenticado completo se prueba en el ensayo de integración en
+Kind (`k8s/ensayo_integracion.sh`, 32/32 pasos).
 
 Verificado localmente (Kind v0.32 cliente, nodo v1.36.4, arm64): humo OK con la imagen del
 árbol de trabajo y con el `docker-archive` extraído del índice OCI. Prueba negativa: una
@@ -165,37 +177,23 @@ el humo **falló** en el paso 5; el cluster se limpió y el cluster ajeno `web3`
 
 ## 6. Evidencia de ejecuciones en GitHub Actions
 
-| Evidencia | Estado |
-|---|---|
-| Run exitoso que publica `...-audits:<SHA>` | **PENDIENTE**: requiere push a `equipo_1_final` autorizado |
-| Run fallido que no publica | **PENDIENTE**: procedimiento abajo |
-| Reportes Trivy/cobertura del run | **PENDIENTE**: artefactos `audits-evidencias-*` del run |
+| Evidencia | Run | Resultado |
+|---|---|---|
+| Corrida exitosa que publica (push a `equipo_1_final`, commit `f97fa36`) | [49188826105](https://github.com/sergiomdza/desarrollo_web_3_longitudinal/actions/runs/49188826105) | lint OK; 199 pruebas, cobertura 95.50 %; Trivy 0 CRITICAL; humo amd64 y arm64 OK; publicada `...-audits:f97fa362eb6d0ce0f7740f8bf781e4f998aa15d8`, índice `sha256:bb3361694869f5ad74a8a4213e0165622cd015ab49507f5caa50b17b5932a4a5` |
+| Corrida fallida que no publica (mismo commit, `cobertura_minima=100`) | [49189449029](https://github.com/sergiomdza/desarrollo_web_3_longitudinal/actions/runs/49189449029) | "Coverage failure: total of 95 is less than fail-under=100"; `humo-arm64` y `publicar` **skipped** |
+| Hallazgo: puerta que no bloqueaba (antes de `9d39bfc`) | [49187838451](https://github.com/sergiomdza/desarrollo_web_3_longitudinal/actions/runs/49187838451) | con `cobertura_minima=100` pytest falló pero el paso quedó en verde por `| tee` sin `pipefail`; la publicación se detuvo solo porque la etiqueta del SHA ya existía con otro digest |
+| Ejecuciones anteriores con este workflow | 48922405093, 49046310227 | exitosas; esta última publicó `6e6720b` |
 
-Verificado solo en local (no sustituye a Actions): lint, pytest+cobertura, build
-multi-arquitectura OCI, separación con verificación de digests, Trivy por plataforma con
-ImageID coincidente, humo Kind, publicación en un registro local desechable con
-`--preserve-digests` y digest remoto == aprobado, `actionlint` del workflow sin hallazgos.
+Capturas: resumen del run, job `verificar` con todos los pasos, job `publicar`, extracto del
+log (lint, cobertura, Trivy, humo, digest remoto) y la corrida fallida, en el documento de
+entrega del equipo.
 
-### Procedimiento: corrida exitosa
-
-1. Push autorizado de estos cambios a `equipo_1_final`.
-2. Actions → "Auditorías (equipo 1) - CI/CD" → run del commit. Esperar `verificar`, `humo-arm64`, `publicar` en verde.
-3. Capturar: resumen del run (tabla de imagen/digest), job `publicar`, artefactos.
-4. Confirmar en GHCR: `docker buildx imagetools inspect ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:<SHA>`
-   muestra el digest de `despliegue.json` y las dos plataformas.
-
-### Procedimiento: corrida fallida controlada (sin tocar código ni la rama)
-
-Hacerla **antes** de la exitosa sobre un commit aún no publicado, o sobre un commit nuevo,
-para poder demostrar que su etiqueta no existe en GHCR.
+### Repetir la corrida fallida controlada (sin tocar código ni la rama)
 
 1. Actions → "Auditorías (equipo 1) - CI/CD" → *Run workflow* en `equipo_1_final` con
-   `trivy_severidad = CRITICAL,HIGH` (bloquea los HIGH corregibles reales de la sección 3)
-   o `cobertura_minima = 99` (cobertura real 92.64 %).
-2. Esperado: `verificar` falla en "Trivy - puerta" o en "Pytest"; `humo-arm64` y `publicar` quedan *skipped*.
-3. Evidencia: captura del run y `docker buildx imagetools inspect ...:<SHA>` → *not found*
-   (si ese SHA no se publicó antes).
-4. Nada que revertir: los parámetros solo existen en esa ejecución y solo endurecen puertas.
+   `cobertura_minima = 100` (o `trivy_severidad = CRITICAL,HIGH`, que bloquea los HIGH corregibles).
+2. Esperado: `verificar` falla en "Pytest" (o en "Trivy - puerta"); `humo-arm64` y `publicar` quedan *skipped*.
+3. Nada que revertir: los parámetros solo existen en esa ejecución y solo endurecen puertas.
 
 ## 7. Checklist para reproducir en cada máquina
 
@@ -217,13 +215,13 @@ bash ci/render.sh --sha <sha publicado> | less          # 8. manifiesto del SHA 
 Sin `skopeo` instalado: `SKOPEO="docker run --rm -i -v $PWD:$PWD quay.io/skopeo/stable:v1.21.0" bash ci/artefacto.sh ...`.
 Ninguno de estos pasos usa la base de datos ni el cluster del proyecto.
 
-## 8. Entregas y pendientes por persona
+## 8. Estado de la parte de CI/CD y carga
 
-| Para | Qué | Estado |
-|---|---|---|
-| Juan Ake | SHA exacto: resumen del run / `despliegue.json`; desplegar con `ci/render.sh --sha` | PENDIENTE de primer run |
-| Juan Ake | La base actual usa `main-latest`, `imagePullPolicy: Always`, un Secret con credenciales en texto en Git y no tiene `resources`. Al mover a `backend/audits/k8s/` conservar: nombre de imagen, `app: audits-api`, contenedor `audits-api` en índice 0, Service `audits-service:8001`, ConfigMap `audits-config` (`MONGO_DB`, `MONGO_COLLECTION`), Secret `audits-database-secret` (`MONGO_URI`) | Coordinar |
-| Juan Ake / Juan Felipe | Revisar y firmar `carga/slo/slos-v1.json` antes de la medición formal | PENDIENTE |
-| Kevin | Verificador de tokens → humo con POST autenticado; middleware `X-Request-Id` → quitar `xfail`; `contrato/openapi.yaml` + prueba de equivalencia; tokens de prueba por emisor para `carga/credenciales.json` | PENDIENTE |
-| Eliam | Actualizar `pymongo`/`dnspython` por HIGH corregibles; revisar la observación de recuperación tras pausa de Mongo (`WaitQueueTimeoutError`, ver `carga/README.md`) | Propuesta |
-| Juan Felipe | Las métricas k6 son latencia de cliente; comparar con el histograma del servidor en Grafana | Coordinar |
+| Tema | Estado |
+|---|---|
+| Workflow con Poetry → lint → pytest+cobertura → build → Trivy → humo → GHCR | DEMOSTRADO (run 49188826105) |
+| Falla bloquea la publicación | DEMOSTRADO (run 49189449029) |
+| Etiqueta por SHA, Deployment sin `latest` | DEMOSTRADO (`k8s/api.yaml` y `ci/render.sh`) |
+| Humo en Kind efímero (extra) | DEMOSTRADO en amd64 y arm64 dentro del run |
+| SLOs acordados antes de la medición formal | `carga/slo/slos-v1.json`, estado `acordado` (commit `f97fa36`) |
+| Carga formal, estrés, cuello de botella y dependencia caída | ver [reporte de rendimiento](reporte_rendimiento.md) |

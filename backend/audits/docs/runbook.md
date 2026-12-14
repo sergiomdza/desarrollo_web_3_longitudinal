@@ -41,28 +41,30 @@ falla, el emisor ve el error en **sus** logs.
 
 - **Síntomas**: alerta `Auditorías SLO-2` en firing; tasa 5xx alta; respuestas 503; panel
   *Errores de MongoDB* con `ServerSelectionTimeoutError`/`AutoReconnect`; rechazos
-  `persistencia_no_disponible`; latencia ≈ `MONGO_TIMEOUT_MS` (5 s) en las peticiones fallidas.
+  `persistencia_no_disponible`. Solo la primera petición tras la falla espera `MONGO_TIMEOUT_MS`
+  (2 s); las siguientes reciben 503 **inmediato** durante `MONGO_CORTE_S` (5 s) y el panel muestra
+  `tipo_error=CortocircuitoAbierto` (la API no se cuelga ni agota hilos; ver `app/disponibilidad.py`).
 - **Primer panel**: SLO-2 · Tasa 5xx vs umbral, y *Errores de MongoDB por operación y tipo*.
 - **Loki**:
   ```logql
   {app="audits-api"} | json | message="Error en la operación con MongoDB" | line_format "{{.timestamp}} {{.operacion}} {{.tipo_error}} destino={{.destino}}"
   ```
-- **Hipótesis**: el pod `mongo-0` no existe/no está Ready, el Service no tiene endpoints o la URI/credenciales cambiaron.
+- **Hipótesis**: el pod `audits-mongo-0` no existe/no está Ready, el Service no tiene endpoints o la URI/credenciales cambiaron.
 - **Comprobar**:
   ```bash
-  kubectl -n proyecto-final get statefulset mongo; kubectl -n proyecto-final get pods -l app=mongo
-  kubectl -n proyecto-final get endpoints mongo-service
-  kubectl -n proyecto-final describe pod mongo-0 | tail -20; kubectl -n proyecto-final logs mongo-0 --tail=30
+  kubectl -n proyecto-final get statefulset audits-mongo; kubectl -n proyecto-final get pods -l app=audits-mongo
+  kubectl -n proyecto-final get endpoints audits-mongo
+  kubectl -n proyecto-final describe pod audits-mongo-0 | tail -20; kubectl -n proyecto-final logs audits-mongo-0 --tail=30
   ```
   `/health` de la API sigue en 200 (no revisa Mongo, a propósito: reiniciar la API no arregla la base).
-- **Recuperar**: si está escalado a 0 → `kubectl -n proyecto-final scale statefulset/mongo --replicas=1`
-  y `kubectl -n proyecto-final rollout status statefulset/mongo`. Si el pod falla al arrancar,
+- **Recuperar**: si está escalado a 0 → `kubectl -n proyecto-final scale statefulset/audits-mongo --replicas=1`
+  y `kubectl -n proyecto-final rollout status statefulset/audits-mongo`. Si el pod falla al arrancar,
   leer sus logs (disco lleno, credenciales). **No** reiniciar la API como primera acción.
 - **Verificar**: errores de MongoDB en 0, tasa 5xx < 1 %, la alerta vuelve a Normal (~2 min), un
   `GET /auditorias` con token responde 200.
 - **Riesgo para datos**: los eventos de ese intervalo **no** se guardaron (503). Los emisores deben
   reintentar con el mismo `id_evento` (se deduplican: panel *Reintentos idempotentes*). **Nunca** borrar
-  el PVC `mongo-persistent-storage-mongo-0` ni el namespace `proyecto-final` (borraría el PVC): ahí están los datos.
+  el PVC `datos-audits-mongo-0` ni el namespace `proyecto-final` (borraría el PVC): ahí están los datos.
 
 ## 2. Latencia alta
 
@@ -77,7 +79,7 @@ falla, el emisor ve el error en **sus** logs.
 - **Comprobar**:
   ```bash
   kubectl -n proyecto-final top pods -l app=audits-api      # CPU cerca del limit = throttling
-  kubectl -n proyecto-final top pod mongo-0
+  kubectl -n proyecto-final top pod audits-mongo-0
   kubectl -n proyecto-final get hpa                          # ¿ya está en el máximo?
   ```
   Si solo una ruta es lenta (p. ej. `GET /auditorias` con `offset` grande), es la consulta.
@@ -193,5 +195,7 @@ el tráfico** (eventos nuevos/s de ese módulo caen) o no hay réplicas.
 - Desactivar autenticación, validación o la alerta para quitar el síntoma.
 - Imprimir Secrets o tokens en la terminal compartida o en capturas.
 
-Comprobación de este runbook: **PENDIENTE** recorrer cada escenario en el Kind del equipo durante el
-ensayo de [ensayo_incidente.md](ensayo_incidente.md) y anotar aquí lo que hubo que corregir.
+Comprobación de este runbook: el escenario "MongoDB caído" se recorrió en Kind el 13-dic
+([evidencia](../evidencias/emiliano_2026-12-13/mongo_caido_despues_alerta/resumen.md)); de ahí salió el
+cortocircuito de `app/disponibilidad.py`. Los demás escenarios se recorren en el ensayo de
+[ensayo_incidente.md](ensayo_incidente.md); anotar aquí lo que haya que corregir.

@@ -1,0 +1,788 @@
+2026-12-14T00:48:41Z
+alloy-6bb7495c89-xtb64                      2m    87Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   3m    45Mi    
+audits-api-544df5f58-lv7lg                  3m    65Mi    
+audits-api-544df5f58-pbvlz                  4m    64Mi    
+audits-api-544df5f58-pzbxb                  3m    63Mi    
+audits-api-544df5f58-v8zlq                  4m    66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              5m    122Mi   
+grafana-66f8b76c69-bk8jn                    5m    273Mi   
+loki-6bb488c7cf-bslmf                       6m    115Mi   
+prometheus-bd5f6c7f8-l4r5p                  3m    57Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        4m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 11%/60%   2     4     4     2m45s
+2026-12-14T00:48:57Z
+alloy-6bb7495c89-xtb64                      2m    69Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    45Mi    
+audits-api-544df5f58-lv7lg                  7m    67Mi    
+audits-api-544df5f58-pbvlz                  2m    64Mi    
+audits-api-544df5f58-pzbxb                  2m    64Mi    
+audits-api-544df5f58-v8zlq                  6m    65Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              10m   121Mi   
+grafana-66f8b76c69-bk8jn                    26m   116Mi   
+loki-6bb488c7cf-bslmf                       8m    128Mi   
+prometheus-bd5f6c7f8-l4r5p                  6m    55Mi    
+simulador-prestamos-6847f974f4-5fnfd        3m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 3%/60%   2     4     4     3m
+2026-12-14T00:50:40Z
+alloy-6bb7495c89-xtb64                      3m    68Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   6m    48Mi    
+audits-api-544df5f58-lv7lg                  3m    67Mi    
+audits-api-544df5f58-pbvlz                  7m    65Mi    
+audits-api-544df5f58-pzbxb                  6m    66Mi    
+audits-api-544df5f58-v8zlq                  6m    65Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              7m    115Mi   
+grafana-66f8b76c69-bk8jn                    9m    200Mi   
+k6-audits-1797209322                        19m   43Mi    
+loki-6bb488c7cf-bslmf                       8m    110Mi   
+prometheus-bd5f6c7f8-l4r5p                  4m    69Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 4%/60%   2     4     4     3m15s
+2026-12-14T00:50:55Z
+alloy-6bb7495c89-xtb64                      11m   170Mi   
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   6m    48Mi    
+audits-api-544df5f58-lv7lg                  17m   67Mi    
+audits-api-544df5f58-pbvlz                  7m    65Mi    
+audits-api-544df5f58-v8zlq                  13m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              25m   139Mi   
+grafana-66f8b76c69-bk8jn                    9m    200Mi   
+k6-audits-1797209322                        35m   55Mi    
+loki-6bb488c7cf-bslmf                       16m   126Mi   
+prometheus-bd5f6c7f8-l4r5p                  4m    29Mi    
+simulador-prestamos-6847f974f4-5fnfd        3m    50Mi    
+simulador-productos-86954f9d66-8vxh8        3m    50Mi    
+simulador-usuarios-658d858c5b-rf642         6m    51Mi    
+audits-api   Deployment/audits-api   cpu: 5%/60%   2     4     4     4m58s
+2026-12-14T00:51:10Z
+alloy-6bb7495c89-xtb64                      11m   170Mi   
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   3m    45Mi    
+audits-api-544df5f58-lv7lg                  2m    71Mi    
+audits-api-544df5f58-pbvlz                  10m   65Mi    
+audits-api-544df5f58-v8zlq                  13m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              3m    121Mi   
+grafana-66f8b76c69-bk8jn                    7m    251Mi   
+k6-audits-1797209322                        2m    56Mi    
+loki-6bb488c7cf-bslmf                       2m    177Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    47Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 12%/60%   2     4     3     5m13s
+2026-12-14T00:51:25Z
+alloy-6bb7495c89-xtb64                      1m    78Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   1m    46Mi    
+audits-api-544df5f58-lv7lg                  13m   67Mi    
+audits-api-544df5f58-v8zlq                  2m    66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              17m   125Mi   
+grafana-66f8b76c69-bk8jn                    1m    110Mi   
+k6-audits-1797209322                        16m   72Mi    
+loki-6bb488c7cf-bslmf                       9m    126Mi   
+prometheus-bd5f6c7f8-l4r5p                  12m   54Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 8%/60%   2     4     3     5m28s
+2026-12-14T00:51:40Z
+alloy-6bb7495c89-xtb64                      11m   52Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   1m    46Mi    
+audits-api-544df5f58-lv7lg                  19m   66Mi    
+audits-api-544df5f58-v8zlq                  14m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              16m   141Mi   
+grafana-66f8b76c69-bk8jn                    4m    189Mi   
+k6-audits-1797209322                        21m   62Mi    
+loki-6bb488c7cf-bslmf                       8m    166Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    41Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 7%/60%   2     4     2     5m43s
+2026-12-14T00:51:55Z
+alloy-6bb7495c89-xtb64                      6m    55Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    45Mi    
+audits-api-544df5f58-lv7lg                  23m   70Mi    
+audits-api-544df5f58-v8zlq                  23m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              22m   124Mi   
+grafana-66f8b76c69-bk8jn                    34m   119Mi   
+k6-audits-1797209322                        26m   69Mi    
+loki-6bb488c7cf-bslmf                       13m   105Mi   
+prometheus-bd5f6c7f8-l4r5p                  8m    81Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        3m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 16%/60%   2     4     2     5m58s
+2026-12-14T00:52:10Z
+alloy-6bb7495c89-xtb64                      7m    56Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  25m   65Mi    
+audits-api-544df5f58-v8zlq                  29m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              26m   150Mi   
+grafana-66f8b76c69-bk8jn                    34m   119Mi   
+k6-audits-1797209322                        25m   74Mi    
+loki-6bb488c7cf-bslmf                       6m    108Mi   
+prometheus-bd5f6c7f8-l4r5p                  3m    38Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 23%/60%   2     4     2     6m13s
+2026-12-14T00:52:25Z
+alloy-6bb7495c89-xtb64                      8m    52Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  25m   65Mi    
+audits-api-544df5f58-v8zlq                  29m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              25m   123Mi   
+grafana-66f8b76c69-bk8jn                    3m    123Mi   
+k6-audits-1797209322                        23m   76Mi    
+loki-6bb488c7cf-bslmf                       5m    97Mi    
+prometheus-bd5f6c7f8-l4r5p                  1m    35Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 27%/60%   2     4     2     6m28s
+2026-12-14T00:52:40Z
+alloy-6bb7495c89-xtb64                      9m    59Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   4m    45Mi    
+audits-api-544df5f58-lv7lg                  29m   65Mi    
+audits-api-544df5f58-v8zlq                  38m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              31m   129Mi   
+grafana-66f8b76c69-bk8jn                    3m    130Mi   
+k6-audits-1797209322                        27m   77Mi    
+loki-6bb488c7cf-bslmf                       7m    127Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    34Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 33%/60%   2     4     2     6m43s
+2026-12-14T00:52:56Z
+alloy-6bb7495c89-xtb64                      10m   60Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   4m    45Mi    
+audits-api-544df5f58-lv7lg                  33m   65Mi    
+audits-api-544df5f58-v8zlq                  43m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              36m   140Mi   
+grafana-66f8b76c69-bk8jn                    3m    130Mi   
+k6-audits-1797209322                        33m   82Mi    
+loki-6bb488c7cf-bslmf                       7m    107Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    33Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 38%/60%   2     4     2     6m59s
+2026-12-14T00:53:11Z
+alloy-6bb7495c89-xtb64                      11m   60Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    45Mi    
+audits-api-544df5f58-lv7lg                  38m   66Mi    
+audits-api-544df5f58-v8zlq                  47m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              41m   126Mi   
+grafana-66f8b76c69-bk8jn                    4m    115Mi   
+k6-audits-1797209322                        33m   82Mi    
+loki-6bb488c7cf-bslmf                       7m    91Mi    
+prometheus-bd5f6c7f8-l4r5p                  4m    61Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 42%/60%   2     4     2     7m14s
+2026-12-14T00:53:26Z
+alloy-6bb7495c89-xtb64                      11m   53Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    45Mi    
+audits-api-544df5f58-lv7lg                  40m   66Mi    
+audits-api-544df5f58-v8zlq                  51m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              46m   131Mi   
+grafana-66f8b76c69-bk8jn                    3m    120Mi   
+k6-audits-1797209322                        34m   73Mi    
+loki-6bb488c7cf-bslmf                       11m   97Mi    
+prometheus-bd5f6c7f8-l4r5p                  4m    61Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 45%/60%   2     4     2     7m29s
+2026-12-14T00:53:41Z
+alloy-6bb7495c89-xtb64                      14m   97Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  45m   66Mi    
+audits-api-544df5f58-v8zlq                  52m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              46m   131Mi   
+grafana-66f8b76c69-bk8jn                    3m    165Mi   
+k6-audits-1797209322                        34m   80Mi    
+loki-6bb488c7cf-bslmf                       7m    122Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    32Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     7m44s
+2026-12-14T00:53:56Z
+alloy-6bb7495c89-xtb64                      12m   53Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  43m   66Mi    
+audits-api-544df5f58-v8zlq                  52m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              43m   161Mi   
+grafana-66f8b76c69-bk8jn                    7m    115Mi   
+k6-audits-1797209322                        34m   87Mi    
+loki-6bb488c7cf-bslmf                       9m    165Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    49Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     7m59s
+2026-12-14T00:54:11Z
+alloy-6bb7495c89-xtb64                      12m   66Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  43m   67Mi    
+audits-api-544df5f58-v8zlq                  54m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              43m   161Mi   
+grafana-66f8b76c69-bk8jn                    4m    159Mi   
+k6-audits-1797209322                        37m   77Mi    
+loki-6bb488c7cf-bslmf                       6m    102Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    51Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     8m14s
+2026-12-14T00:54:26Z
+alloy-6bb7495c89-xtb64                      13m   73Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    50Mi    
+audits-api-544df5f58-lv7lg                  48m   69Mi    
+audits-api-544df5f58-v8zlq                  65m   69Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              51m   146Mi   
+grafana-66f8b76c69-bk8jn                    2m    167Mi   
+k6-audits-1797209322                        41m   91Mi    
+loki-6bb488c7cf-bslmf                       10m   112Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    45Mi    
+simulador-prestamos-6847f974f4-5fnfd        3m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 56%/60%   2     4     2     8m29s
+2026-12-14T00:54:41Z
+alloy-6bb7495c89-xtb64                      12m   74Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   5m    46Mi    
+audits-api-544df5f58-lv7lg                  49m   70Mi    
+audits-api-544df5f58-v8zlq                  59m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              48m   146Mi   
+grafana-66f8b76c69-bk8jn                    4m    159Mi   
+k6-audits-1797209322                        41m   76Mi    
+loki-6bb488c7cf-bslmf                       7m    113Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    31Mi    
+simulador-prestamos-6847f974f4-5fnfd        3m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 54%/60%   2     4     2     8m44s
+2026-12-14T00:54:56Z
+alloy-6bb7495c89-xtb64                      12m   74Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   5m    46Mi    
+audits-api-544df5f58-lv7lg                  42m   71Mi    
+audits-api-544df5f58-v8zlq                  59m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              49m   128Mi   
+grafana-66f8b76c69-bk8jn                    3m    160Mi   
+k6-audits-1797209322                        37m   76Mi    
+loki-6bb488c7cf-bslmf                       10m   135Mi   
+prometheus-bd5f6c7f8-l4r5p                  6m    60Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 50%/60%   2     4     2     8m59s
+2026-12-14T00:55:11Z
+alloy-6bb7495c89-xtb64                      11m   56Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  42m   71Mi    
+audits-api-544df5f58-v8zlq                  51m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              43m   131Mi   
+grafana-66f8b76c69-bk8jn                    3m    183Mi   
+k6-audits-1797209322                        30m   77Mi    
+loki-6bb488c7cf-bslmf                       6m    136Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    69Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 46%/60%   2     4     2     9m14s
+2026-12-14T00:55:26Z
+alloy-6bb7495c89-xtb64                      11m   56Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  40m   66Mi    
+audits-api-544df5f58-v8zlq                  48m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              44m   136Mi   
+grafana-66f8b76c69-bk8jn                    2m    189Mi   
+k6-audits-1797209322                        30m   82Mi    
+loki-6bb488c7cf-bslmf                       6m    136Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    69Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     9m29s
+2026-12-14T00:55:41Z
+alloy-6bb7495c89-xtb64                      11m   56Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  39m   66Mi    
+audits-api-544df5f58-v8zlq                  50m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              43m   135Mi   
+grafana-66f8b76c69-bk8jn                    2m    212Mi   
+k6-audits-1797209322                        29m   86Mi    
+loki-6bb488c7cf-bslmf                       6m    152Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    71Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    51Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     9m45s
+2026-12-14T00:55:57Z
+alloy-6bb7495c89-xtb64                      12m   69Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  40m   66Mi    
+audits-api-544df5f58-v8zlq                  50m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              42m   137Mi   
+grafana-66f8b76c69-bk8jn                    6m    121Mi   
+k6-audits-1797209322                        31m   81Mi    
+loki-6bb488c7cf-bslmf                       6m    152Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    46Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 45%/60%   2     4     2     10m
+2026-12-14T00:56:12Z
+alloy-6bb7495c89-xtb64                      11m   69Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    48Mi    
+audits-api-544df5f58-lv7lg                  42m   67Mi    
+audits-api-544df5f58-v8zlq                  50m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              46m   130Mi   
+grafana-66f8b76c69-bk8jn                    3m    124Mi   
+k6-audits-1797209322                        29m   81Mi    
+loki-6bb488c7cf-bslmf                       6m    152Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    46Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    51Mi    
+audits-api   Deployment/audits-api   cpu: 46%/60%   2     4     2     10m
+2026-12-14T00:56:27Z
+alloy-6bb7495c89-xtb64                      11m   70Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    50Mi    
+audits-api-544df5f58-lv7lg                  41m   66Mi    
+audits-api-544df5f58-v8zlq                  50m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              45m   142Mi   
+grafana-66f8b76c69-bk8jn                    2m    124Mi   
+k6-audits-1797209322                        30m   83Mi    
+loki-6bb488c7cf-bslmf                       6m    110Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    49Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    50Mi    
+audits-api   Deployment/audits-api   cpu: 45%/60%   2     4     2     10m
+2026-12-14T00:56:42Z
+alloy-6bb7495c89-xtb64                      13m   77Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   4m    73Mi    
+audits-api-544df5f58-lv7lg                  54m   74Mi    
+audits-api-544df5f58-v8zlq                  58m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              45m   142Mi   
+grafana-66f8b76c69-bk8jn                    4m    126Mi   
+k6-audits-1797209322                        40m   84Mi    
+loki-6bb488c7cf-bslmf                       8m    121Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    49Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 56%/60%   2     4     2     10m
+2026-12-14T00:56:57Z
+alloy-6bb7495c89-xtb64                      12m   83Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    73Mi    
+audits-api-544df5f58-lv7lg                  45m   74Mi    
+audits-api-544df5f58-v8zlq                  55m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              52m   149Mi   
+grafana-66f8b76c69-bk8jn                    6m    136Mi   
+k6-audits-1797209322                        37m   86Mi    
+loki-6bb488c7cf-bslmf                       8m    143Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    38Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 50%/60%   2     4     2     11m
+2026-12-14T00:57:12Z
+alloy-6bb7495c89-xtb64                      12m   64Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    73Mi    
+audits-api-544df5f58-lv7lg                  46m   79Mi    
+audits-api-544df5f58-v8zlq                  56m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              52m   140Mi   
+grafana-66f8b76c69-bk8jn                    6m    136Mi   
+k6-audits-1797209322                        38m   77Mi    
+loki-6bb488c7cf-bslmf                       7m    143Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    39Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 51%/60%   2     4     2     11m
+2026-12-14T00:57:27Z
+alloy-6bb7495c89-xtb64                      13m   57Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    73Mi    
+audits-api-544df5f58-lv7lg                  45m   71Mi    
+audits-api-544df5f58-v8zlq                  52m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              48m   142Mi   
+grafana-66f8b76c69-bk8jn                    2m    146Mi   
+k6-audits-1797209322                        36m   79Mi    
+loki-6bb488c7cf-bslmf                       7m    150Mi   
+prometheus-bd5f6c7f8-l4r5p                  3m    45Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     11m
+2026-12-14T00:57:42Z
+alloy-6bb7495c89-xtb64                      13m   57Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    73Mi    
+audits-api-544df5f58-lv7lg                  45m   71Mi    
+audits-api-544df5f58-v8zlq                  53m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              51m   143Mi   
+grafana-66f8b76c69-bk8jn                    2m    157Mi   
+k6-audits-1797209322                        35m   84Mi    
+loki-6bb488c7cf-bslmf                       10m   167Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    47Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     11m
+2026-12-14T00:57:57Z
+alloy-6bb7495c89-xtb64                      13m   59Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    74Mi    
+audits-api-544df5f58-lv7lg                  44m   71Mi    
+audits-api-544df5f58-v8zlq                  53m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              51m   143Mi   
+grafana-66f8b76c69-bk8jn                    5m    191Mi   
+k6-audits-1797209322                        37m   88Mi    
+loki-6bb488c7cf-bslmf                       10m   167Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    47Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    50Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     12m
+2026-12-14T00:58:12Z
+alloy-6bb7495c89-xtb64                      11m   59Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    45Mi    
+audits-api-544df5f58-lv7lg                  42m   70Mi    
+audits-api-544df5f58-v8zlq                  67m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              50m   143Mi   
+grafana-66f8b76c69-bk8jn                    62m   142Mi   
+k6-audits-1797209322                        43m   80Mi    
+loki-6bb488c7cf-bslmf                       6m    168Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    51Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    51Mi    
+audits-api   Deployment/audits-api   cpu: 54%/60%   2     4     2     12m
+2026-12-14T00:58:28Z
+alloy-6bb7495c89-xtb64                      14m   68Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    45Mi    
+audits-api-544df5f58-lv7lg                  52m   67Mi    
+audits-api-544df5f58-v8zlq                  67m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              66m   138Mi   
+grafana-66f8b76c69-bk8jn                    75m   141Mi   
+k6-audits-1797209322                        43m   80Mi    
+loki-6bb488c7cf-bslmf                       8m    126Mi   
+prometheus-bd5f6c7f8-l4r5p                  7m    50Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        3m    50Mi    
+simulador-usuarios-658d858c5b-rf642         3m    50Mi    
+audits-api   Deployment/audits-api   cpu: 59%/60%   2     4     2     12m
+2026-12-14T00:58:43Z
+alloy-6bb7495c89-xtb64                      13m   64Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   3m    48Mi    
+audits-api-544df5f58-lv7lg                  53m   67Mi    
+audits-api-544df5f58-v8zlq                  57m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              61m   134Mi   
+grafana-66f8b76c69-bk8jn                    64m   151Mi   
+k6-audits-1797209322                        42m   93Mi    
+loki-6bb488c7cf-bslmf                       30m   185Mi   
+prometheus-bd5f6c7f8-l4r5p                  9m    50Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 55%/60%   2     4     2     12m
+2026-12-14T00:58:58Z
+alloy-6bb7495c89-xtb64                      12m   65Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    48Mi    
+audits-api-544df5f58-lv7lg                  48m   68Mi    
+audits-api-544df5f58-v8zlq                  64m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              55m   179Mi   
+grafana-66f8b76c69-bk8jn                    19m   170Mi   
+k6-audits-1797209322                        36m   96Mi    
+loki-6bb488c7cf-bslmf                       35m   192Mi   
+prometheus-bd5f6c7f8-l4r5p                  13m   58Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 56%/60%   2     4     2     13m
+2026-12-14T00:59:13Z
+alloy-6bb7495c89-xtb64                      11m   71Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    61Mi    
+audits-api-544df5f58-lv7lg                  41m   67Mi    
+audits-api-544df5f58-v8zlq                  52m   68Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              49m   136Mi   
+grafana-66f8b76c69-bk8jn                    3m    181Mi   
+k6-audits-1797209322                        36m   96Mi    
+loki-6bb488c7cf-bslmf                       6m    174Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    57Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    50Mi    
+audits-api   Deployment/audits-api   cpu: 46%/60%   2     4     2     13m
+2026-12-14T00:59:28Z
+alloy-6bb7495c89-xtb64                      11m   71Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    61Mi    
+audits-api-544df5f58-lv7lg                  41m   67Mi    
+audits-api-544df5f58-v8zlq                  48m   68Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              49m   136Mi   
+grafana-66f8b76c69-bk8jn                    2m    187Mi   
+k6-audits-1797209322                        31m   80Mi    
+loki-6bb488c7cf-bslmf                       5m    178Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    33Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    50Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     13m
+2026-12-14T00:59:43Z
+alloy-6bb7495c89-xtb64                      15m   105Mi   
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    62Mi    
+audits-api-544df5f58-lv7lg                  43m   67Mi    
+audits-api-544df5f58-v8zlq                  52m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              50m   141Mi   
+grafana-66f8b76c69-bk8jn                    2m    211Mi   
+k6-audits-1797209322                        31m   80Mi    
+loki-6bb488c7cf-bslmf                       6m    193Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    33Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    50Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     13m
+2026-12-14T00:59:58Z
+alloy-6bb7495c89-xtb64                      11m   114Mi   
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  43m   67Mi    
+audits-api-544df5f58-v8zlq                  51m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              49m   141Mi   
+grafana-66f8b76c69-bk8jn                    2m    211Mi   
+k6-audits-1797209322                        34m   80Mi    
+loki-6bb488c7cf-bslmf                       6m    128Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    33Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     14m
+2026-12-14T01:00:13Z
+alloy-6bb7495c89-xtb64                      13m   184Mi   
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  44m   68Mi    
+audits-api-544df5f58-v8zlq                  52m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              47m   142Mi   
+grafana-66f8b76c69-bk8jn                    2m    145Mi   
+k6-audits-1797209322                        33m   81Mi    
+loki-6bb488c7cf-bslmf                       8m    135Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    34Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    49Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     14m
+2026-12-14T01:00:28Z
+alloy-6bb7495c89-xtb64                      11m   58Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  41m   69Mi    
+audits-api-544df5f58-v8zlq                  51m   68Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              50m   147Mi   
+grafana-66f8b76c69-bk8jn                    2m    146Mi   
+k6-audits-1797209322                        32m   82Mi    
+loki-6bb488c7cf-bslmf                       6m    136Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    35Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    49Mi    
+audits-api   Deployment/audits-api   cpu: 46%/60%   2     4     2     14m
+2026-12-14T01:00:43Z
+alloy-6bb7495c89-xtb64                      11m   58Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  40m   70Mi    
+audits-api-544df5f58-v8zlq                  49m   68Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              48m   149Mi   
+grafana-66f8b76c69-bk8jn                    6m    178Mi   
+k6-audits-1797209322                        29m   79Mi    
+loki-6bb488c7cf-bslmf                       6m    133Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    35Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    49Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     14m
+2026-12-14T01:00:58Z
+alloy-6bb7495c89-xtb64                      11m   58Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   3m    46Mi    
+audits-api-544df5f58-lv7lg                  42m   72Mi    
+audits-api-544df5f58-v8zlq                  50m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              51m   151Mi   
+grafana-66f8b76c69-bk8jn                    2m    123Mi   
+k6-audits-1797209322                        31m   78Mi    
+loki-6bb488c7cf-bslmf                       7m    114Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    35Mi    
+simulador-prestamos-6847f974f4-5fnfd        1m    50Mi    
+simulador-productos-86954f9d66-8vxh8        1m    50Mi    
+simulador-usuarios-658d858c5b-rf642         1m    49Mi    
+audits-api   Deployment/audits-api   cpu: 46%/60%   2     4     2     15m
+2026-12-14T01:01:13Z
+alloy-6bb7495c89-xtb64                      12m   61Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  43m   72Mi    
+audits-api-544df5f58-v8zlq                  51m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              48m   139Mi   
+grafana-66f8b76c69-bk8jn                    3m    123Mi   
+k6-audits-1797209322                        36m   80Mi    
+loki-6bb488c7cf-bslmf                       6m    116Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    39Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    49Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     15m
+2026-12-14T01:01:29Z
+alloy-6bb7495c89-xtb64                      12m   61Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    46Mi    
+audits-api-544df5f58-lv7lg                  43m   72Mi    
+audits-api-544df5f58-v8zlq                  56m   66Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              51m   139Mi   
+grafana-66f8b76c69-bk8jn                    2m    123Mi   
+k6-audits-1797209322                        37m   80Mi    
+loki-6bb488c7cf-bslmf                       7m    117Mi   
+prometheus-bd5f6c7f8-l4r5p                  3m    33Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    49Mi    
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     15m
+2026-12-14T01:01:44Z
+alloy-6bb7495c89-xtb64                      15m   62Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    47Mi    
+audits-api-544df5f58-lv7lg                  45m   71Mi    
+audits-api-544df5f58-v8zlq                  54m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              56m   141Mi   
+grafana-66f8b76c69-bk8jn                    2m    125Mi   
+k6-audits-1797209322                        34m   82Mi    
+loki-6bb488c7cf-bslmf                       9m    123Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    33Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     15m
+2026-12-14T01:01:59Z
+alloy-6bb7495c89-xtb64                      12m   56Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    47Mi    
+audits-api-544df5f58-lv7lg                  44m   68Mi    
+audits-api-544df5f58-v8zlq                  55m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              51m   144Mi   
+grafana-66f8b76c69-bk8jn                    2m    126Mi   
+k6-audits-1797209322                        36m   82Mi    
+loki-6bb488c7cf-bslmf                       6m    123Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    34Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     16m
+2026-12-14T01:02:14Z
+alloy-6bb7495c89-xtb64                      12m   56Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    47Mi    
+audits-api-544df5f58-lv7lg                  45m   66Mi    
+audits-api-544df5f58-v8zlq                  55m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              55m   144Mi   
+grafana-66f8b76c69-bk8jn                    4m    128Mi   
+k6-audits-1797209322                        37m   82Mi    
+loki-6bb488c7cf-bslmf                       6m    123Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    43Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 50%/60%   2     4     2     16m
+2026-12-14T01:02:29Z
+alloy-6bb7495c89-xtb64                      12m   57Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   4m    47Mi    
+audits-api-544df5f58-lv7lg                  48m   74Mi    
+audits-api-544df5f58-v8zlq                  56m   67Mi    
+audits-generador                            0m    3Mi     
+audits-mongo-0                              58m   144Mi   
+grafana-66f8b76c69-bk8jn                    2m    128Mi   
+k6-audits-1797209322                        36m   83Mi    
+loki-6bb488c7cf-bslmf                       6m    124Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    40Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 52%/60%   2     4     2     16m
+2026-12-14T01:02:44Z
+alloy-6bb7495c89-xtb64                      12m   60Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   4m    47Mi    
+audits-api-544df5f58-lv7lg                  50m   74Mi    
+audits-api-544df5f58-v8zlq                  56m   67Mi    
+audits-escenarios                           0m    9Mi     
+audits-generador                            0m    3Mi     
+audits-mongo-0                              57m   145Mi   
+grafana-66f8b76c69-bk8jn                    2m    130Mi   
+k6-audits-1797209322                        36m   83Mi    
+loki-6bb488c7cf-bslmf                       7m    125Mi   
+prometheus-bd5f6c7f8-l4r5p                  2m    47Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        2m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 53%/60%   2     4     2     16m
+2026-12-14T01:02:59Z
+alloy-6bb7495c89-xtb64                      13m   59Mi    
+audits-alloy-simuladores-5d78bcfbdd-zpr4g   2m    47Mi    
+audits-api-544df5f58-lv7lg                  50m   74Mi    
+audits-api-544df5f58-v8zlq                  57m   67Mi    
+audits-escenarios                           0m    9Mi     
+audits-generador                            0m    3Mi     
+audits-mongo-0                              62m   146Mi   
+grafana-66f8b76c69-bk8jn                    5m    109Mi   
+k6-audits-1797209322                        41m   93Mi    
+loki-6bb488c7cf-bslmf                       7m    131Mi   
+prometheus-bd5f6c7f8-l4r5p                  1m    47Mi    
+simulador-prestamos-6847f974f4-5fnfd        2m    50Mi    
+simulador-productos-86954f9d66-8vxh8        3m    50Mi    
+simulador-usuarios-658d858c5b-rf642         2m    50Mi    
+audits-api   Deployment/audits-api   cpu: 53%/60%   2     4     2     17m

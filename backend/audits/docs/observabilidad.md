@@ -5,7 +5,8 @@ Runbook: [runbook.md](runbook.md) · Ensayo de incidente y preguntas de defensa:
 [ensayo_incidente.md](ensayo_incidente.md) · Estado de la entrega: [estado_entrega.md](estado_entrega.md).
 
 Este documento separa lo **implementado y probado localmente** de lo **demostrado en el Kind
-del equipo**. Todo lo que requiere el cluster y aún no se ejecutó está marcado **PENDIENTE**.
+del equipo**. Lo que requería el cluster se ejecutó el 13-dic en `kind-audits-emiliano`
+(evidencias en [`evidencias/emiliano_2026-12-13/`](../evidencias/emiliano_2026-12-13/)).
 
 ## 1. Qué se conservó del Proyecto 2
 
@@ -71,7 +72,7 @@ manejador de PyMongo marca `request.state.audits_motivo_rechazo`.
 ```json
 {"level": "ERROR", "service": "audits-api", "message": "Error en la operación con MongoDB",
  "request_id": "…", "status_code": 503, "dependencia": "mongodb",
- "destino": "mongo-service.proyecto-final.svc.cluster.local:27017", "base_datos": "DB_Proyecto",
+ "destino": "audits-mongo.proyecto-final.svc.cluster.local:27017", "base_datos": "DB_Proyecto",
  "coleccion": "auditorias", "operacion": "registrar_evento", "tipo_error": "ServerSelectionTimeoutError",
  "error": {"type": "...", "message": "...", "stacktrace": "Traceback ..."}}
 ```
@@ -139,7 +140,7 @@ llamada sí debe tener contador por destino/resultado e histograma; la exención
 ## 6. SLO
 
 Definición versionada por Emiliano en [`carga/slo/slos-v1.json`](../carga/slo/slos-v1.json),
-estado **propuesto** (no la cambio sin acuerdo). Coherencia con observabilidad:
+estado **acordado** el 13-dic por Emiliano, Juan Ake y Juan Felipe, antes de la corrida formal. Coherencia con observabilidad:
 
 | SLO | Medición formal (k6, cliente) | Vista operativa (Prometheus, servidor) |
 |---|---|---|
@@ -156,8 +157,8 @@ bash kubernetes/audits/observabilidad/consultar_slo.sh <inicio UTC> <fin UTC> ba
 ```
 
 Por cada corrida se registra: ventana UTC (de `resumen.json` de k6), commit/imagen medida,
-resultado de k6 y de `consultar_slo.sh`, y si cumplió. **PENDIENTE (Emiliano, Juan Ake, Juan
-Felipe):** acordar y firmar `slos-v1.json` (`estado: acordado`) **antes** de la corrida formal.
+resultado de k6 y de `consultar_slo.sh`, y si cumplió. Corrida formal del 13-dic (40 rps): p95 de negocio 13.75 ms y 0 % 5xx, **cumple**
+([resumen](../evidencias/emiliano_2026-12-13/k6/base-formal/resumen.md)).
 
 ## 7. EXTRA: alerta ligada al SLO-2
 
@@ -183,13 +184,14 @@ bash kubernetes/audits/observabilidad/probar_alerta_slo.sh --confirmar
 
 El script se niega a correr fuera de un contexto `kind-*`, comprueba la línea base (200 con un
 token de lectura de prueba) antes de tocar nada, genera tráfico de lectura autenticado, escala
-`statefulset/mongo` a 0 (el PVC se conserva), espera `pending → firing`, mantiene la falla 60 s,
+`statefulset/audits-mongo` a 0 (el PVC se conserva), espera `pending → firing`, mantiene la falla 60 s,
 restaura las réplicas originales (también ante Ctrl+C), espera 200 y `Normal`, y guarda en
 `backend/audits/evidencias/alerta_slo_<fecha>/` la bitácora, estados cada 10 s, códigos HTTP,
 serie Prometheus de la tasa 5xx, errores Mongo y muestra de logs ERROR de Loki. Se complementa
 con capturas de Grafana del mismo intervalo.
 
-**PENDIENTE: ejecutar en el Kind del equipo** (no hay evidencia de disparo real todavía).
+**Ejecutado en Kind el 14-dic UTC**: pending 01:19:34 → firing 01:21:34 → Normal 01:24:55
+([evidencia](../evidencias/emiliano_2026-12-13/mongo_caido_despues_alerta/resumen.md), capturas del historial en el documento de entrega).
 
 ## 8. Loki: una petición a través de dos servicios
 
@@ -215,7 +217,7 @@ Consultas (Grafana → Explore → Loki):
 
 **No** usar `{app="audits-api"} | json | request_id=...` para afirmar dos servicios: ese selector
 excluye al emisor. Tipo de evidencia: **simulador → Auditorías**; no prueba un backend real de
-otro equipo. **PENDIENTE:** captura en el Kind del equipo (con Kevin).
+otro equipo. Ejecutado en Kind: [traza](../evidencias/emiliano_2026-12-13/traza_request_id/resumen.md) y captura de Explore en el documento de entrega.
 
 ## 9. Verificaciones realizadas (13-dic-2026)
 

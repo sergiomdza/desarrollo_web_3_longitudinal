@@ -21,7 +21,7 @@ sostenido con Grafana y Loki, no adivinar la falla por el nombre del comando que
 
 | # | Cómo provocarla (solo quien provoca) | Lo que debería encontrar quien diagnostica | Recuperación |
 |---|---|---|---|
-| A | `kubectl -n proyecto-final scale statefulset/mongo --replicas=0` | 503, errores Mongo `ServerSelectionTimeoutError`, alerta SLO-2 | escalar a 1 |
+| A | `kubectl -n proyecto-final scale statefulset/audits-mongo --replicas=0` | 503, errores Mongo `ServerSelectionTimeoutError`, alerta SLO-2 | escalar a 1 |
 | B | `kubectl -n proyecto-final scale deploy/audits-api --replicas=0` | réplicas 0, alerta sin réplicas, errores en logs de simuladores (`causa` conexión) | escalar a 2 |
 | C | `kubectl -n proyecto-final delete pod <un pod audits-api>` | réplicas 1 → 2, arranque nuevo en Loki, sin pérdida de datos | ninguna (se recrea) |
 | D | `kubectl -n proyecto-final set resources deploy/audits-api --limits=cpu=50m` con carga | p95 alto, CPU en el límite en `kubectl top` | `rollout undo` |

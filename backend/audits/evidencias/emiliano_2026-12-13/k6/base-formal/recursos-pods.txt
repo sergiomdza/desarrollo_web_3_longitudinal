@@ -1,0 +1,314 @@
+2026-12-14T01:29:52Z
+audits-api-dc6989876-4tf4d                  8m    79Mi    
+audits-api-dc6989876-5hs8m                  5m    78Mi    
+audits-mongo-0                              16m   195Mi   
+audits-api   Deployment/audits-api   cpu: 14%/60%   2     4     2     26m
+2026-12-14T01:30:07Z
+audits-api-dc6989876-4tf4d                  3m     79Mi    
+audits-api-dc6989876-5hs8m                  5m     78Mi    
+audits-mongo-0                              6m     197Mi   
+audits-api   Deployment/audits-api   cpu: 6%/60%   2     4     2     26m
+2026-12-14T01:30:22Z
+audits-api-dc6989876-4tf4d                  5m    79Mi    
+audits-api-dc6989876-5hs8m                  8m    82Mi    
+audits-mongo-0                              13m   202Mi   
+k6-audits-1797211792                        21m   47Mi    
+audits-api   Deployment/audits-api   cpu: 4%/60%   2     4     2     26m
+2026-12-14T01:30:37Z
+audits-api-dc6989876-4tf4d                  7m    80Mi    
+audits-api-dc6989876-5hs8m                  8m    82Mi    
+audits-mongo-0                              10m   176Mi   
+k6-audits-1797211792                        13m   52Mi    
+audits-api   Deployment/audits-api   cpu: 6%/60%   2     4     2     26m
+2026-12-14T01:30:52Z
+audits-api-dc6989876-4tf4d                  10m   80Mi    
+audits-api-dc6989876-5hs8m                  11m   83Mi    
+audits-mongo-0                              12m   176Mi   
+k6-audits-1797211792                        10m   54Mi    
+audits-api   Deployment/audits-api   cpu: 7%/60%   2     4     2     27m
+2026-12-14T01:31:07Z
+audits-api-dc6989876-4tf4d                  14m   80Mi    
+audits-api-dc6989876-5hs8m                  14m   82Mi    
+audits-mongo-0                              27m   181Mi   
+k6-audits-1797211792                        17m   60Mi    
+audits-api   Deployment/audits-api   cpu: 10%/60%   2     4     2     27m
+2026-12-14T01:31:23Z
+audits-api-dc6989876-4tf4d                  17m   80Mi    
+audits-api-dc6989876-5hs8m                  21m   83Mi    
+audits-mongo-0                              25m   182Mi   
+k6-audits-1797211792                        21m   62Mi    
+audits-api   Deployment/audits-api   cpu: 14%/60%   2     4     2     27m
+2026-12-14T01:31:38Z
+audits-api-dc6989876-4tf4d                  25m   81Mi    
+audits-api-dc6989876-5hs8m                  21m   83Mi    
+audits-mongo-0                              30m   186Mi   
+k6-audits-1797211792                        24m   69Mi    
+audits-api   Deployment/audits-api   cpu: 19%/60%   2     4     2     27m
+2026-12-14T01:31:53Z
+audits-api-dc6989876-4tf4d                  28m   81Mi    
+audits-api-dc6989876-5hs8m                  30m   83Mi    
+audits-mongo-0                              36m   186Mi   
+k6-audits-1797211792                        23m   82Mi    
+audits-api   Deployment/audits-api   cpu: 23%/60%   2     4     2     28m
+2026-12-14T01:32:08Z
+audits-api-dc6989876-4tf4d                  29m   82Mi    
+audits-api-dc6989876-5hs8m                  36m   83Mi    
+audits-mongo-0                              38m   191Mi   
+k6-audits-1797211792                        24m   90Mi    
+audits-api   Deployment/audits-api   cpu: 29%/60%   2     4     2     28m
+2026-12-14T01:32:23Z
+audits-api-dc6989876-4tf4d                  34m   81Mi    
+audits-api-dc6989876-5hs8m                  41m   82Mi    
+audits-mongo-0                              49m   187Mi   
+k6-audits-1797211792                        24m   90Mi    
+audits-api   Deployment/audits-api   cpu: 32%/60%   2     4     2     28m
+2026-12-14T01:32:38Z
+audits-api-dc6989876-4tf4d                  41m   82Mi    
+audits-api-dc6989876-5hs8m                  65m   82Mi    
+audits-mongo-0                              68m   200Mi   
+k6-audits-1797211792                        32m   73Mi    
+audits-api   Deployment/audits-api   cpu: 37%/60%   2     4     2     28m
+2026-12-14T01:32:53Z
+audits-api-dc6989876-4tf4d                  56m   81Mi    
+audits-api-dc6989876-5hs8m                  49m   83Mi    
+audits-mongo-0                              60m   217Mi   
+k6-audits-1797211792                        52m   74Mi    
+audits-api   Deployment/audits-api   cpu: 53%/60%   2     4     2     29m
+2026-12-14T01:33:08Z
+audits-api-dc6989876-4tf4d                  47m   81Mi    
+audits-api-dc6989876-5hs8m                  50m   82Mi    
+audits-mongo-0                              66m   218Mi   
+k6-audits-1797211792                        34m   74Mi    
+audits-api   Deployment/audits-api   cpu: 52%/60%   2     4     2     29m
+2026-12-14T01:33:23Z
+audits-api-dc6989876-4tf4d                  46m   80Mi    
+audits-api-dc6989876-5hs8m                  49m   82Mi    
+audits-mongo-0                              67m   217Mi   
+k6-audits-1797211792                        35m   74Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     29m
+2026-12-14T01:33:38Z
+audits-api-dc6989876-4tf4d                  47m   80Mi    
+audits-api-dc6989876-5hs8m                  48m   82Mi    
+audits-mongo-0                              69m   188Mi   
+k6-audits-1797211792                        37m   75Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     29m
+2026-12-14T01:33:53Z
+audits-api-dc6989876-4tf4d                  46m   80Mi    
+audits-api-dc6989876-5hs8m                  50m   82Mi    
+audits-mongo-0                              68m   188Mi   
+k6-audits-1797211792                        36m   75Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     30m
+2026-12-14T01:34:09Z
+audits-api-dc6989876-4tf4d                  48m   81Mi    
+audits-api-dc6989876-5hs8m                  49m   81Mi    
+audits-mongo-0                              70m   189Mi   
+k6-audits-1797211792                        36m   76Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     30m
+2026-12-14T01:34:24Z
+audits-api-dc6989876-4tf4d                  46m   81Mi    
+audits-api-dc6989876-5hs8m                  50m   83Mi    
+audits-mongo-0                              67m   193Mi   
+k6-audits-1797211792                        34m   77Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     30m
+2026-12-14T01:34:39Z
+audits-api-dc6989876-4tf4d                  46m   81Mi    
+audits-api-dc6989876-5hs8m                  49m   78Mi    
+audits-mongo-0                              65m   185Mi   
+k6-audits-1797211792                        38m   106Mi   
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     30m
+2026-12-14T01:34:54Z
+audits-api-dc6989876-4tf4d                  47m   80Mi    
+audits-api-dc6989876-5hs8m                  50m   79Mi    
+audits-mongo-0                              61m   193Mi   
+k6-audits-1797211792                        38m   106Mi   
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     31m
+2026-12-14T01:35:09Z
+audits-api-dc6989876-4tf4d                  47m   80Mi    
+audits-api-dc6989876-5hs8m                  50m   78Mi    
+audits-mongo-0                              66m   196Mi   
+k6-audits-1797211792                        34m   75Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     31m
+2026-12-14T01:35:24Z
+audits-api-dc6989876-4tf4d                  47m   81Mi    
+audits-api-dc6989876-5hs8m                  50m   78Mi    
+audits-mongo-0                              62m   196Mi   
+k6-audits-1797211792                        41m   76Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     31m
+2026-12-14T01:35:39Z
+audits-api-dc6989876-4tf4d                  48m   81Mi    
+audits-api-dc6989876-5hs8m                  51m   79Mi    
+audits-mongo-0                              69m   197Mi   
+k6-audits-1797211792                        38m   75Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     31m
+2026-12-14T01:35:54Z
+audits-api-dc6989876-4tf4d                  47m   82Mi    
+audits-api-dc6989876-5hs8m                  50m   78Mi    
+audits-mongo-0                              67m   187Mi   
+k6-audits-1797211792                        36m   76Mi    
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     32m
+2026-12-14T01:36:09Z
+audits-api-dc6989876-4tf4d                  48m   81Mi    
+audits-api-dc6989876-5hs8m                  52m   78Mi    
+audits-mongo-0                              73m   186Mi   
+k6-audits-1797211792                        36m   76Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     32m
+2026-12-14T01:36:24Z
+audits-api-dc6989876-4tf4d                  46m   80Mi    
+audits-api-dc6989876-5hs8m                  51m   78Mi    
+audits-mongo-0                              73m   187Mi   
+k6-audits-1797211792                        36m   82Mi    
+audits-api   Deployment/audits-api   cpu: 50%/60%   2     4     2     32m
+2026-12-14T01:36:40Z
+audits-api-dc6989876-4tf4d                  49m   80Mi    
+audits-api-dc6989876-5hs8m                  50m   80Mi    
+audits-mongo-0                              67m   193Mi   
+k6-audits-1797211792                        35m   82Mi    
+audits-api   Deployment/audits-api   cpu: 48%/60%   2     4     2     32m
+2026-12-14T01:36:55Z
+audits-api-dc6989876-4tf4d                  66m   81Mi    
+audits-api-dc6989876-5hs8m                  55m   79Mi    
+audits-mongo-0                              88m   196Mi   
+k6-audits-1797211792                        45m   87Mi    
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     33m
+2026-12-14T01:37:10Z
+audits-api-dc6989876-4tf4d                  43m   80Mi    
+audits-api-dc6989876-5hs8m                  55m   79Mi    
+audits-mongo-0                              88m   196Mi   
+k6-audits-1797211792                        35m   97Mi    
+audits-api   Deployment/audits-api   cpu: 60%/60%   2     4     2     33m
+2026-12-14T01:37:25Z
+audits-api-dc6989876-4tf4d                  47m   80Mi    
+audits-api-dc6989876-5hs8m                  47m   79Mi    
+audits-mongo-0                              71m   196Mi   
+k6-audits-1797211792                        38m   100Mi   
+audits-api   Deployment/audits-api   cpu: 49%/60%   2     4     2     33m
+2026-12-14T01:37:40Z
+audits-api-dc6989876-4tf4d                  45m   81Mi    
+audits-api-dc6989876-5hs8m                  50m   79Mi    
+audits-mongo-0                              74m   197Mi   
+k6-audits-1797211792                        33m   85Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     33m
+2026-12-14T01:37:55Z
+audits-api-dc6989876-4tf4d                  44m   81Mi    
+audits-api-dc6989876-5hs8m                  48m   79Mi    
+audits-mongo-0                              65m   195Mi   
+k6-audits-1797211792                        31m   86Mi    
+audits-api   Deployment/audits-api   cpu: 47%/60%   2     4     2     34m
+2026-12-14T01:38:10Z
+audits-api-dc6989876-4tf4d                  69m    81Mi    
+audits-api-dc6989876-5hs8m                  65m    79Mi    
+audits-mongo-0                              100m   188Mi   
+k6-audits-1797211792                        55m    76Mi    
+audits-api   Deployment/audits-api   cpu: 46%/60%   2     4     2     34m
+2026-12-14T01:38:25Z
+audits-api-dc6989876-4tf4d                  46m   80Mi    
+audits-api-dc6989876-5hs8m                  44m   79Mi    
+audits-mongo-0                              64m   188Mi   
+k6-audits-1797211792                        33m   77Mi    
+audits-api   Deployment/audits-api   cpu: 67%/60%   2     4     2     34m
+2026-12-14T01:38:40Z
+audits-api-dc6989876-4tf4d                  40m   81Mi    
+audits-api-dc6989876-5hs8m                  44m   80Mi    
+audits-api-dc6989876-5pq97                  65m   64Mi    
+audits-mongo-0                              63m   197Mi   
+k6-audits-1797211792                        27m   84Mi    
+audits-api   Deployment/audits-api   cpu: 45%/60%   2     4     3     34m
+2026-12-14T01:38:55Z
+audits-api-dc6989876-4tf4d                  40m   80Mi    
+audits-api-dc6989876-5hs8m                  45m   78Mi    
+audits-api-dc6989876-5pq97                  2m    64Mi    
+audits-mongo-0                              66m   205Mi   
+k6-audits-1797211792                        27m   83Mi    
+audits-api   Deployment/audits-api   cpu: 42%/60%   2     4     3     35m
+2026-12-14T01:39:10Z
+audits-api-dc6989876-4tf4d                  42m   80Mi    
+audits-api-dc6989876-5hs8m                  45m   79Mi    
+audits-api-dc6989876-5pq97                  2m    64Mi    
+audits-mongo-0                              69m   207Mi   
+k6-audits-1797211792                        28m   84Mi    
+audits-api   Deployment/audits-api   cpu: 29%/60%   2     4     3     35m
+2026-12-14T01:39:25Z
+audits-api-dc6989876-4tf4d                  40m   81Mi    
+audits-api-dc6989876-5hs8m                  46m   80Mi    
+audits-api-dc6989876-5pq97                  2m    64Mi    
+audits-mongo-0                              60m   206Mi   
+k6-audits-1797211792                        28m   91Mi    
+audits-api   Deployment/audits-api   cpu: 29%/60%   2     4     3     35m
+2026-12-14T01:39:41Z
+audits-api-dc6989876-4tf4d                  43m   81Mi    
+audits-api-dc6989876-5hs8m                  44m   79Mi    
+audits-mongo-0                              69m   207Mi   
+k6-audits-1797211792                        29m   79Mi    
+audits-api   Deployment/audits-api   cpu: 29%/60%   2     4     3     35m
+2026-12-14T01:39:56Z
+audits-api-dc6989876-4tf4d                  44m   81Mi    
+audits-api-dc6989876-5hs8m                  45m   79Mi    
+audits-mongo-0                              67m   203Mi   
+k6-audits-1797211792                        31m   92Mi    
+audits-api   Deployment/audits-api   cpu: 43%/60%   2     4     2     36m
+2026-12-14T01:40:11Z
+audits-api-dc6989876-4tf4d                  41m   82Mi    
+audits-api-dc6989876-5hs8m                  46m   79Mi    
+audits-mongo-0                              66m   202Mi   
+k6-audits-1797211792                        28m   96Mi    
+audits-api   Deployment/audits-api   cpu: 43%/60%   2     4     2     36m
+2026-12-14T01:40:26Z
+audits-api-dc6989876-4tf4d                  42m   80Mi    
+audits-api-dc6989876-5hs8m                  44m   79Mi    
+audits-mongo-0                              67m   203Mi   
+k6-audits-1797211792                        29m   102Mi   
+audits-api   Deployment/audits-api   cpu: 43%/60%   2     4     2     36m
+2026-12-14T01:40:41Z
+audits-api-dc6989876-4tf4d                  40m   82Mi    
+audits-api-dc6989876-5hs8m                  45m   80Mi    
+audits-mongo-0                              67m   203Mi   
+k6-audits-1797211792                        29m   81Mi    
+audits-api   Deployment/audits-api   cpu: 42%/60%   2     4     2     36m
+2026-12-14T01:40:56Z
+audits-api-dc6989876-4tf4d                  43m   81Mi    
+audits-api-dc6989876-5hs8m                  45m   80Mi    
+audits-mongo-0                              71m   193Mi   
+k6-audits-1797211792                        28m   86Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     37m
+2026-12-14T01:41:11Z
+audits-api-dc6989876-4tf4d                  42m   81Mi    
+audits-api-dc6989876-5hs8m                  46m   77Mi    
+audits-mongo-0                              66m   193Mi   
+k6-audits-1797211792                        28m   85Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     37m
+2026-12-14T01:41:26Z
+audits-api-dc6989876-4tf4d                  42m   80Mi    
+audits-api-dc6989876-5hs8m                  46m   77Mi    
+audits-mongo-0                              70m   193Mi   
+k6-audits-1797211792                        29m   86Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     37m
+2026-12-14T01:41:41Z
+audits-api-dc6989876-4tf4d                  42m   80Mi    
+audits-api-dc6989876-5hs8m                  46m   77Mi    
+audits-mongo-0                              63m   198Mi   
+k6-audits-1797211792                        28m   86Mi    
+audits-api   Deployment/audits-api   cpu: 44%/60%   2     4     2     37m
+2026-12-14T01:41:56Z
+audits-api-dc6989876-4tf4d                  41m   81Mi    
+audits-api-dc6989876-5hs8m                  44m   77Mi    
+audits-mongo-0                              67m   199Mi   
+k6-audits-1797211792                        28m   87Mi    
+audits-api   Deployment/audits-api   cpu: 42%/60%   2     4     2     38m
+2026-12-14T01:42:11Z
+audits-api-dc6989876-4tf4d                  40m   81Mi    
+audits-api-dc6989876-5hs8m                  46m   78Mi    
+audits-mongo-0                              69m   199Mi   
+k6-audits-1797211792                        26m   86Mi    
+audits-api   Deployment/audits-api   cpu: 43%/60%   2     4     2     38m
+2026-12-14T01:42:26Z
+audits-api-dc6989876-4tf4d                  42m   80Mi    
+audits-api-dc6989876-5hs8m                  44m   79Mi    
+audits-mongo-0                              87m   216Mi   
+k6-audits-1797211792                        28m   81Mi    
+audits-api   Deployment/audits-api   cpu: 43%/60%   2     4     2     38m
+2026-12-14T01:42:42Z
+audits-api-dc6989876-4tf4d                  52m   80Mi    
+audits-api-dc6989876-5hs8m                  62m   79Mi    
+audits-mongo-0                              83m   216Mi   
+k6-audits-1797211792                        56m   83Mi    
+audits-api   Deployment/audits-api   cpu: 57%/60%   2     4     2     38m

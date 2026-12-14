@@ -1,8 +1,8 @@
 # Pruebas de carga de Auditorías (k6)
 
-Preparó: Emiliano. Ejecuta y firma el reporte formal: Juan Ake. Métricas/paneles: Juan Felipe.
-**Aquí no hay resultados de medición.** Los números del SLO son una propuesta hasta que
-se acuerden (sección 3).
+Preparó: Emiliano. Mediciones: Juan Ake (exploratoria) y Emiliano (formal). Métricas/paneles: Juan Felipe.
+Este archivo explica cómo correr las pruebas; los resultados están en
+[docs/reporte_rendimiento.md](../docs/reporte_rendimiento.md).
 
 ## Por qué k6
 
@@ -47,22 +47,26 @@ cada resumen lo indica.
 | `eventos_sin_confirmar` | eventos que agotaron reintentos sin 201/200 |
 | `http_req_duration` | latencia de cliente, etiquetada `fase`, `tipo` (escritura/lectura), `origen`, `name`, `escalon` |
 
-## 3. SLO (acordar ANTES de medir)
+## 3. SLO (acordados ANTES de medir)
 
-Especificación versionada: [`slo/slos-v1.json`](slo/slos-v1.json), estado **propuesto**.
+Especificación versionada: [`slo/slos-v1.json`](slo/slos-v1.json), estado **acordado** el
+13-dic-2026 (Emiliano, Juan Ake, Juan Felipe) sin cambiar las cifras propuestas el 12-dic.
 El script lee de ahí umbrales y condiciones; no hay cifras duplicadas en el código.
 
-| SLO | Umbral propuesto | Condiciones propuestas |
+| SLO | Umbral | Condiciones |
 |---|---|---|
 | SLO-1 latencia | p95 < 300 ms en fase sostenida, endpoints de negocio | 40 rps, 1 m calentamiento + 2 m rampa + 10 m sostenida, mezcla 60 % escritura (20/20/20) / 40 % lectura, ≥ 20 000 documentos previos, Kind del equipo, k6 en el cluster |
 | SLO-2 errores | tasa_5xx < 1 % en fase sostenida | mismas |
 
 Validez de la corrida (no son SLO): `errores_fixture == 0`, `errores_negocio == 0`, transporte < 1 %.
 
-Para acordar: Juan Ake y Juan Felipe hacen una corrida **exploratoria**
-(`PERMITIR_SLO_PROPUESTO=1`) y la de estrés, ajustan cifras si hace falta y cambian en el JSON
-`estado: "acordado"`, `acordado_por`, `fecha_acuerdo`, en un commit anterior a la medición
-formal. Cambiar cifras después de medir requiere `slos-v2.json` y una medición nueva.
+Por qué estos valores: Auditoría está en el camino de escritura de tres módulos, así que una
+latencia alta se suma a la de cada operación de negocio; 300 ms de p95 deja margen dentro de un
+presupuesto típico de 1 s por operación del usuario. 40 rps es varias veces el tráfico esperado
+de un grupo escolar con tres emisores y deja ver la cola de latencia. Un 1 % de 5xx equivale a
+perder como máximo 1 de cada 100 eventos sin reintento: con los reintentos idempotentes de los
+emisores no se pierde ninguno. Cambiar cifras después de medir requiere `slos-v2.json` y una
+medición nueva.
 El perfil `base` se niega a correr con un SLO no acordado salvo `PERMITIR_SLO_PROPUESTO=1`,
 y el resumen marca la corrida como **NO formal** si el SLO no está acordado o si se
 cambió alguna condición por variable de entorno.
@@ -85,9 +89,9 @@ Otras variables: `BASE_URL`, `TASA`, `CALENTAMIENTO`, `RAMPA`, `SOSTENIDA`, `MEZ
 
 Credenciales: copiar `credenciales.example.json` a `credenciales.json` (ignorado por Git)
 con tokens de **prueba** emitidos por el verificador acordado con Kevin. Cada token debe
-corresponder a su `actor_id` y módulo (la API rechaza lo contrario). **PENDIENTE**: hoy la
-API falla cerrado (503) con cualquier token porque el verificador no está integrado, así
-que `setup()` aborta; la medición depende de esa integración.
+corresponder a su `actor_id` y módulo (la API rechaza lo contrario). En el Kind de pruebas,
+`backend/audits/k8s/demo.sh` genera el par de claves y `credenciales.json` en
+`$AUDITS_STATE_DIR/secretos/` (fuera de Git): usar `CREDENCIALES_FILE=$AUDITS_STATE_DIR/secretos/credenciales.json`.
 
 ```bash
 # Desde la raíz del repo. MODO=cluster ejecuta k6 en un pod (no mide el port-forward).
@@ -119,7 +123,7 @@ nodos, imagen/réplicas/recursos de `audits-api`, HPA, `kubectl top`).
 |---|---|---|
 | Eliminar un pod de API | `kubectl -n proyecto-final delete pod -l app=audits-api --wait=false` (uno a la vez: `... delete pod <nombre>`) | `tasa_5xx`, transporte y `eventos_sin_confirmar` ≈ 0; datos conservados |
 | Rollout | `bash backend/audits/ci/render.sh --sha <nuevo SHA> \| kubectl apply -f -` y `kubectl rollout status deploy/audits-api` | sin errores durante el rollout |
-| Mongo caído y recuperación | escalar/eliminar el pod de Mongo según el runbook de Juan Ake | 503 controlados, reintentos, tiempo hasta recuperar |
+| Mongo caído y recuperación | `MONGO_STS=audits-mongo bash kubernetes/audits/observabilidad/probar_alerta_slo.sh --confirmar` (escala Mongo a 0 y lo restaura) | 503 inmediatos (cortocircuito), alerta SLO-2 en firing, recuperación |
 | Auditorías caída vista por un emisor | con los simuladores de Kevin (otra evidencia) | error controlado del emisor |
 
 Interpretación: el resumen dice si los umbrales cumplen; en `estres` muestra p95 y 5xx por
@@ -131,21 +135,21 @@ intervalo; k6 por sí solo no lo determina.
 
 El 11-dic-2026 se validó el script en una Mac arm64 contra la API real con Mongo 7.0 en
 contenedor y un **arnés de identidad de prueba que solo existió en una carpeta temporal**
-(sustituye al verificador pendiente; no se versiona). Lo comprobado:
+(antes de que existiera el verificador de Kevin; no se versiona). Lo comprobado:
 
 - `humo`: 88 peticiones de los 4 escenarios, 32 eventos 201, 0 errores de cualquier clase.
 - Credencial inválida: `setup()` abortó (exit 108) sin medir.
 - `continuo` 40 s pausando Mongo 8 s: 503 clasificados como `tasa_5xx`, 424 reintentos con el
   mismo cuerpo y 1 reintento deduplicado (200, mismo `id_evento`); umbrales en rojo (exit 99).
-  **Observación a investigar en Kind (Eliam/Juan Ake)**: los 503 continuaron ~40 s después de
-  reanudar Mongo, con `WaitQueueTimeoutError` del pool de PyMongo dominando los logs
-  (2 workers, `MONGO_TIMEOUT_MS=2000`, reintentos que suman carga). No es un resultado formal.
+  Esta observación (503 y `WaitQueueTimeoutError` mientras los reintentos saturaban el pool)
+  se confirmó en Kind el 13-dic como cuello de botella y se corrigió con el cortocircuito de
+  `app/disponibilidad.py`: ver el antes y después en `docs/reporte_rendimiento.md`.
 - `estres` corto (10/40/70 rps): tabla por escalón generada; sin incumplimiento en ese rango.
 - `k6 inspect` válido en los cinco perfiles; `base` rechaza un SLO no acordado; una mezcla sin
   los tres orígenes se rechaza.
 
 - `MODO=cluster` en un Kind efímero con la API desplegada por el humo: el pod k6 llegó al
   Service por DNS, pasó `/health` y la verificación de contrato, abortó en el preflight por el
-  503 de autenticación pendiente (exit 108), devolvió los archivos de resultados y se eliminó.
+  503 de autenticación aún no configurada en ese momento (exit 108), devolvió los archivos de resultados y se eliminó.
 
-Contra el Kind del equipo y con tokens reales de prueba: **PENDIENTE** (Juan Ake, tras la integración de Kevin).
+Ejecución contra Kind con tokens de prueba y resultados formales: [docs/reporte_rendimiento.md](../docs/reporte_rendimiento.md).

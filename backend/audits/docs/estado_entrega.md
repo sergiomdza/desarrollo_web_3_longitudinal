@@ -1,69 +1,61 @@
 # Estado de la entrega — matriz de requisitos (equipo 1, Auditorías)
 
-Coordina: Juan Felipe. Cada responsable confirma su fila y aporta su evidencia; esta matriz no
-sustituye sus documentos. Revisión: 13-dic-2026 sobre `equipo_1_final` (commit base `6e6720b` +
-cambios locales de observabilidad sin commit al momento de escribir).
+Revisión: 13-dic-2026 (corridas en UTC del 14-dic), rama `equipo_1_final`.
+Entorno de la verificación integral: Kind `kind-audits-emiliano` (Apple M5, 10 CPU, 24 GB;
+Docker 10 CPU / 7.75 GiB), levantado desde cero con `backend/audits/k8s/` según el README.
+Evidencias: [`evidencias/emiliano_2026-12-13/`](../evidencias/emiliano_2026-12-13/) y
+[`evidencias/juan_ake_2026-12-13/`](../evidencias/juan_ake_2026-12-13/).
 
-**Estados**: `DEMOSTRADO` = ejecutado en el entorno que pide el requisito, con evidencia guardada ·
-`PROBADO LOCAL` = implementado y verificado fuera del Kind del equipo (pruebas, procesos locales) ·
-`IMPLEMENTADO` = existe, sin ejecución verificada · `PENDIENTE` = falta implementación o ejecución.
+**Estados**:
+- `DEMOSTRADO`: se ejecutó en el entorno que pide el requisito y la evidencia está guardada.
+- `PARCIAL`: hay ejecución, pero falta algo que se indica en la fila.
+- `EXTERNO`: depende de otro equipo o del profesor.
+
 Nada se marca cumplido solo por tener archivos.
 
 ## Base (85)
 
-| Requisito | Responsable | Archivo | Comando | Evidencia | Estado |
-|---|---|---|---|---|---|
-| Rama del equipo, commits de los 5 con mensajes descriptivos | todos | historial de `equipo_1_final` | `git log --format='%an %s' origin/main..equipo_1_final` | — | PENDIENTE: commits de cada integrante y push autorizado |
-| Estructura mínima: app/, k8s/, contrato/openapi.yaml, carga/, README | todos | `backend/audits/` | `ls backend/audits` | — | PENDIENTE: falta `backend/audits/k8s/` (Juan Ake; fuente única de manifiestos) |
-| Contrato OpenAPI versionado = API real | Kevin | `contrato/openapi.yaml` | `poetry run python -m contrato.sincronizar --verificar` | `docs/integracion.md` §6 | PROBADO LOCAL (idéntico tras los cambios de observabilidad, 13-dic) |
-| Recibir eventos de ≥ 3 módulos y consulta filtrable por módulo y actor | Eliam | `app/routers/auditorias.py`, `app/repository.py` | `poetry run pytest` | `docs/api_mongodb.md`, `evidencias/integracion_local_2026-12-12/` | PROBADO LOCAL (procesos separados, simulador → Auditorías); Kind PENDIENTE |
-| Timeouts explícitos, direcciones por ConfigMap/DNS, X-Request-Id propagado, error controlado 502/503/504 + log ERROR | Kevin | `simuladores/`, `app/correlacion.py`, `app/database.py` | `poetry run python -m simuladores.demo_local` | `evidencias/integracion_local_2026-12-12/` | PROBADO LOCAL (simuladores); emisores reales de otros equipos PENDIENTE (fuera de nuestro control) |
-| Workflow: Poetry → lint → pytest → build → Trivy → publicar; falla bloquea | Emiliano | `.github/workflows/cicd_equipo_1_audits.yaml` | push a `equipo_1_final` | `docs/calidad_cicd.md` | IMPLEMENTADO; run exitoso y fallido en Actions PENDIENTE |
-| ≥ 10 pytest con 404, 422 y dependencia fallida (mock); cobertura ≥ 70 % | Emiliano (+ todos) | `tests/` | `poetry run pytest -m 'not integration' --cov` | 173 pasaron, cobertura 88.95 % (13-dic, contenedor Linux, Py 3.14.6) | PROBADO LOCAL; con Mongo de integración en este entorno: 21 omitidas (sin Docker Hub); CI PENDIENTE |
-| Trivy CRITICAL corregibles | Emiliano | workflow | Actions | — | PENDIENTE (run) |
-| Imagen por SHA, Deployment sin `latest` | Emiliano / Juan Ake | `ci/render.sh`; `kubernetes/audits/backend_deployment.yaml` aún dice `main-latest` | `bash ci/render.sh --sha <sha>` | — | PENDIENTE: manifiesto final con SHA (Juan Ake) |
-| Probes /health, requests/limits justificados, Secret/ConfigMap, > 1 réplica, datos al recrear pod | Juan Ake | `backend/audits/k8s/` (por crear) | `kubectl describe deploy audits-api` | — | PENDIENTE: limits sin medir; probes existen en el manifiesto previo |
-| 2 métricas de negocio, labels acotados | Juan Felipe | `app/observabilidad.py` | `poetry run pytest tests/test_observabilidad.py` | 4 contadores, ≤ 56 series; 20 pruebas | PROBADO LOCAL; captura en Kind PENDIENTE |
-| Métricas salientes (exento) documentado | Juan Felipe | `docs/observabilidad.md` §5 | — | — | IMPLEMENTADO (documentado); aceptación del profesor PENDIENTE |
-| Dashboard con negocio, dependencias y SLO (p95 y 5xx) filtrado por app | Juan Felipe | `kubernetes/audits/grafana/audits-dashboard.json` | `bash kubernetes/audits/importar_dashboard_audits.sh` | 31 consultas ejecutadas en ensayo local con Prometheus/Loki reales | PROBADO LOCAL (consultas); importación en Grafana del Kind y captura durante carga PENDIENTE |
-| Loki: una petición en ≥ 2 servicios con su request_id | Juan Felipe + Kevin | `kubernetes/audits/observabilidad/rastrear_request_id.sh`, `alloy-simuladores.yaml` | `bash kubernetes/audits/observabilidad/rastrear_request_id.sh` | archivo jsonl local de Kevin (12-dic, no Loki); ensayo local con Loki real (13-dic) | PROBADO LOCAL; captura en el Loki del Kind PENDIENTE |
-| Logs de fallas JSON con causa, nivel y sin credenciales | Juan Felipe / Kevin | `app/logging_config.py`, `app/main.py`, simuladores | `pytest tests/test_observabilidad.py tests/test_correlacion.py` | pruebas sin credenciales en logs | PROBADO LOCAL |
-| Carga: k6 en carga/, mezcla lecturas/escrituras, fases | Emiliano | `carga/` | `bash carga/run_k6.sh` | `carga/README.md` §7 (validación del script) | IMPLEMENTADO; corrida en Kind PENDIENTE |
-| ≥ 2 SLO definidos **antes** de medir | Emiliano, Juan Ake, Juan Felipe | `carga/slo/slos-v1.json` (estado `propuesto`) | — | — | PENDIENTE: acuerdo y firma (`estado: acordado`) |
-| Ejecución en Kind: resultado, dashboard durante la prueba, CPU/memoria, reporte (¿cumple?, ¿con qué carga deja de cumplir?, ¿qué satura primero?), hardware | Juan Ake (+ Emiliano, Juan Felipe) | `carga/resultados/` → `evidencias/` | `run_k6.sh`, `consultar_slo.sh <ini> <fin>` | — | PENDIENTE |
-| README completo (descripción, endpoints, integraciones, arranque desde cero con observabilidad, pruebas, SLO, runbook, integrantes) | todos (coordina Juan Felipe) | `backend/audits/README.md` | — | — | IMPLEMENTADO parcial; arranque final depende de `k8s/` |
-| Runbook por falla probable con panel/consulta y acción | Juan Felipe | `docs/runbook.md` | — | — | IMPLEMENTADO; recorrido en Kind PENDIENTE |
-| Ensayo de incidente (10 min) y defensa oral | todos (dinámica: Juan Felipe) | `docs/ensayo_incidente.md` | — | — | PENDIENTE (rondas reales) |
-| Word de evidencias en Teams | todos (integra Juan Felipe) | `evidencias/Evidencias_Auditorias_equipo1_BORRADOR.docx` | — | borrador con huecos marcados | PENDIENTE: capturas reales; no se sube a Teams sin indicación |
+| Requisito | Responsable | Evidencia | Estado |
+|---|---|---|---|
+| Rama del equipo con commits de los 5 integrantes | todos | `git log --format=%an origin/main..equipo_1_final`: Eliam28, Emiliano, JUANITEZ123 (Juan Ake), Juan Felipe Cervantes, Kevin Garabita | DEMOSTRADO |
+| Estructura: app/, k8s/, contrato/openapi.yaml, carga/, README | todos | `backend/audits/` | DEMOSTRADO |
+| Contrato OpenAPI = API real | Kevin | `poetry run python -m contrato.sincronizar --verificar`; prueba de contrato en `tests/` | DEMOSTRADO |
+| Recibir eventos de ≥ 3 módulos y consulta filtrable por módulo y actor | Eliam | `integracion/normal.json`: 3 simuladores en pods distintos → Auditorías por DNS del Service | DEMOSTRADO (los emisores son simuladores; ver la fila EXTERNO más abajo) |
+| Timeouts, direcciones por ConfigMap/DNS, X-Request-Id, error controlado 502/503/504 + log ERROR | Kevin / Juan Felipe | `integracion/caida.json` (Auditorías a 0 → 503 controlado en el emisor), `traza_request_id/` | DEMOSTRADO |
+| Workflow Poetry → lint → pytest → build → Trivy → publicar; una falla bloquea | Emiliano | runs [49188826105](https://github.com/sergiomdza/desarrollo_web_3_longitudinal/actions/runs/49188826105) (éxito) y [49189449029](https://github.com/sergiomdza/desarrollo_web_3_longitudinal/actions/runs/49189449029) (falla, no publica) | DEMOSTRADO |
+| ≥ 10 pytest con 404, 422 y dependencia fallida; cobertura ≥ 70 % | Emiliano (+ todos) | CI: 199 pruebas, 95.50 %. Local con los cambios del cortocircuito: 186 passed, 21 skipped sin Mongo | DEMOSTRADO |
+| Trivy sin CRITICAL corregibles | Emiliano | run 49188826105: 0 CRITICAL | DEMOSTRADO |
+| Imagen etiquetada por SHA, Deployment sin `latest` | Emiliano / Juan Ake | `k8s/api.yaml`, `ci/render.sh`, `desplegar.sh --sha` | DEMOSTRADO |
+| Probes /health, requests/limits justificados, Secret/ConfigMap, > 1 réplica, datos al recrear el pod | Juan Ake | `kubectl describe deploy audits-api` (captura); [reporte](reporte_rendimiento.md); PVC retenido | DEMOSTRADO |
+| 2 métricas de negocio con labels acotados | Juan Felipe | `app/observabilidad.py`; panel del dashboard durante la carga | DEMOSTRADO |
+| Métricas salientes (exento: Auditorías no llama a otros módulos) | Juan Felipe | `docs/observabilidad.md` §5 | EXTERNO: falta que el profesor acepte la exención |
+| Dashboard con negocio, dependencias y SLO (p95 y 5xx) | Juan Felipe | capturas de Grafana durante la base formal | DEMOSTRADO |
+| Loki: una petición en ≥ 2 servicios con su request_id | Juan Felipe / Kevin | `traza_request_id/` + captura de Explore | DEMOSTRADO |
+| Logs de fallas en JSON con causa y nivel, sin credenciales | Juan Felipe / Kevin | `mongo_caido_*/loki_muestra_errores.json` | DEMOSTRADO |
+| k6 en carga/ con lecturas y escrituras, por fases | Emiliano | `carga/` | DEMOSTRADO |
+| ≥ 2 SLO definidos **antes** de medir | Emiliano, Juan Ake, Juan Felipe | `carga/slo/slos-v1.json` en estado `acordado` (commit `f97fa36`, previo a la base formal) | DEMOSTRADO |
+| Carga en Kind: resultado, dashboard durante la prueba, CPU/memoria, reporte y hardware | Emiliano / Juan Ake | `k6/base-formal/`: p95 13.75 ms, 0 % 5xx a 40 rps. Estrés: cumple hasta 300 rps, falla desde 350; satura MongoDB primero ([reporte](reporte_rendimiento.md)) | DEMOSTRADO |
+| README completo (arranque desde cero con observabilidad, integraciones, pruebas, SLO, runbook, integrantes) | todos | `backend/audits/README.md` | DEMOSTRADO (comandos verificados en Kind) |
+| Runbook por falla probable | Juan Felipe | `docs/runbook.md`; el caso "Mongo caído" se recorrió en Kind | DEMOSTRADO |
+| Ensayo de incidente y defensa oral | todos | `docs/ensayo_incidente.md` | PENDIENTE: es presencial |
+| Documento de evidencias (Word) | todos | Se entrega fuera de Git (Teams); contiene las capturas reales del 13-dic | DEMOSTRADO |
 
 ## Extras (15)
 
-| Extra | Responsable | Archivo | Comando | Evidencia | Estado |
-|---|---|---|---|---|---|
-| Reintentos con espera creciente / degradación controlada | Kevin | `simuladores/cliente_auditorias.py` | `simuladores.demo_local` | `evidencias/integracion_local_2026-12-12/` | PROBADO LOCAL en simuladores; Auditorías no tiene llamadas salientes que reintentar. Aceptación del profesor PENDIENTE |
-| Autenticación con token emitido por Usuarios | Kevin | `app/autenticacion.py` | — | `docs/integracion.md` §3 | PENDIENTE: el token real de Usuarios hoy no es compatible; el emisor de prueba no acredita el extra |
-| Humo en Kind efímero dentro del pipeline | Emiliano | `ci/smoke_kind.sh` | Actions | — | IMPLEMENTADO; run PENDIENTE |
-| HPA con subida y bajada | Juan Ake | — | — | — | PENDIENTE |
-| Rollout sin errores bajo tráfico continuo | Juan Ake | — | `PERFIL=continuo` + `ci/render.sh` | — | PENDIENTE |
-| Alerta Grafana ligada a SLO que se dispara de verdad | Juan Felipe (+ Juan Ake) | `kubernetes/audits/grafana/alertas/audits-slo-reglas.json`, `kubernetes/audits/observabilidad/probar_alerta_slo.sh` | `bash kubernetes/audits/observabilidad/probar_alerta_slo.sh --confirmar` | ensayo local: regla equivalente en Prometheus pasó a firing y se recuperó (no es Grafana ni Kind) | PENDIENTE: disparo y recuperación en el Grafana del Kind |
-| Cuello de botella corregido (antes/después) | Juan Ake / Eliam | — | — | — | PENDIENTE |
-| Carga con dependencia caída y recuperación | Juan Ake / Emiliano | `carga/` (`PERFIL=continuo`) | — | validación del script 11-dic (no formal) | PENDIENTE; equivalencia "dependencia = MongoDB" a confirmar con el profesor |
-
-## Evidencias del Word: qué falta capturar
-
-| # | Captura | Quién | Cómo |
+| Extra | Responsable | Evidencia | Estado |
 |---|---|---|---|
-| 1 | Pipeline exitoso con todos los pasos y publicación | Emiliano | GitHub Actions del push a `equipo_1_final` |
-| 2 | Pipeline fallido que no publica | Emiliano | `docs/calidad_cicd.md` (procedimiento de corrida fallida) |
-| 3 | Integración exitosa simulador → Auditorías (201) | Kevin | `python -m simuladores.escenarios normal` en Kind |
-| 4 | Error controlado con dependencia caída (simulador con Auditorías a 0; API con Mongo a 0) | Kevin / Juan Felipe | escenarios `caida`; `probar_alerta_slo.sh` |
-| 5 | Pods, probes, recursos (y HPA) | Juan Ake | `kubectl get pods,deploy,hpa`, `kubectl describe deploy audits-api` |
-| 6 | Dashboard con negocio, dependencias y SLO **durante la carga** | Juan Felipe | Grafana `audits-api` en la ventana de la corrida formal |
-| 7 | Loki con dos servicios y el mismo request_id | Juan Felipe / Kevin | `rastrear_request_id.sh` + Explore con `consulta_logql.txt` |
-| 8 | Resultado de k6 y reporte de SLO | Juan Ake / Emiliano | `resumen.md` de la corrida + `consultar_slo.sh` |
-| 9 | Alerta en firing y recuperada (extra) | Juan Felipe / Juan Ake | `probar_alerta_slo.sh` + Alerting → historial |
-| 10 | Estructura de archivos | cualquiera | `tree -L 2 backend/audits` |
+| Carga con dependencia caída y recuperación | Emiliano / Juan Ake | `k6/mongo-caido-antes/` (54.28 % de errores de transporte) frente a `k6/mongo-caido-despues/` (0.011 %, 503 controlado); recuperación sin reiniciar la API | DEMOSTRADO; EXTERNO: falta que el profesor acepte MongoDB como "dependencia" |
+| Cuello de botella corregido con antes/después | Emiliano | cortocircuito `app/disponibilidad.py`: errores de transporte 54.28 % → 0.011 % con Mongo caído. Un ajuste posterior se midió, empeoró el estrés y se revirtió ([reporte](reporte_rendimiento.md)) | DEMOSTRADO |
+| Alerta Grafana ligada al SLO, disparada de verdad | Juan Felipe | `mongo_caido_despues_alerta/`: pending → firing → Normal + captura del historial | DEMOSTRADO |
+| Humo en Kind efímero dentro del pipeline | Emiliano | run 49188826105 (amd64 y arm64) | DEMOSTRADO |
+| HPA con subida y bajada | Juan Ake | `juan_ake_2026-12-13/hpa/` (2→4→3→2); en el estrés del 13-dic subió de 2 a 4 | DEMOSTRADO |
+| Rollout sin errores bajo tráfico continuo | Juan Ake | `juan_ake_2026-12-13/rollout/`: 6 327 requests, 0 errores | DEMOSTRADO |
+| Reintentos con espera creciente | Kevin | `simuladores/cliente_auditorias.py`; reintentos visibles en `integracion/caida.json` | DEMOSTRADO (en los emisores simulados) |
+| Token emitido por Usuarios | Kevin | `app/autenticacion.py`, `docs/integracion.md` §3 | EXTERNO: el token real de Usuarios todavía no es compatible |
 
-No afirmar "100 % cumplido" mientras haya filas PENDIENTE: faltan ejecuciones en Actions y en el
-Kind del equipo, la aceptación de equivalencias para Auditorías (simuladores, exención, dependencia
-= MongoDB) y la integración/token del proveedor real.
+## Qué no depende de este repositorio
+
+- Los emisores reales (Usuarios, Productos, Préstamos) se representan con simuladores, cuyo contrato está versionado.
+- El JWT del módulo Usuarios real.
+- Que el profesor acepte dos equivalencias: la exención de métricas salientes y MongoDB como "dependencia caída".
+- Que cada integrante repita el arranque desde cero en su máquina; el checklist está en el README.

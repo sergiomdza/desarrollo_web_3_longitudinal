@@ -1,0 +1,823 @@
+{
+  "tipo_evidencia": "simulador -> Auditorías (tokens del emisor de PRUEBA, no de Usuarios real)",
+  "escenario": "normal",
+  "inicio_utc": "2026-12-14T01:03:22+00:00",
+  "urls": {
+    "auditorias": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+    "usuarios": "http://simulador-usuarios.proyecto-final.svc.cluster.local:8080",
+    "productos": "http://simulador-productos.proyecto-final.svc.cluster.local:8080",
+    "prestamos": "http://simulador-prestamos.proyecto-final.svc.cluster.local:8080"
+  },
+  "pasos": [
+    {
+      "paso": "health-auditorias",
+      "destino": "auditorias GET /health",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-health-auditorias",
+      "request_id_eco": "esc-20261214T010322-health-auditorias",
+      "respuesta": {
+        "status": "workflow funcionando correctamente"
+      }
+    },
+    {
+      "paso": "health-usuarios",
+      "destino": "usuarios GET /health",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-health-usuarios",
+      "request_id_eco": "esc-20261214T010322-health-usuarios",
+      "respuesta": {
+        "status": "ok",
+        "simulacion": true,
+        "servicio": "simulador-usuarios"
+      }
+    },
+    {
+      "paso": "health-productos",
+      "destino": "productos GET /health",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-health-productos",
+      "request_id_eco": "esc-20261214T010322-health-productos",
+      "respuesta": {
+        "status": "ok",
+        "simulacion": true,
+        "servicio": "simulador-productos"
+      }
+    },
+    {
+      "paso": "health-prestamos",
+      "destino": "prestamos GET /health",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-health-prestamos",
+      "request_id_eco": "esc-20261214T010322-health-prestamos",
+      "respuesta": {
+        "status": "ok",
+        "simulacion": true,
+        "servicio": "simulador-prestamos"
+      }
+    },
+    {
+      "paso": "usuarios-crear",
+      "destino": "usuarios POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-usuarios-crear",
+      "request_id_eco": "esc-20261214T010322-usuarios-crear",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-usuarios",
+        "request_id": "esc-20261214T010322-usuarios-crear",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "usuario-sim-5",
+          "estado": "creado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "ecce827e-5117-4f0d-92b7-395297a125eb",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "fda8ee10-180c-4272-baa0-80d9f4829269",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "usuarios-cambiar_rol",
+      "destino": "usuarios POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-usuarios-cambiar_rol",
+      "request_id_eco": "esc-20261214T010322-usuarios-cambiar_rol",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-usuarios",
+        "request_id": "esc-20261214T010322-usuarios-cambiar_rol",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "usuario-sim-4",
+          "estado": "rol_cambiado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "d762376d-eaf6-419e-83fd-eb158ebf35fa",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "ba2e44f0-e344-4cf1-b887-39f6807fef02",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "usuarios-eliminar",
+      "destino": "usuarios POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-usuarios-eliminar",
+      "request_id_eco": "esc-20261214T010322-usuarios-eliminar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-usuarios",
+        "request_id": "esc-20261214T010322-usuarios-eliminar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "usuario-sim-3",
+          "estado": "eliminado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "d059b2ba-d73c-46b2-8b7d-d07b95483d86",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "6bd73b10-3662-49b5-9729-27360018b132",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "productos-crear",
+      "destino": "productos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-productos-crear",
+      "request_id_eco": "esc-20261214T010322-productos-crear",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-productos",
+        "request_id": "esc-20261214T010322-productos-crear",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "producto-sim-6",
+          "estado": "creado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "efcb83e9-1970-41a7-ba69-8edba96701f3",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "7ff5ef19-507c-47ae-af50-fe0e21cecb43",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "productos-modificar",
+      "destino": "productos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-productos-modificar",
+      "request_id_eco": "esc-20261214T010322-productos-modificar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-productos",
+        "request_id": "esc-20261214T010322-productos-modificar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "producto-sim-1",
+          "estado": "modificado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "359540ab-0048-4630-a90b-5b8e3132b571",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "c346e4b6-61c3-410c-a126-51720e3c48ea",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "productos-eliminar",
+      "destino": "productos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-productos-eliminar",
+      "request_id_eco": "esc-20261214T010322-productos-eliminar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-productos",
+        "request_id": "esc-20261214T010322-productos-eliminar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "producto-sim-1",
+          "estado": "eliminado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "2301d863-fa61-44d9-9c43-4a26ecf9ec63",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "b651e7ae-2c5c-4559-a3a8-b05be0b20a00",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "prestamos-solicitar",
+      "destino": "prestamos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-prestamos-solicitar",
+      "request_id_eco": "esc-20261214T010322-prestamos-solicitar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-prestamos",
+        "request_id": "esc-20261214T010322-prestamos-solicitar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "prestamo-sim-4",
+          "estado": "solicitado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "c6cf8f86-44cf-4149-9ae7-0522a445a9c7",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "1300b7d6-d2f4-4378-b1ae-df5f23c92f92",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "prestamos-aprobar",
+      "destino": "prestamos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-prestamos-aprobar",
+      "request_id_eco": "esc-20261214T010322-prestamos-aprobar",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-prestamos",
+        "request_id": "esc-20261214T010322-prestamos-aprobar",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "prestamo-sim-1",
+          "estado": "aprobado"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "b7efe094-ba26-457b-8558-da39b1ec5e8d",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "1f4d8764-fa1e-44a7-96ee-e8d76fba7023",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "prestamos-devolver",
+      "destino": "prestamos POST /simulacion/operaciones",
+      "esperado": [
+        201
+      ],
+      "obtenido": 201,
+      "ok": true,
+      "request_id": "esc-20261214T010322-prestamos-devolver",
+      "request_id_eco": "esc-20261214T010322-prestamos-devolver",
+      "respuesta": {
+        "simulacion": true,
+        "servicio": "simulador-prestamos",
+        "request_id": "esc-20261214T010322-prestamos-devolver",
+        "negocio": {
+          "simulacion": true,
+          "aplicado": true,
+          "recurso_id": "prestamo-sim-1",
+          "estado": "devuelto"
+        },
+        "auditoria": {
+          "entregada": true,
+          "pendiente": false,
+          "id_evento": "c3965f75-1076-427c-a28a-c2a411cc18d3",
+          "intentos": 1,
+          "estado_http": 201,
+          "esperas_s": [],
+          "auditoria_id": "aac20c62-5522-48d4-bcdd-95c956923ec5",
+          "nuevo": true
+        }
+      }
+    },
+    {
+      "paso": "get-filtros-autorizado",
+      "destino": "auditorias GET /auditorias?modulo=prestamos&actor_id=encargado-sim-1&accion=aprobar&limit=5",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-get-filtros-autorizado",
+      "request_id_eco": "esc-20261214T010322-get-filtros-autorizado",
+      "respuesta": {
+        "resumen": "{\"items\": [{\"id_evento\": \"b7efe094-ba26-457b-8558-da39b1ec5e8d\", \"modulo\": \"prestamos\", \"accion\": \"aprobar\", \"actor_id\": \"encargado-sim-1\", \"recurso_id\": \"prestamo-sim-1\", \"fecha\": \"2026-12-14T01:03:22.279000Z\", \"detalles\": {\"solicitante_id\": \"usuario-sim-12\", \"productos_ids\": [\"producto-sim-27\", \"producto-sim-6\"], \"antes\": {\"estado\": \"solicitado\"}, \"despues\": {\"estado\": \"aprobado\"}, \"simulacion\": true}, \"id\": \"1f4d8764-fa1e-44a7-96ee-e8d76fba7023\", \"registrada_en\": \"2026-12-14T01:03:22.280000Z\", \"version_esquema\": 2}, {\"id_evento\": \"8418c353-dc97-4918-88df-c7e176919ce7\", \"modulo\": \"prestamos\", \"accion\": \"aprobar\", \"actor_id\": \"encargado-sim-1\", \"recurso_id\": \"prestamo-17554\", \"fecha\": \"2026-12-14T01:03:10.157000Z\", \"detalles\": {\"solicitante_id\": \"usuario-1686\", \"productos_ids\": [\"producto-1285\", \"producto-3185\", \"producto-4311\", \"producto-4852\"], \"antes\": {\"estado\": \"solicitado\"}, \"despues\": {\"estado\": \"aprobado\"}, \"referencia\": \"prestamo-17554\"}, \"id\": \"d4780b8c-49eb-488f-8f77-78ed027bfd0b\", \"registrada_en\": \"2026-12-14T01:03:10.159000Z\", \"version_esquema\": 2}, {\"id_evento\": \"6d9ee004-6af7-4211-bf53-8acbdcd7125a\", \"modulo\": \"prestamos\", \"accion\": \"aprobar\", \"actor_id\": \"encargado-sim-1\", \"recurso_id\": \"prestamo-12934\", \"fecha\": \"2026-12-14T01:03:09.781000Z\", \"detalles\": {\"solicitante_id\": \"usuario-1361\", \"productos_ids\": [\"producto-2138\", \"producto-1774\", \"producto-4167\"], \"antes\": {\"estado\": \"solicitado\"}, \"despues\": {\"estado\": \"aprobado\"}, \"referencia\": \"prestamo-12934\"},..."
+      }
+    },
+    {
+      "paso": "get-paginado",
+      "destino": "auditorias GET /auditorias?limit=2&offset=0",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-get-paginado",
+      "request_id_eco": "esc-20261214T010322-get-paginado",
+      "respuesta": {
+        "items": [
+          {
+            "id_evento": "c3965f75-1076-427c-a28a-c2a411cc18d3",
+            "modulo": "prestamos",
+            "accion": "devolver",
+            "actor_id": "encargado-sim-2",
+            "recurso_id": "prestamo-sim-1",
+            "fecha": "2026-12-14T01:03:22.282000Z",
+            "detalles": {
+              "solicitante_id": "usuario-sim-12",
+              "productos_ids": [
+                "producto-sim-27",
+                "producto-sim-6"
+              ],
+              "antes": {
+                "estado": "aprobado"
+              },
+              "despues": {
+                "estado": "devuelto"
+              },
+              "simulacion": true
+            },
+            "id": "aac20c62-5522-48d4-bcdd-95c956923ec5",
+            "registrada_en": "2026-12-14T01:03:22.283000Z",
+            "version_esquema": 2
+          },
+          {
+            "id_evento": "b7efe094-ba26-457b-8558-da39b1ec5e8d",
+            "modulo": "prestamos",
+            "accion": "aprobar",
+            "actor_id": "encargado-sim-1",
+            "recurso_id": "prestamo-sim-1",
+            "fecha": "2026-12-14T01:03:22.279000Z",
+            "detalles": {
+              "solicitante_id": "usuario-sim-12",
+              "productos_ids": [
+                "producto-sim-27",
+                "producto-sim-6"
+              ],
+              "antes": {
+                "estado": "solicitado"
+              },
+              "despues": {
+                "estado": "aprobado"
+              },
+              "simulacion": true
+            },
+            "id": "1f4d8764-fa1e-44a7-96ee-e8d76fba7023",
+            "registrada_en": "2026-12-14T01:03:22.280000Z",
+            "version_esquema": 2
+          }
+        ],
+        "total": 36414,
+        "limit": 2,
+        "offset": 0
+      }
+    },
+    {
+      "paso": "get-por-id",
+      "destino": "auditorias GET /auditorias/aac20c62-5522-48d4-bcdd-95c956923ec5",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-get-por-id",
+      "request_id_eco": "esc-20261214T010322-get-por-id",
+      "respuesta": {
+        "id_evento": "c3965f75-1076-427c-a28a-c2a411cc18d3",
+        "modulo": "prestamos",
+        "accion": "devolver",
+        "actor_id": "encargado-sim-2",
+        "recurso_id": "prestamo-sim-1",
+        "fecha": "2026-12-14T01:03:22.282000Z",
+        "detalles": {
+          "solicitante_id": "usuario-sim-12",
+          "productos_ids": [
+            "producto-sim-27",
+            "producto-sim-6"
+          ],
+          "antes": {
+            "estado": "aprobado"
+          },
+          "despues": {
+            "estado": "devuelto"
+          },
+          "simulacion": true
+        },
+        "id": "aac20c62-5522-48d4-bcdd-95c956923ec5",
+        "registrada_en": "2026-12-14T01:03:22.283000Z",
+        "version_esquema": 2
+      }
+    },
+    {
+      "paso": "get-inexistente-404",
+      "destino": "auditorias GET /auditorias/eef46c5f-cc8d-4dcd-a8c8-3241ca60702b",
+      "esperado": [
+        404
+      ],
+      "obtenido": 404,
+      "ok": true,
+      "request_id": "esc-20261214T010322-get-inexistente-404",
+      "request_id_eco": "esc-20261214T010322-get-inexistente-404",
+      "respuesta": {
+        "detail": "Auditoría no encontrada"
+      }
+    },
+    {
+      "paso": "get-sin-token-401",
+      "destino": "auditorias GET /auditorias",
+      "esperado": [
+        401
+      ],
+      "obtenido": 401,
+      "ok": true,
+      "request_id": "esc-20261214T010322-get-sin-token-401",
+      "request_id_eco": "esc-20261214T010322-get-sin-token-401",
+      "respuesta": {
+        "detail": "Se requiere autenticación"
+      }
+    },
+    {
+      "paso": "get-sin-permiso-403",
+      "destino": "auditorias GET /auditorias",
+      "esperado": [
+        403
+      ],
+      "obtenido": 403,
+      "ok": true,
+      "request_id": "esc-20261214T010322-get-sin-permiso-403",
+      "request_id_eco": "esc-20261214T010322-get-sin-permiso-403",
+      "respuesta": {
+        "detail": "No tiene el permiso requerido"
+      }
+    },
+    {
+      "paso": "post-token-expirado-401",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        401
+      ],
+      "obtenido": 401,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-token-expirado-401",
+      "request_id_eco": "esc-20261214T010322-post-token-expirado-401",
+      "respuesta": {
+        "detail": "Token inválido, expirado o no emitido para Auditorías"
+      }
+    },
+    {
+      "paso": "post-token-firma_ajena-401",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        401
+      ],
+      "obtenido": 401,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-token-firma_ajena-401",
+      "request_id_eco": "esc-20261214T010322-post-token-firma_ajena-401",
+      "respuesta": {
+        "detail": "Token inválido, expirado o no emitido para Auditorías"
+      }
+    },
+    {
+      "paso": "post-token-audiencia_incorrecta-401",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        401
+      ],
+      "obtenido": 401,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-token-audiencia_incorrecta-401",
+      "request_id_eco": "esc-20261214T010322-post-token-audiencia_incorrecta-401",
+      "respuesta": {
+        "detail": "Token inválido, expirado o no emitido para Auditorías"
+      }
+    },
+    {
+      "paso": "post-token-emisor_incorrecto-401",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        401
+      ],
+      "obtenido": 401,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-token-emisor_incorrecto-401",
+      "request_id_eco": "esc-20261214T010322-post-token-emisor_incorrecto-401",
+      "respuesta": {
+        "detail": "Token inválido, expirado o no emitido para Auditorías"
+      }
+    },
+    {
+      "paso": "post-sin-permiso-403",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        403
+      ],
+      "obtenido": 403,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-sin-permiso-403",
+      "request_id_eco": "esc-20261214T010322-post-sin-permiso-403",
+      "respuesta": {
+        "detail": "No tiene el permiso requerido"
+      }
+    },
+    {
+      "paso": "post-suplanta-actor-403",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        403
+      ],
+      "obtenido": 403,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-suplanta-actor-403",
+      "request_id_eco": "esc-20261214T010322-post-suplanta-actor-403",
+      "respuesta": {
+        "detail": "El actor o módulo no corresponde a la identidad autorizada"
+      }
+    },
+    {
+      "paso": "post-suplanta-modulo-403",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        403
+      ],
+      "obtenido": 403,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-suplanta-modulo-403",
+      "request_id_eco": "esc-20261214T010322-post-suplanta-modulo-403",
+      "respuesta": {
+        "detail": "El actor o módulo no corresponde a la identidad autorizada"
+      }
+    },
+    {
+      "paso": "post-evento-invalido-422",
+      "destino": "auditorias POST /auditorias",
+      "esperado": [
+        422
+      ],
+      "obtenido": 422,
+      "ok": true,
+      "request_id": "esc-20261214T010322-post-evento-invalido-422",
+      "request_id_eco": "esc-20261214T010322-post-evento-invalido-422",
+      "respuesta": {
+        "detail": [
+          {
+            "type": "value_error",
+            "loc": [
+              "body"
+            ],
+            "msg": "Value error, La acción no corresponde al módulo indicado"
+          }
+        ]
+      }
+    },
+    {
+      "paso": "reintento-identico-201-200",
+      "destino": "productos POST /simulacion/escenarios/reintento-identico",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-reintento-identico-201-200",
+      "request_id_eco": "esc-20261214T010322-reintento-identico-201-200",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261214T010322-reintento-identico-201-200",
+        "id_evento": "472060a9-3d68-4042-b570-d16323277d88",
+        "primer_envio": 201,
+        "segundo_envio": 200,
+        "mismo_registro": true,
+        "auditoria_id": "ef3fb8e6-a09c-4e73-9fb0-b400f9bb5d43"
+      }
+    },
+    {
+      "paso": "conflicto-409-sin-reintento",
+      "destino": "usuarios POST /simulacion/escenarios/conflicto",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-conflicto-409-sin-reintento",
+      "request_id_eco": "esc-20261214T010322-conflicto-409-sin-reintento",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261214T010322-conflicto-409-sin-reintento",
+        "id_evento": "2d180472-834a-4809-b1bb-c958be1d218d",
+        "original": 201,
+        "mismo_id_otros_datos": 409,
+        "reintentado": false
+      }
+    },
+    {
+      "paso": "demo-usuarios",
+      "destino": "usuarios POST /simulacion/demo",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-demo-usuarios",
+      "request_id_eco": "esc-20261214T010322-demo-usuarios",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261214T010322-demo-usuarios",
+        "resultados": [
+          {
+            "accion": "cambiar_rol",
+            "actor_id": "admin-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "crear",
+            "actor_id": "admin-sim-2",
+            "estado_http": 201
+          },
+          {
+            "accion": "eliminar",
+            "actor_id": "admin-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "cambiar_rol",
+            "actor_id": "admin-sim-2",
+            "estado_http": 201
+          },
+          {
+            "accion": "crear",
+            "actor_id": "admin-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "eliminar",
+            "actor_id": "admin-sim-2",
+            "estado_http": 201
+          }
+        ]
+      }
+    },
+    {
+      "paso": "demo-productos",
+      "destino": "productos POST /simulacion/demo",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-demo-productos",
+      "request_id_eco": "esc-20261214T010322-demo-productos",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261214T010322-demo-productos",
+        "resultados": [
+          {
+            "accion": "crear",
+            "actor_id": "catalogo-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "eliminar",
+            "actor_id": "catalogo-sim-2",
+            "estado_http": 201
+          },
+          {
+            "accion": "modificar",
+            "actor_id": "catalogo-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "crear",
+            "actor_id": "catalogo-sim-2",
+            "estado_http": 201
+          },
+          {
+            "accion": "eliminar",
+            "actor_id": "catalogo-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "modificar",
+            "actor_id": "catalogo-sim-2",
+            "estado_http": 201
+          }
+        ]
+      }
+    },
+    {
+      "paso": "demo-prestamos",
+      "destino": "prestamos POST /simulacion/demo",
+      "esperado": [
+        200
+      ],
+      "obtenido": 200,
+      "ok": true,
+      "request_id": "esc-20261214T010322-demo-prestamos",
+      "request_id_eco": "esc-20261214T010322-demo-prestamos",
+      "respuesta": {
+        "simulacion": true,
+        "request_id": "esc-20261214T010322-demo-prestamos",
+        "resultados": [
+          {
+            "accion": "aprobar",
+            "actor_id": "encargado-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "devolver",
+            "actor_id": "encargado-sim-2",
+            "estado_http": 201
+          },
+          {
+            "accion": "solicitar",
+            "actor_id": "solicitante-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "aprobar",
+            "actor_id": "encargado-sim-1",
+            "estado_http": 201
+          },
+          {
+            "accion": "devolver",
+            "actor_id": "encargado-sim-2",
+            "estado_http": 201
+          },
+          {
+            "accion": "solicitar",
+            "actor_id": "solicitante-sim-1",
+            "estado_http": 201
+          }
+        ]
+      }
+    }
+  ]
+}

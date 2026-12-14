@@ -1,0 +1,499 @@
+== 2026-12-14T02:01:04Z
+audits-api-655b569db-gq2kr                  23m   69Mi    
+audits-api-655b569db-hsdsx                  63m   64Mi    
+audits-mongo-0                              12m   405Mi   
+audits-api   Deployment/audits-api   cpu: 23%/60%   2     4     2     57m
+== 2026-12-14T02:01:14Z
+audits-api-655b569db-gq2kr                  23m   69Mi    
+audits-api-655b569db-hsdsx                  63m   64Mi    
+audits-mongo-0                              12m   405Mi   
+audits-api   Deployment/audits-api   cpu: 23%/60%   2     4     2     57m
+== 2026-12-14T02:01:24Z
+audits-api-655b569db-gq2kr                  8m    68Mi    
+audits-api-655b569db-hsdsx                  13m   66Mi    
+audits-mongo-0                              12m   405Mi   
+audits-api   Deployment/audits-api   cpu: 10%/60%   2     4     2     57m
+== 2026-12-14T02:01:34Z
+audits-api-655b569db-gq2kr                  45m   70Mi    
+audits-api-655b569db-hsdsx                  40m   72Mi    
+audits-mongo-0                              79m   356Mi   
+k6-audits-1797213664                        56m   147Mi   
+audits-api   Deployment/audits-api   cpu: 42%/60%   2     4     2     57m
+== 2026-12-14T02:01:44Z
+audits-api-655b569db-gq2kr                  52m    69Mi    
+audits-api-655b569db-hsdsx                  51m    71Mi    
+audits-mongo-0                              139m   359Mi   
+k6-audits-1797213664                        44m    155Mi   
+audits-api   Deployment/audits-api   cpu: 42%/60%   2     4     2     58m
+== 2026-12-14T02:01:54Z
+audits-api-655b569db-gq2kr                  52m    69Mi    
+audits-api-655b569db-hsdsx                  51m    71Mi    
+audits-mongo-0                              139m   359Mi   
+k6-audits-1797213664                        44m    155Mi   
+audits-api   Deployment/audits-api   cpu: 51%/60%   2     4     2     58m
+== 2026-12-14T02:02:04Z
+audits-api-655b569db-gq2kr                  53m    70Mi    
+audits-api-655b569db-hsdsx                  51m    69Mi    
+audits-mongo-0                              139m   359Mi   
+k6-audits-1797213664                        38m    149Mi   
+audits-api   Deployment/audits-api   cpu: 52%/60%   2     4     2     58m
+== 2026-12-14T02:02:14Z
+audits-api-655b569db-gq2kr                  53m    69Mi    
+audits-api-655b569db-hsdsx                  50m    69Mi    
+audits-mongo-0                              144m   364Mi   
+k6-audits-1797213664                        37m    162Mi   
+audits-api   Deployment/audits-api   cpu: 52%/60%   2     4     2     58m
+== 2026-12-14T02:02:24Z
+audits-api-655b569db-gq2kr                  53m    69Mi    
+audits-api-655b569db-hsdsx                  50m    69Mi    
+audits-mongo-0                              144m   364Mi   
+k6-audits-1797213664                        37m    162Mi   
+audits-api   Deployment/audits-api   cpu: 51%/60%   2     4     2     58m
+== 2026-12-14T02:02:35Z
+audits-api-655b569db-gq2kr                  61m    68Mi    
+audits-api-655b569db-hsdsx                  73m    66Mi    
+audits-mongo-0                              163m   367Mi   
+k6-audits-1797213664                        57m    172Mi   
+audits-api   Deployment/audits-api   cpu: 67%/60%   2     4     2     58m
+== 2026-12-14T02:02:45Z
+audits-api-655b569db-bz95f                  58m    64Mi    
+audits-api-655b569db-gq2kr                  87m    69Mi    
+audits-api-655b569db-hsdsx                  84m    67Mi    
+audits-mongo-0                              236m   362Mi   
+k6-audits-1797213664                        58m    166Mi   
+audits-api   Deployment/audits-api   cpu: 67%/60%   2     4     2     59m
+== 2026-12-14T02:02:55Z
+audits-api-655b569db-bz95f                  58m    64Mi    
+audits-api-655b569db-gq2kr                  87m    69Mi    
+audits-api-655b569db-hsdsx                  84m    67Mi    
+audits-mongo-0                              236m   362Mi   
+k6-audits-1797213664                        58m    166Mi   
+audits-api   Deployment/audits-api   cpu: 85%/60%   2     4     3     59m
+== 2026-12-14T02:03:05Z
+audits-api-655b569db-bz95f                  1m     68Mi    
+audits-api-655b569db-gq2kr                  88m    67Mi    
+audits-api-655b569db-hsdsx                  84m    67Mi    
+audits-mongo-0                              250m   366Mi   
+k6-audits-1797213664                        62m    174Mi   
+audits-api   Deployment/audits-api   cpu: 57%/60%   2     4     3     59m
+== 2026-12-14T02:03:15Z
+audits-api-655b569db-bz95f                  2m     65Mi    
+audits-api-655b569db-gq2kr                  94m    67Mi    
+audits-api-655b569db-hsdsx                  90m    68Mi    
+audits-mongo-0                              264m   369Mi   
+k6-audits-1797213664                        67m    169Mi   
+audits-api   Deployment/audits-api   cpu: 57%/60%   2     4     3     59m
+== 2026-12-14T02:03:25Z
+audits-api-655b569db-bz95f                  2m     65Mi    
+audits-api-655b569db-gq2kr                  94m    67Mi    
+audits-api-655b569db-hsdsx                  90m    68Mi    
+audits-mongo-0                              264m   369Mi   
+k6-audits-1797213664                        67m    169Mi   
+audits-api   Deployment/audits-api   cpu: 62%/60%   2     4     3     59m
+== 2026-12-14T02:03:35Z
+audits-api-655b569db-bz95f                  2m     65Mi    
+audits-api-655b569db-gq2kr                  117m   69Mi    
+audits-api-655b569db-hsdsx                  94m    67Mi    
+audits-mongo-0                              359m   357Mi   
+k6-audits-1797213664                        85m    169Mi   
+audits-api   Deployment/audits-api   cpu: 71%/60%   2     4     3     59m
+== 2026-12-14T02:03:45Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  137m   71Mi    
+audits-api-655b569db-hsdsx                  118m   68Mi    
+audits-api-655b569db-p69zs                  73m    63Mi    
+audits-mongo-0                              421m   353Mi   
+k6-audits-1797213664                        86m    173Mi   
+audits-api   Deployment/audits-api   cpu: 71%/60%   2     4     3     60m
+== 2026-12-14T02:03:55Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  137m   71Mi    
+audits-api-655b569db-hsdsx                  118m   68Mi    
+audits-api-655b569db-p69zs                  73m    63Mi    
+audits-mongo-0                              421m   353Mi   
+k6-audits-1797213664                        86m    173Mi   
+audits-api   Deployment/audits-api   cpu: 85%/60%   2     4     4     60m
+== 2026-12-14T02:04:05Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  130m   68Mi    
+audits-api-655b569db-hsdsx                  127m   68Mi    
+audits-api-655b569db-p69zs                  2m     63Mi    
+audits-mongo-0                              423m   350Mi   
+k6-audits-1797213664                        85m    167Mi   
+audits-api   Deployment/audits-api   cpu: 65%/60%   2     4     4     60m
+== 2026-12-14T02:04:15Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  130m   69Mi    
+audits-api-655b569db-hsdsx                  120m   69Mi    
+audits-api-655b569db-p69zs                  2m     64Mi    
+audits-mongo-0                              416m   362Mi   
+k6-audits-1797213664                        85m    167Mi   
+audits-api   Deployment/audits-api   cpu: 65%/60%   2     4     4     60m
+== 2026-12-14T02:04:25Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  130m   69Mi    
+audits-api-655b569db-hsdsx                  120m   69Mi    
+audits-api-655b569db-p69zs                  2m     64Mi    
+audits-mongo-0                              416m   362Mi   
+k6-audits-1797213664                        85m    167Mi   
+audits-api   Deployment/audits-api   cpu: 63%/60%   2     4     4     60m
+== 2026-12-14T02:04:35Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  173m   68Mi    
+audits-api-655b569db-hsdsx                  151m   68Mi    
+audits-api-655b569db-p69zs                  2m     61Mi    
+audits-mongo-0                              522m   353Mi   
+k6-audits-1797213664                        100m   167Mi   
+audits-api   Deployment/audits-api   cpu: 82%/60%   2     4     4     60m
+== 2026-12-14T02:04:46Z
+audits-api-655b569db-bz95f                  4m     63Mi    
+audits-api-655b569db-gq2kr                  277m   75Mi    
+audits-api-655b569db-hsdsx                  232m   77Mi    
+audits-api-655b569db-p69zs                  5m     61Mi    
+audits-mongo-0                              718m   367Mi   
+k6-audits-1797213664                        100m   167Mi   
+audits-api   Deployment/audits-api   cpu: 82%/60%   2     4     4     61m
+== 2026-12-14T02:04:56Z
+audits-api-655b569db-bz95f                  4m     63Mi    
+audits-api-655b569db-gq2kr                  277m   75Mi    
+audits-api-655b569db-hsdsx                  232m   77Mi    
+audits-api-655b569db-p69zs                  5m     61Mi    
+audits-mongo-0                              718m   367Mi   
+k6-audits-1797213664                        100m   167Mi   
+audits-api   Deployment/audits-api   cpu: 129%/60%   2     4     4     61m
+== 2026-12-14T02:05:06Z
+audits-api-655b569db-bz95f                  4m     63Mi    
+audits-api-655b569db-gq2kr                  264m   76Mi    
+audits-api-655b569db-hsdsx                  222m   74Mi    
+audits-api-655b569db-p69zs                  5m     61Mi    
+audits-mongo-0                              687m   353Mi   
+k6-audits-1797213664                        203m   178Mi   
+audits-api   Deployment/audits-api   cpu: 123%/60%   2     4     4     61m
+== 2026-12-14T02:05:16Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  190m   74Mi    
+audits-api-655b569db-hsdsx                  207m   76Mi    
+audits-api-655b569db-p69zs                  2m     61Mi    
+audits-mongo-0                              631m   359Mi   
+k6-audits-1797213664                        120m   180Mi   
+audits-api   Deployment/audits-api   cpu: 100%/60%   2     4     4     61m
+== 2026-12-14T02:05:26Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  190m   74Mi    
+audits-api-655b569db-hsdsx                  207m   76Mi    
+audits-api-655b569db-p69zs                  2m     61Mi    
+audits-mongo-0                              631m   359Mi   
+k6-audits-1797213664                        120m   180Mi   
+audits-api   Deployment/audits-api   cpu: 100%/60%   2     4     4     61m
+== 2026-12-14T02:05:36Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  246m   77Mi    
+audits-api-655b569db-hsdsx                  245m   76Mi    
+audits-api-655b569db-p69zs                  2m     61Mi    
+audits-mongo-0                              800m   358Mi   
+k6-audits-1797213664                        171m   171Mi   
+audits-api   Deployment/audits-api   cpu: 123%/60%   2     4     4     61m
+== 2026-12-14T02:05:46Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  229m   75Mi    
+audits-api-655b569db-hsdsx                  245m   76Mi    
+audits-api-655b569db-p69zs                  2m     61Mi    
+audits-mongo-0                              716m   376Mi   
+k6-audits-1797213664                        148m   182Mi   
+audits-api   Deployment/audits-api   cpu: 119%/60%   2     4     4     62m
+== 2026-12-14T02:05:56Z
+audits-api-655b569db-bz95f                  2m     63Mi    
+audits-api-655b569db-gq2kr                  229m   75Mi    
+audits-api-655b569db-hsdsx                  245m   76Mi    
+audits-api-655b569db-p69zs                  2m     61Mi    
+audits-mongo-0                              716m   376Mi   
+k6-audits-1797213664                        148m   182Mi   
+audits-api   Deployment/audits-api   cpu: 119%/60%   2     4     4     62m
+== 2026-12-14T02:06:06Z
+audits-api-655b569db-bz95f                  2m     62Mi    
+audits-api-655b569db-gq2kr                  229m   75Mi    
+audits-api-655b569db-hsdsx                  219m   75Mi    
+audits-api-655b569db-p69zs                  2m     62Mi    
+audits-mongo-0                              785m   374Mi   
+k6-audits-1797213664                        148m   182Mi   
+audits-api   Deployment/audits-api   cpu: 113%/60%   2     4     4     62m
+== 2026-12-14T02:06:16Z
+audits-api-655b569db-bz95f                  2m     62Mi    
+audits-api-655b569db-gq2kr                  239m   74Mi    
+audits-api-655b569db-hsdsx                  224m   75Mi    
+audits-api-655b569db-p69zs                  2m     62Mi    
+audits-mongo-0                              760m   395Mi   
+k6-audits-1797213664                        151m   174Mi   
+audits-api   Deployment/audits-api   cpu: 116%/60%   2     4     4     62m
+== 2026-12-14T02:06:27Z
+audits-api-655b569db-bz95f                  2m     62Mi    
+audits-api-655b569db-gq2kr                  239m   74Mi    
+audits-api-655b569db-hsdsx                  224m   75Mi    
+audits-api-655b569db-p69zs                  2m     62Mi    
+audits-mongo-0                              760m   395Mi   
+k6-audits-1797213664                        151m   174Mi   
+audits-api   Deployment/audits-api   cpu: 116%/60%   2     4     4     62m
+== 2026-12-14T02:06:37Z
+audits-api-655b569db-bz95f                  60m    77Mi    
+audits-api-655b569db-gq2kr                  225m   80Mi    
+audits-api-655b569db-hsdsx                  195m   83Mi    
+audits-api-655b569db-p69zs                  63m    76Mi    
+audits-mongo-0                              946m   364Mi   
+k6-audits-1797213664                        147m   199Mi   
+audits-api   Deployment/audits-api   cpu: 135%/60%   2     4     4     62m
+== 2026-12-14T02:06:47Z
+audits-api-655b569db-bz95f                  192m   79Mi    
+audits-api-655b569db-gq2kr                  178m   85Mi    
+audits-api-655b569db-hsdsx                  171m   87Mi    
+audits-api-655b569db-p69zs                  171m   79Mi    
+audits-mongo-0                              999m   367Mi   
+k6-audits-1797213664                        236m   531Mi   
+audits-api   Deployment/audits-api   cpu: 178%/60%   2     4     4     63m
+== 2026-12-14T02:06:57Z
+audits-api-655b569db-bz95f                  192m   79Mi    
+audits-api-655b569db-gq2kr                  178m   85Mi    
+audits-api-655b569db-hsdsx                  171m   87Mi    
+audits-api-655b569db-p69zs                  171m   79Mi    
+audits-mongo-0                              999m   367Mi   
+k6-audits-1797213664                        236m   531Mi   
+audits-api   Deployment/audits-api   cpu: 178%/60%   2     4     4     63m
+== 2026-12-14T02:07:07Z
+audits-api-655b569db-bz95f                  111m    82Mi    
+audits-api-655b569db-gq2kr                  169m    85Mi    
+audits-api-655b569db-hsdsx                  166m    88Mi    
+audits-api-655b569db-p69zs                  166m    82Mi    
+audits-mongo-0                              1002m   399Mi   
+k6-audits-1797213664                        189m    624Mi   
+audits-api   Deployment/audits-api   cpu: 153%/60%   2     4     4     63m
+== 2026-12-14T02:07:17Z
+audits-api-655b569db-bz95f                  234m    81Mi    
+audits-api-655b569db-gq2kr                  151m    87Mi    
+audits-api-655b569db-hsdsx                  168m    89Mi    
+audits-api-655b569db-p69zs                  147m    86Mi    
+audits-mongo-0                              1000m   389Mi   
+k6-audits-1797213664                        172m    629Mi   
+audits-api   Deployment/audits-api   cpu: 175%/60%   2     4     4     63m
+== 2026-12-14T02:07:27Z
+audits-api-655b569db-bz95f                  234m    81Mi    
+audits-api-655b569db-gq2kr                  151m    87Mi    
+audits-api-655b569db-hsdsx                  168m    89Mi    
+audits-api-655b569db-p69zs                  147m    86Mi    
+audits-mongo-0                              1000m   389Mi   
+k6-audits-1797213664                        172m    629Mi   
+audits-api   Deployment/audits-api   cpu: 175%/60%   2     4     4     63m
+== 2026-12-14T02:07:37Z
+audits-api-655b569db-bz95f                  201m   81Mi    
+audits-api-655b569db-gq2kr                  169m   86Mi    
+audits-api-655b569db-hsdsx                  168m   89Mi    
+audits-api-655b569db-p69zs                  173m   87Mi    
+audits-mongo-0                              999m   392Mi   
+k6-audits-1797213664                        220m   639Mi   
+audits-api   Deployment/audits-api   cpu: 177%/60%   2     4     4     63m
+== 2026-12-14T02:07:47Z
+audits-api-655b569db-bz95f                  157m    84Mi    
+audits-api-655b569db-gq2kr                  145m    87Mi    
+audits-api-655b569db-hsdsx                  162m    88Mi    
+audits-api-655b569db-p69zs                  153m    86Mi    
+audits-mongo-0                              1000m   381Mi   
+k6-audits-1797213664                        171m    651Mi   
+audits-api   Deployment/audits-api   cpu: 154%/60%   2     4     4     64m
+== 2026-12-14T02:07:58Z
+audits-api-655b569db-bz95f                  157m    84Mi    
+audits-api-655b569db-gq2kr                  145m    87Mi    
+audits-api-655b569db-hsdsx                  162m    88Mi    
+audits-api-655b569db-p69zs                  153m    86Mi    
+audits-mongo-0                              1000m   381Mi   
+k6-audits-1797213664                        171m    651Mi   
+audits-api   Deployment/audits-api   cpu: 154%/60%   2     4     4     64m
+== 2026-12-14T02:08:08Z
+audits-api-655b569db-bz95f                  147m    89Mi    
+audits-api-655b569db-gq2kr                  156m    89Mi    
+audits-api-655b569db-hsdsx                  152m    88Mi    
+audits-api-655b569db-p69zs                  150m    87Mi    
+audits-mongo-0                              1000m   381Mi   
+k6-audits-1797213664                        166m    636Mi   
+audits-api   Deployment/audits-api   cpu: 151%/60%   2     4     4     64m
+== 2026-12-14T02:08:18Z
+audits-api-655b569db-bz95f                  147m    89Mi    
+audits-api-655b569db-gq2kr                  166m    88Mi    
+audits-api-655b569db-hsdsx                  152m    88Mi    
+audits-api-655b569db-p69zs                  149m    88Mi    
+audits-mongo-0                              1003m   390Mi   
+k6-audits-1797213664                        166m    636Mi   
+audits-api   Deployment/audits-api   cpu: 153%/60%   2     4     4     64m
+== 2026-12-14T02:08:28Z
+audits-api-655b569db-bz95f                  147m    89Mi    
+audits-api-655b569db-gq2kr                  166m    88Mi    
+audits-api-655b569db-hsdsx                  152m    88Mi    
+audits-api-655b569db-p69zs                  149m    88Mi    
+audits-mongo-0                              1003m   390Mi   
+k6-audits-1797213664                        166m    636Mi   
+audits-api   Deployment/audits-api   cpu: 153%/60%   2     4     4     64m
+== 2026-12-14T02:08:38Z
+audits-api-655b569db-bz95f                  258m   90Mi    
+audits-api-655b569db-gq2kr                  166m   90Mi    
+audits-api-655b569db-hsdsx                  167m   88Mi    
+audits-api-655b569db-p69zs                  157m   87Mi    
+audits-mongo-0                              996m   377Mi   
+k6-audits-1797213664                        236m   641Mi   
+audits-api   Deployment/audits-api   cpu: 187%/60%   2     4     4     64m
+== 2026-12-14T02:08:48Z
+audits-api-655b569db-bz95f                  325m    91Mi    
+audits-api-655b569db-gq2kr                  223m    88Mi    
+audits-api-655b569db-hsdsx                  178m    91Mi    
+audits-api-655b569db-p69zs                  159m    87Mi    
+audits-mongo-0                              1000m   369Mi   
+k6-audits-1797213664                        256m    654Mi   
+audits-api   Deployment/audits-api   cpu: 221%/60%   2     4     4     65m
+== 2026-12-14T02:08:58Z
+audits-api-655b569db-bz95f                  325m    91Mi    
+audits-api-655b569db-gq2kr                  223m    88Mi    
+audits-api-655b569db-hsdsx                  178m    91Mi    
+audits-api-655b569db-p69zs                  159m    87Mi    
+audits-mongo-0                              1000m   369Mi   
+k6-audits-1797213664                        256m    654Mi   
+audits-api   Deployment/audits-api   cpu: 221%/60%   2     4     4     65m
+== 2026-12-14T02:09:09Z
+audits-api-655b569db-bz95f                  378m    91Mi    
+audits-api-655b569db-gq2kr                  187m    90Mi    
+audits-api-655b569db-hsdsx                  215m    92Mi    
+audits-api-655b569db-p69zs                  279m    87Mi    
+audits-mongo-0                              1001m   392Mi   
+k6-audits-1797213664                        338m    638Mi   
+audits-api   Deployment/audits-api   cpu: 264%/60%   2     4     4     65m
+== 2026-12-14T02:09:19Z
+audits-api-655b569db-bz95f                  153m   92Mi    
+audits-api-655b569db-gq2kr                  159m   89Mi    
+audits-api-655b569db-hsdsx                  141m   91Mi    
+audits-api-655b569db-p69zs                  274m   87Mi    
+audits-mongo-0                              998m   374Mi   
+k6-audits-1797213664                        215m   643Mi   
+audits-api   Deployment/audits-api   cpu: 181%/60%   2     4     4     65m
+== 2026-12-14T02:09:29Z
+audits-api-655b569db-bz95f                  153m   92Mi    
+audits-api-655b569db-gq2kr                  159m   89Mi    
+audits-api-655b569db-hsdsx                  141m   91Mi    
+audits-api-655b569db-p69zs                  274m   87Mi    
+audits-mongo-0                              998m   374Mi   
+k6-audits-1797213664                        215m   643Mi   
+audits-api   Deployment/audits-api   cpu: 181%/60%   2     4     4     65m
+== 2026-12-14T02:09:39Z
+audits-api-655b569db-bz95f                  173m   93Mi    
+audits-api-655b569db-gq2kr                  162m   90Mi    
+audits-api-655b569db-hsdsx                  145m   91Mi    
+audits-api-655b569db-p69zs                  249m   89Mi    
+audits-mongo-0                              998m   374Mi   
+k6-audits-1797213664                        234m   643Mi   
+audits-api   Deployment/audits-api   cpu: 182%/60%   2     4     4     65m
+== 2026-12-14T02:09:49Z
+audits-api-655b569db-bz95f                  190m    92Mi    
+audits-api-655b569db-gq2kr                  162m    90Mi    
+audits-api-655b569db-hsdsx                  254m    91Mi    
+audits-api-655b569db-p69zs                  184m    91Mi    
+audits-mongo-0                              1002m   403Mi   
+k6-audits-1797213664                        263m    647Mi   
+audits-api   Deployment/audits-api   cpu: 197%/60%   2     4     4     66m
+== 2026-12-14T02:09:59Z
+audits-api-655b569db-bz95f                  233m   92Mi    
+audits-api-655b569db-gq2kr                  204m   92Mi    
+audits-api-655b569db-hsdsx                  283m   90Mi    
+audits-api-655b569db-p69zs                  178m   91Mi    
+audits-mongo-0                              998m   388Mi   
+k6-audits-1797213664                        295m   665Mi   
+audits-api   Deployment/audits-api   cpu: 197%/60%   2     4     4     66m
+== 2026-12-14T02:10:09Z
+audits-api-655b569db-bz95f                  233m   92Mi    
+audits-api-655b569db-gq2kr                  204m   92Mi    
+audits-api-655b569db-hsdsx                  283m   90Mi    
+audits-api-655b569db-p69zs                  178m   91Mi    
+audits-mongo-0                              998m   388Mi   
+k6-audits-1797213664                        295m   665Mi   
+audits-api   Deployment/audits-api   cpu: 224%/60%   2     4     4     66m
+== 2026-12-14T02:10:20Z
+audits-api-655b569db-bz95f                  185m    93Mi    
+audits-api-655b569db-gq2kr                  212m    91Mi    
+audits-api-655b569db-hsdsx                  185m    92Mi    
+audits-api-655b569db-p69zs                  182m    92Mi    
+audits-mongo-0                              1001m   382Mi   
+k6-audits-1797213664                        201m    647Mi   
+audits-api   Deployment/audits-api   cpu: 191%/60%   2     4     4     66m
+== 2026-12-14T02:10:30Z
+audits-api-655b569db-bz95f                  150m    91Mi    
+audits-api-655b569db-gq2kr                  160m    90Mi    
+audits-api-655b569db-hsdsx                  323m    95Mi    
+audits-api-655b569db-p69zs                  157m    93Mi    
+audits-mongo-0                              1002m   382Mi   
+k6-audits-1797213664                        201m    647Mi   
+audits-api   Deployment/audits-api   cpu: 191%/60%   2     4     4     66m
+== 2026-12-14T02:10:40Z
+audits-api-655b569db-bz95f                  150m    91Mi    
+audits-api-655b569db-gq2kr                  160m    90Mi    
+audits-api-655b569db-hsdsx                  323m    95Mi    
+audits-api-655b569db-p69zs                  157m    93Mi    
+audits-mongo-0                              1002m   382Mi   
+k6-audits-1797213664                        201m    647Mi   
+audits-api   Deployment/audits-api   cpu: 197%/60%   2     4     4     66m
+== 2026-12-14T02:10:50Z
+audits-api-655b569db-bz95f                  341m    92Mi    
+audits-api-655b569db-gq2kr                  230m    92Mi    
+audits-api-655b569db-hsdsx                  323m    95Mi    
+audits-api-655b569db-p69zs                  220m    92Mi    
+audits-mongo-0                              1002m   382Mi   
+k6-audits-1797213664                        333m    657Mi   
+audits-api   Deployment/audits-api   cpu: 278%/60%   2     4     4     67m
+== 2026-12-14T02:11:01Z
+audits-api-655b569db-bz95f                  253m   91Mi    
+audits-api-655b569db-gq2kr                  241m   92Mi    
+audits-api-655b569db-hsdsx                  353m   95Mi    
+audits-api-655b569db-p69zs                  185m   92Mi    
+audits-mongo-0                              998m   405Mi   
+k6-audits-1797213664                        348m   656Mi   
+audits-api   Deployment/audits-api   cpu: 278%/60%   2     4     4     67m
+== 2026-12-14T02:11:11Z
+audits-api-655b569db-bz95f                  253m   91Mi    
+audits-api-655b569db-gq2kr                  241m   92Mi    
+audits-api-655b569db-hsdsx                  353m   95Mi    
+audits-api-655b569db-p69zs                  185m   92Mi    
+audits-mongo-0                              998m   405Mi   
+k6-audits-1797213664                        348m   656Mi   
+audits-api   Deployment/audits-api   cpu: 258%/60%   2     4     4     67m
+== 2026-12-14T02:11:21Z
+audits-api-655b569db-bz95f                  238m    92Mi    
+audits-api-655b569db-gq2kr                  207m    92Mi    
+audits-api-655b569db-hsdsx                  237m    95Mi    
+audits-api-655b569db-p69zs                  185m    92Mi    
+audits-mongo-0                              1002m   384Mi   
+k6-audits-1797213664                        320m    654Mi   
+audits-api   Deployment/audits-api   cpu: 216%/60%   2     4     4     67m
+== 2026-12-14T02:11:31Z
+audits-api-655b569db-bz95f                  185m    93Mi    
+audits-api-655b569db-gq2kr                  207m    92Mi    
+audits-api-655b569db-hsdsx                  258m    96Mi    
+audits-api-655b569db-p69zs                  224m    93Mi    
+audits-mongo-0                              1000m   410Mi   
+k6-audits-1797213664                        239m    657Mi   
+audits-api   Deployment/audits-api   cpu: 216%/60%   2     4     4     67m
+== 2026-12-14T02:11:41Z
+audits-api-655b569db-bz95f                  185m    93Mi    
+audits-api-655b569db-gq2kr                  207m    92Mi    
+audits-api-655b569db-hsdsx                  258m    96Mi    
+audits-api-655b569db-p69zs                  224m    93Mi    
+audits-mongo-0                              1000m   410Mi   
+k6-audits-1797213664                        239m    657Mi   
+audits-api   Deployment/audits-api   cpu: 218%/60%   2     4     4     67m
+== 2026-12-14T02:11:51Z
+audits-api-655b569db-bz95f                  207m    92Mi    
+audits-api-655b569db-gq2kr                  164m    90Mi    
+audits-api-655b569db-hsdsx                  323m    97Mi    
+audits-api-655b569db-p69zs                  157m    95Mi    
+audits-mongo-0                              1001m   403Mi   
+k6-audits-1797213664                        286m    663Mi   
+audits-api   Deployment/audits-api   cpu: 212%/60%   2     4     4     68m
+== 2026-12-14T02:12:01Z
+audits-api-655b569db-bz95f                  207m    92Mi    
+audits-api-655b569db-gq2kr                  180m    91Mi    
+audits-api-655b569db-hsdsx                  200m    97Mi    
+audits-api-655b569db-p69zs                  301m    95Mi    
+audits-mongo-0                              1000m   386Mi   
+k6-audits-1797213664                        308m    669Mi   
+audits-api   Deployment/audits-api   cpu: 212%/60%   2     4     4     68m
