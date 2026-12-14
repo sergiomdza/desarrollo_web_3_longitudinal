@@ -54,7 +54,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: categorias-ubicaciones
-          image: ghcr.io/sergiomdza/categorias-ubicaciones:pendiente-sha
+          image: ghcr.io/sergiomdza/categorias-ubicaciones:ecbc710
           # Las etiquetas SHA no cambian: si el nodo ya tiene la imagen, no
           # hace falta volver a descargarla.
           imagePullPolicy: IfNotPresent
