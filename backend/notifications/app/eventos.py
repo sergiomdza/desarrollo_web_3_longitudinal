@@ -1,4 +1,3 @@
-import os  # error de lint intencional (F401) para evidenciar un pipeline fallido
 """Reglas que traducen eventos de Préstamos en notificaciones.
 
 Las funciones de este módulo no tocan la base de datos para que puedan
