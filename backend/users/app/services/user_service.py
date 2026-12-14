@@ -1,8 +1,10 @@
 from datetime import datetime
 
-from app.database import usuarios_collection, save_document
+from app.database import save_document, usuarios_collection
+
 from ..Models.users import UsersCreate, UsersResponse
 from ..routers.users import usuario_dict
+
 
 class UserService:
     async def read_user_by_id(self, user_id: str) -> UsersResponse | None:
@@ -21,7 +23,9 @@ class UserService:
             usuarios.append(usuario_dict(usuario))
         return usuarios
 
-    async def create_user(self, new_user_data: UsersCreate, hashed_password: str) -> UsersResponse:
+    async def create_user(
+        self, new_user_data: UsersCreate, hashed_password: str
+    ) -> UsersResponse:
         nuevo_usuario = {
             "nombre": new_user_data.nombre,
             "apellido": new_user_data.apellido,
@@ -36,9 +40,11 @@ class UserService:
     async def update_password(self, email: str, password_hash: str) -> bool:
         result = await usuarios_collection.update_one(
             {"email": email, "activo": True},
-            {"$set": {
-                "password_hash": password_hash,
-                "password_changed_at": datetime.now(),
-            }},
+            {
+                "$set": {
+                    "password_hash": password_hash,
+                    "password_changed_at": datetime.now(),
+                }
+            },
         )
         return result.matched_count == 1

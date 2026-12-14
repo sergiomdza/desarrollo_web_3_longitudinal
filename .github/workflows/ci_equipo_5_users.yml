@@ -11,16 +11,138 @@ env:
   IMAGE_NAME: ${{ github.repository }}-users
 
 jobs:
-  build-and-push-image:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CERT-Polska/lint-python-action@v2
+        with:
+          source: backend/users
+          install-requirements: false
+          use-flake8: false
+          use-mypy: false
+  testing:
+    defaults:
+      run:
+        working-directory: backend/users
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Poetry and Dependencies
+        env:
+          POETRY_INSTALLER_ONLY_BINARY: ":all:"
+        run: |
+          pip install --only-binary :all: "poetry==2.4.1"
+          poetry install --sync --no-root
+      - name: Run-tests
+        env:
+          MONGO_URL: "mongodb://localhost:27017"
+          MONGO_DATABASE: "users_test"
+          SECRET_KEY: "test-secret-key-ci-only"
+          ALGORITHM: "HS256"
+          ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+        run: poetry run python -m pytest --cov=app --cov-fail-under=70
+  build-scan-smoke-and-push:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
       attestations: write
       id-token: write
+    needs: testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # Nombre de rama válido para un tag (minúsculas, "/" y otros caracteres -> "-").
+      - name: Branch name for tags
+        id: branch
+        run: echo "slug=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')" >> "$GITHUB_OUTPUT"
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=${{ steps.branch.outputs.slug }}-${{ github.sha }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build local Docker image for scan and smoke test
+        uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4
+        with:
+          context: ./backend/users
+          file: ./backend/users/dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          cache-from: type=gha,scope=users
+          cache-to: type=gha,scope=users,mode=max
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ steps.meta.outputs.tags }}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL
+
+      - name: Create temporary kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: smoke-users
+
+      - name: Load local image into kind cluster
+        run: kind load docker-image "${{ steps.meta.outputs.tags }}" --name smoke-users
+
+      - name: Deploy MongoDB and users manifests and verify health
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.tags }}
+        run: |
+          kubectl create namespace proyecto-final --dry-run=client -o yaml | kubectl apply -f -
+
+          kubectl apply -f kubernetes/mongo_statefulset.yaml
+          kubectl wait -n proyecto-final --for=condition=ready pod -l app=mongo --timeout=120s || kubectl get pods -n proyecto-final
+
+          sed -E -i "s|image:.*users.*|image: ${IMAGE_TAG}|g" kubernetes/users/*.yaml
+          sed -E -i "s|imagePullPolicy:[[:space:]]*Always|imagePullPolicy: IfNotPresent|g" kubernetes/users/*.yaml
+          kubectl apply -f kubernetes/users/
+
+          kubectl rollout status -n proyecto-final deployment/backend --timeout=120s
+
+          PF_PID=""
+          trap '[ -n "${PF_PID}" ] && kill "${PF_PID}" 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 20); do
+            if [ -z "${PF_PID}" ] || ! kill -0 "${PF_PID}" 2>/dev/null; then
+              kubectl port-forward -n proyecto-final deployment/backend 8000:8000 >/tmp/pf.log 2>&1 &
+              PF_PID=$!
+              sleep 2
+            fi
+            if curl -sf http://127.0.0.1:8000/usuarios/health | grep -q "ESTOY VIVO"; then
+              echo "Smoke test OK"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          cat /tmp/pf.log || true
+          kubectl logs -n proyecto-final deployment/backend --tail=50
+          exit 1
 
       - name: Log in to the Container registry
         uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
@@ -29,36 +151,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Nombre de rama válido para un tag (minúsculas, "/" y otros caracteres -> "-").
-      - name: Branch name for tags
-        id: branch
-        run: echo "slug=$(echo "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')" >> "$GITHUB_OUTPUT"
-
-      # Tags: <rama>-<número de ejecución> y <rama>-latest
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=${{ steps.branch.outputs.slug }}-${{ github.run_number }}
-            type=raw,value=${{ steps.branch.outputs.slug }}-latest
-
-      # QEMU + Buildx permiten publicar también linux/arm64 (Macs con Apple Silicon).
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build and push Docker image
+      - name: Push multi-arch Docker image
         id: push
         uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4
         with:
           context: ./backend/users
+          file: ./backend/users/dockerfile
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=users
-          cache-to: type=gha,scope=users,mode=max
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
