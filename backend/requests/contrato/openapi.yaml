@@ -1,0 +1,341 @@
+openapi: 3.1.0
+info:
+  title: FastAPI
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      summary: Health Check
+      operationId: health_check_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /requests:
+    get:
+      summary: Get Requests
+      operationId: get_requests_requests_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/Requests'
+                type: array
+                title: Response Get Requests Requests Get
+        '500':
+          description: Incumplimiento con el modelo Pydantic
+        '503':
+          description: No hay conexión con la base de datos
+    post:
+      summary: Create Request
+      operationId: create_request_requests_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestCreate'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Requests'
+        '400':
+          description: Responsable inválido
+        '500':
+          description: Incumplimiento con el modelo Pydantic
+        '503':
+          description: No hay conexión con la base de datos
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /requests/{id}:
+    get:
+      summary: Get Request By Id
+      operationId: get_request_by_id_requests__id__get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Requests'
+        '404':
+          description: No existe una solicitud con ese ID
+        '500':
+          description: Incumplimiento con el modelo Pydantic
+        '503':
+          description: No hay conexión con la base de datos
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      summary: Delete Request
+      operationId: delete_request_requests__id__delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '204':
+          description: Successful Response
+        '404':
+          description: Solicitud no encontrada
+        '409':
+          description: La solicitud no está pendiente
+        '503':
+          description: No hay conexión con la base de datos
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /requests/{id}/approval:
+    put:
+      summary: Decide Request
+      operationId: decide_request_requests__id__approval_put
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecision'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Requests'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /requests/{id}/complete:
+    put:
+      summary: Complete Request
+      operationId: complete_request_requests__id__complete_put
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Requests'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ApprovalDecision:
+      properties:
+        decision:
+          $ref: '#/components/schemas/ApprovalState'
+      type: object
+      required:
+      - decision
+      title: ApprovalDecision
+    ApprovalState:
+      type: string
+      enum:
+      - Approved
+      - Denied
+      - Pending
+      title: ApprovalState
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Health:
+      properties:
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - status
+      title: Health
+      example:
+        status: ok
+    RequestCreate:
+      properties:
+        id_responsable:
+          type: string
+          title: Id Responsable
+        id_activos:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Id Activos
+        receive_date:
+          type: string
+          format: date-time
+          title: Receive Date
+        return_date:
+          type: string
+          format: date-time
+          title: Return Date
+      type: object
+      required:
+      - id_responsable
+      - id_activos
+      - receive_date
+      - return_date
+      title: RequestCreate
+    RequestStatus:
+      type: string
+      enum:
+      - Requested
+      - Lended
+      - Completed
+      title: RequestStatus
+    Requests:
+      properties:
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id
+        id_solicitante:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Id Solicitante
+        id_responsable:
+          type: string
+          title: Id Responsable
+        id_activos:
+          items:
+            type: string
+          type: array
+          minItems: 1
+          title: Id Activos
+        approval:
+          $ref: '#/components/schemas/ApprovalState'
+          default: Pending
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+          default: Requested
+        receive_date:
+          type: string
+          format: date-time
+          title: Receive Date
+        return_date:
+          type: string
+          format: date-time
+          title: Return Date
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        reviewed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Reviewed At
+        reviewed_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reviewed By
+        completed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Completed At
+      type: object
+      required:
+      - id_responsable
+      - id_activos
+      - receive_date
+      - return_date
+      title: Requests
+      example:
+        approval: Pending
+        created_at: '2026-09-29T08:00:00.000Z'
+        id_activos:
+        - 66f0d0b5e0f1d3d4ab12cd34
+        - 66f0d0b5e0f1d3d4ab12cd35
+        id_responsable: 66f123456789abcdef123457
+        id_solicitante: 66f123456789abcdef123456
+        receive_date: '2026-09-30T10:46:00.000Z'
+        return_date: '2026-10-01T10:46:00.000Z'
+        status: Requested
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
