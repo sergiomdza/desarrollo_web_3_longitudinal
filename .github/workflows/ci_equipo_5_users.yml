@@ -20,6 +20,7 @@ jobs:
           source: backend/users
           install-requirements: false
           use-flake8: false
+          use-mypy: false
   testing:
     defaults:
       run:

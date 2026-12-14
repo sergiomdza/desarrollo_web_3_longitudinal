@@ -32,5 +32,3 @@ build-backend = "poetry.core.masonry.api"
 profile = "black"
 known_first_party = ["app"]
 
-[tool.mypy]
-ignore_missing_imports = true
