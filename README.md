@@ -31,7 +31,9 @@ kubectl create namespace proyecto-final
 
 - [Docker](https://www.docker.com/) (con el daemon corriendo)
 - [Poetry](https://python-poetry.org/) >= 2.0
-- Python >= 3.9 (el Dockerfile usa 3.12; en local puede variar)
+- Python >= 3.10 (el Dockerfile y el pipeline usan 3.12). Desde el proyecto final
+  `backend/products` pide 3.10: la versión de `anyio` que corrige una
+  vulnerabilidad CRITICAL (CVE-2026-63374) ya no soporta 3.9.
 - [kind](https://kind.sigs.k8s.io/) + `kubectl`, solo si vas a probar el stack de Categorías & Ubicaciones en Kubernetes
 - [OpenLens](https://github.com/MuhammedKalkan/OpenLens) (opcional), para ver pods/deployments/servicios con una UI en vez de `kubectl`
 
