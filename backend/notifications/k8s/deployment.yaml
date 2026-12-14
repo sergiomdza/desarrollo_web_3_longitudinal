@@ -35,7 +35,7 @@ spec:
           # Etiqueta = SHA del commit que publicó el pipeline (nunca latest).
           # La actualiza el job "pin-image" de
           # .github/workflows/cicd_equipo_6_notifications.yaml.
-          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-notifications:f259958f022c604cdc5c5a3b78018b7fd5b5f261
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-notifications:94f1d9a2f25f1ed3e219e035b046b2e7c128ec8b
           imagePullPolicy: IfNotPresent
 
           ports:
