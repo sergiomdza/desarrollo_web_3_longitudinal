@@ -1,0 +1,3 @@
+{"folderUid": "", "id": 1, "slug": "auditorias-audits-api-slo-negocio-y-http", "status": "success", "uid": "audits-api", "url": "/d/audits-api/auditorias-audits-api-slo-negocio-y-http", "version": 1}
+Loki OK
+Prometheus OK

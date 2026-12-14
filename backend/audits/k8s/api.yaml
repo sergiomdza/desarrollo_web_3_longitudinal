@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audits-config
+data:
+  MONGO_DB: DB_Proyecto
+  MONGO_COLLECTION: auditorias
+  MONGO_TIMEOUT_MS: "2000"
+  SERVICE_NAME: audits-api
+  LOG_LEVEL: INFO
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audits-api
+  labels: {app: audits-api}
+spec:
+  replicas: 2
+  minReadySeconds: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app: audits-api}
+  template:
+    metadata:
+      labels: {app: audits-api}
+    spec:
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: audits-api
+          # SHA publicado por CI de Emiliano; render.sh selecciona otra versión exacta.
+          image: ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:6e6720beb8f7c146a8b81e13aee12ec8006b0d09
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001", "--timeout-graceful-shutdown", "25"]
+          ports: [{name: http, containerPort: 8001}]
+          envFrom:
+            - configMapRef: {name: audits-config}
+            - configMapRef: {name: audits-auth-config, optional: true}
+          env:
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef: {name: audits-database-secret, key: MONGO_URI}
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 3
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 6
+            timeoutSeconds: 10
+          lifecycle:
+            preStop:
+              exec: {command: ["python", "-c", "import time; time.sleep(5)"]}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: audits-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: audits-api}

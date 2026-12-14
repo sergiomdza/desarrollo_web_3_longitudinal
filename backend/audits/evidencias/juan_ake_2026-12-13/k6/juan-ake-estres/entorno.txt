@@ -1,0 +1,28 @@
+fecha_utc: 2026-12-14T00:26:45Z
+perfil: estres  modo: cluster  base_url: http://audits-service.proyecto-final.svc.cluster.local:8001  k6: grafana/k6:2.4.0
+commit_repo: 808ac6b1155517c6a22e06796feb5035f81854c5
+host: Darwin 25.6.0 arm64
+cpus_host: 8
+docker: 29.8.0 cpus=8 mem_bytes=4106604544 os=Docker Desktop
+--- nodos
+NAME                            STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION            CONTAINER-RUNTIME
+audits-juan-ake-control-plane   Ready    control-plane   58m   v1.36.4   172.19.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.12-linuxkit (arm64)   containerd://2.3.4
+--- audits-api (imagen, réplicas, recursos)
+4 réplicas; ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:808ac6b1155517c6a22e06796feb5035f81854c5 {"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"96Mi"}}
+NAME         REFERENCE               TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+audits-api   Deployment/audits-api   cpu: 278%/60%   2         4         4          33m
+NAME                                        CPU(cores)   MEMORY(bytes)   
+alloy-6bb7495c89-xkwkc                      68m          66Mi            
+audits-alloy-simuladores-5d78bcfbdd-bczd4   31m          59Mi            
+audits-api-7d94f7c4dc-6sjq6                 377m         26Mi            
+audits-api-7d94f7c4dc-8xjbs                 390m         30Mi            
+audits-escenarios                           0m           3Mi             
+audits-generador                            0m           3Mi             
+audits-mongo-0                              189m         134Mi           
+grafana-66f8b76c69-b2g8q                    680m         250Mi           
+k6-audits-1797207196                        358m         17Mi            
+loki-6bb488c7cf-bz442                       152m         144Mi           
+prometheus-bd5f6c7f8-rwgfd                  125m         108Mi           
+simulador-prestamos-5dbc7c5c5-c2dn6         170m         16Mi            
+simulador-productos-7d9d47d85f-5dpzp        175m         21Mi            
+simulador-usuarios-696c5768ff-9plcj         159m         34Mi            

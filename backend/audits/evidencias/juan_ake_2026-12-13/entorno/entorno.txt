@@ -1,0 +1,60 @@
+2026-12-13T23:35:13Z
+Darwin 25.6.0 arm64
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+Mac14,2
+8
+8589934592
+Docker 29.8.0 CPU=8 RAM=4106604544 arquitectura=aarch64
+kind v0.33.0 go1.27.0 darwin/arm64
+Client Version: v1.37.0
+Kustomize Version: v5.8.1
+NAME                            STATUS   ROLES           AGE     VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION            CONTAINER-RUNTIME
+audits-juan-ake-control-plane   Ready    control-plane   6m29s   v1.36.4   172.19.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.12-linuxkit (arm64)   containerd://2.3.4
+NAME                                       READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                                             SELECTOR
+deployment.apps/alloy                      1/1     1            1           4m12s   alloy        grafana/alloy:v1.21.0                                                                              app=alloy
+deployment.apps/audits-alloy-simuladores   1/1     1            1           4m12s   alloy        grafana/alloy:v1.21.0                                                                              app=audits-alloy-simuladores
+deployment.apps/audits-api                 2/2     2            2           5m4s    audits-api   ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:6e6720beb8f7c146a8b81e13aee12ec8006b0d09   app=audits-api
+deployment.apps/grafana                    1/1     1            1           4m13s   grafana      grafana/grafana:12.1.1                                                                             app=grafana
+deployment.apps/loki                       1/1     1            1           4m12s   loki         grafana/loki:3.7.8                                                                                 app=loki
+deployment.apps/prometheus                 1/1     1            1           4m13s   prometheus   prom/prometheus:v3.5.0                                                                             app=prometheus
+deployment.apps/simulador-prestamos        1/1     1            1           3m6s    simulador    audits-simuladores:808ac6b1155517c6a22e06796feb5035f81854c5                                        app=simulador-prestamos
+deployment.apps/simulador-productos        1/1     1            1           3m6s    simulador    audits-simuladores:808ac6b1155517c6a22e06796feb5035f81854c5                                        app=simulador-productos
+deployment.apps/simulador-usuarios         1/1     1            1           3m6s    simulador    audits-simuladores:808ac6b1155517c6a22e06796feb5035f81854c5                                        app=simulador-usuarios
+
+NAME                            READY   AGE     CONTAINERS   IMAGES
+statefulset.apps/audits-mongo   1/1     5m38s   mongo        mongo:7.0.16
+
+NAME                                            READY   STATUS    RESTARTS   AGE     IP            NODE                            NOMINATED NODE   READINESS GATES
+pod/alloy-6bb7495c89-xkwkc                      1/1     Running   0          4m12s   10.244.0.14   audits-juan-ake-control-plane   <none>           <none>
+pod/audits-alloy-simuladores-5d78bcfbdd-bczd4   1/1     Running   0          4m12s   10.244.0.15   audits-juan-ake-control-plane   <none>           <none>
+pod/audits-api-6cfdb9d696-dts4q                 1/1     Running   0          3m39s   10.244.0.20   audits-juan-ake-control-plane   <none>           <none>
+pod/audits-api-6cfdb9d696-mlwmc                 1/1     Running   0          41s     10.244.0.26   audits-juan-ake-control-plane   <none>           <none>
+pod/audits-generador                            1/1     Running   0          54s     10.244.0.25   audits-juan-ake-control-plane   <none>           <none>
+pod/audits-mongo-0                              1/1     Running   0          5m38s   10.244.0.6    audits-juan-ake-control-plane   <none>           <none>
+pod/grafana-66f8b76c69-b2g8q                    1/1     Running   0          4m13s   10.244.0.17   audits-juan-ake-control-plane   <none>           <none>
+pod/loki-6bb488c7cf-bz442                       1/1     Running   0          4m12s   10.244.0.18   audits-juan-ake-control-plane   <none>           <none>
+pod/prometheus-bd5f6c7f8-rwgfd                  1/1     Running   0          4m13s   10.244.0.16   audits-juan-ake-control-plane   <none>           <none>
+pod/simulador-prestamos-5dbc7c5c5-c2dn6         1/1     Running   0          3m5s    10.244.0.21   audits-juan-ake-control-plane   <none>           <none>
+pod/simulador-productos-7d9d47d85f-5dpzp        1/1     Running   0          3m5s    10.244.0.22   audits-juan-ake-control-plane   <none>           <none>
+pod/simulador-usuarios-696c5768ff-9plcj         1/1     Running   0          3m5s    10.244.0.23   audits-juan-ake-control-plane   <none>           <none>
+
+NAME                                         STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE     VOLUMEMODE
+persistentvolumeclaim/datos-audits-mongo-0   Bound    pvc-f4fbdfbe-da78-48d9-a5b6-ef08363cb30f   2Gi        RWO            standard       <unset>                 5m38s   Filesystem
+persistentvolumeclaim/grafana-data           Bound    pvc-0d9f44eb-758f-4baf-ba85-ed6f56fe3c14   1Gi        RWO            standard       <unset>                 4m13s   Filesystem
+persistentvolumeclaim/loki-data              Bound    pvc-9312ab13-a4d2-4682-9ed9-b3156e030852   10Gi       RWO            standard       <unset>                 4m12s   Filesystem
+persistentvolumeclaim/prometheus-data        Bound    pvc-5533e52a-9fb2-4677-9460-d9138890ca64   5Gi        RWO            standard       <unset>                 4m13s   Filesystem
+NAME                                        CPU(cores)   MEMORY(bytes)   
+alloy-6bb7495c89-xkwkc                      51m          66Mi            
+audits-alloy-simuladores-5d78bcfbdd-bczd4   8m           50Mi            
+audits-api-6cfdb9d696-dts4q                 469m         66Mi            
+audits-api-6cfdb9d696-mlwmc                 481m         68Mi            
+audits-generador                            218m         35Mi            
+audits-mongo-0                              348m         147Mi           
+grafana-66f8b76c69-b2g8q                    35m          260Mi           
+loki-6bb488c7cf-bz442                       40m          91Mi            
+prometheus-bd5f6c7f8-rwgfd                  11m          46Mi            
+simulador-prestamos-5dbc7c5c5-c2dn6         7m           50Mi            
+simulador-productos-7d9d47d85f-5dpzp        7m           50Mi            
+simulador-usuarios-696c5768ff-9plcj         8m           49Mi            

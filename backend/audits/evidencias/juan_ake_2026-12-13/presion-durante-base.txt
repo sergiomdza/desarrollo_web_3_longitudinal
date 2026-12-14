@@ -1,0 +1,12 @@
+Mon Dec 14 00:22:56 UTC 2026
+CONTAINER ID   NAME                            CPU %      MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O        PIDS
+f45faad13b39   audits-juan-ake-control-plane   1875.10%   2.053GiB / 3.825GiB   53.67%    2.86MB / 14.9MB   8.47GB / 352MB   732
+some avg10=89.77 avg60=88.83 avg300=55.60 total=1198686423
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+some avg10=9.87 avg60=4.04 avg300=2.46 total=248808020
+full avg10=1.91 avg60=1.28 avg300=1.09 total=145460585
+some avg10=21.53 avg60=9.21 avg300=7.23 total=634267423
+full avg10=0.24 avg60=0.10 avg300=0.62 total=234285972
+               total        used        free      shared  buff/cache   available
+Mem:            3916        2274         223           5        1607        1642
+Swap:           1023          96         927

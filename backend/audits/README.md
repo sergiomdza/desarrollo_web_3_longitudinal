@@ -40,6 +40,14 @@ Sin configuración `AUDITS_JWT_*` la API falla cerrada (`503`). Todas las respue
 llevan `X-Request-Id`. Contrato versionado en `contrato/openapi.yaml`. Detalles,
 guía para emisores, simuladores y pendientes: [docs/integracion.md](docs/integracion.md).
 
+## Kubernetes y rendimiento — Juan Ake
+
+La fuente única de despliegue final es `k8s/`: dos réplicas, Mongo persistente,
+Secrets generados fuera de Git, probes, recursos, HPA y selección de imagen por SHA.
+Procedimiento reproducible: [despliegue](docs/despliegue.md).
+Resultados y límites efectivamente medidos: [reporte de rendimiento](docs/reporte_rendimiento.md).
+Las instrucciones históricas del parcial que siguen no sustituyen este procedimiento final.
+
 ## Desarrollo local y pruebas
 
 Desde `backend/audits`:

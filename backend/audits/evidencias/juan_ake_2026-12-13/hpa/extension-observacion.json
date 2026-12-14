@@ -1,0 +1,6 @@
+{
+  "subio_a": 4,
+  "regreso_a": 2,
+  "bajada_natural": true,
+  "nota": "La primera ventana termin\u00f3 antes de la recuperaci\u00f3n del servicio de m\u00e9tricas; se continu\u00f3 observando el mismo HPA sin scale manual."
+}

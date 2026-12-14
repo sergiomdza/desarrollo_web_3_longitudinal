@@ -1,0 +1,184 @@
+{
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+        "annotations": {
+            "deployment.kubernetes.io/revision": "10",
+            "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"audits-api\"},\"name\":\"audits-api\",\"namespace\":\"proyecto-final\"},\"spec\":{\"minReadySeconds\":5,\"progressDeadlineSeconds\":300,\"replicas\":2,\"selector\":{\"matchLabels\":{\"app\":\"audits-api\"}},\"strategy\":{\"rollingUpdate\":{\"maxSurge\":1,\"maxUnavailable\":0},\"type\":\"RollingUpdate\"},\"template\":{\"metadata\":{\"labels\":{\"app\":\"audits-api\"}},\"spec\":{\"containers\":[{\"command\":[\"uvicorn\",\"app.main:app\",\"--host\",\"0.0.0.0\",\"--port\",\"8001\",\"--timeout-graceful-shutdown\",\"25\"],\"env\":[{\"name\":\"MONGO_URI\",\"valueFrom\":{\"secretKeyRef\":{\"key\":\"MONGO_URI\",\"name\":\"audits-database-secret\"}}}],\"envFrom\":[{\"configMapRef\":{\"name\":\"audits-config\"}},{\"configMapRef\":{\"name\":\"audits-auth-config\",\"optional\":true}}],\"image\":\"ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:6e6720beb8f7c146a8b81e13aee12ec8006b0d09\",\"imagePullPolicy\":\"IfNotPresent\",\"lifecycle\":{\"preStop\":{\"exec\":{\"command\":[\"python\",\"-c\",\"import time; time.sleep(5)\"]}}},\"livenessProbe\":{\"failureThreshold\":3,\"httpGet\":{\"path\":\"/health\",\"port\":\"http\"},\"periodSeconds\":10,\"timeoutSeconds\":3},\"name\":\"audits-api\",\"ports\":[{\"containerPort\":8001,\"name\":\"http\"}],\"readinessProbe\":{\"failureThreshold\":2,\"httpGet\":{\"path\":\"/health\",\"port\":\"http\"},\"periodSeconds\":5,\"timeoutSeconds\":2},\"resources\":{\"limits\":{\"cpu\":\"500m\",\"memory\":\"256Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"96Mi\"}},\"startupProbe\":{\"failureThreshold\":30,\"httpGet\":{\"path\":\"/health\",\"port\":\"http\"},\"periodSeconds\":2,\"timeoutSeconds\":2}}],\"terminationGracePeriodSeconds\":40}}}}\n"
+        },
+        "creationTimestamp": "2026-12-13T23:30:11Z",
+        "generation": 20,
+        "labels": {
+            "app": "audits-api"
+        },
+        "name": "audits-api",
+        "namespace": "proyecto-final",
+        "resourceVersion": "8913",
+        "uid": "67e0fe77-2b06-47d1-8ba8-bc53690e750c"
+    },
+    "spec": {
+        "minReadySeconds": 5,
+        "progressDeadlineSeconds": 300,
+        "replicas": 2,
+        "revisionHistoryLimit": 10,
+        "selector": {
+            "matchLabels": {
+                "app": "audits-api"
+            }
+        },
+        "strategy": {
+            "rollingUpdate": {
+                "maxSurge": 1,
+                "maxUnavailable": 0
+            },
+            "type": "RollingUpdate"
+        },
+        "template": {
+            "metadata": {
+                "annotations": {
+                    "kubectl.kubernetes.io/restartedAt": "2026-12-13T17:31:24-06:00"
+                },
+                "labels": {
+                    "app": "audits-api"
+                }
+            },
+            "spec": {
+                "containers": [
+                    {
+                        "command": [
+                            "uvicorn",
+                            "app.main:app",
+                            "--host",
+                            "0.0.0.0",
+                            "--port",
+                            "8001",
+                            "--timeout-graceful-shutdown",
+                            "25"
+                        ],
+                        "env": [
+                            {
+                                "name": "MONGO_URI",
+                                "valueFrom": {
+                                    "secretKeyRef": {
+                                        "key": "MONGO_URI",
+                                        "name": "audits-database-secret"
+                                    }
+                                }
+                            }
+                        ],
+                        "envFrom": [
+                            {
+                                "configMapRef": {
+                                    "name": "audits-config"
+                                }
+                            },
+                            {
+                                "configMapRef": {
+                                    "name": "audits-auth-config",
+                                    "optional": true
+                                }
+                            }
+                        ],
+                        "image": "ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:808ac6b1155517c6a22e06796feb5035f81854c5",
+                        "imagePullPolicy": "IfNotPresent",
+                        "lifecycle": {
+                            "preStop": {
+                                "exec": {
+                                    "command": [
+                                        "python",
+                                        "-c",
+                                        "import time; time.sleep(5)"
+                                    ]
+                                }
+                            }
+                        },
+                        "livenessProbe": {
+                            "failureThreshold": 6,
+                            "httpGet": {
+                                "path": "/health",
+                                "port": "http",
+                                "scheme": "HTTP"
+                            },
+                            "periodSeconds": 10,
+                            "successThreshold": 1,
+                            "timeoutSeconds": 10
+                        },
+                        "name": "audits-api",
+                        "ports": [
+                            {
+                                "containerPort": 8001,
+                                "name": "http",
+                                "protocol": "TCP"
+                            }
+                        ],
+                        "readinessProbe": {
+                            "failureThreshold": 3,
+                            "httpGet": {
+                                "path": "/health",
+                                "port": "http",
+                                "scheme": "HTTP"
+                            },
+                            "periodSeconds": 5,
+                            "successThreshold": 1,
+                            "timeoutSeconds": 5
+                        },
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "256Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "96Mi"
+                            }
+                        },
+                        "startupProbe": {
+                            "failureThreshold": 30,
+                            "httpGet": {
+                                "path": "/health",
+                                "port": "http",
+                                "scheme": "HTTP"
+                            },
+                            "periodSeconds": 2,
+                            "successThreshold": 1,
+                            "timeoutSeconds": 2
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File"
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "restartPolicy": "Always",
+                "schedulerName": "default-scheduler",
+                "securityContext": {},
+                "terminationGracePeriodSeconds": 40
+            }
+        }
+    },
+    "status": {
+        "availableReplicas": 2,
+        "conditions": [
+            {
+                "lastTransitionTime": "2026-12-14T00:27:28Z",
+                "lastUpdateTime": "2026-12-14T00:27:28Z",
+                "message": "Deployment has minimum availability.",
+                "reason": "MinimumReplicasAvailable",
+                "status": "True",
+                "type": "Available"
+            },
+            {
+                "lastTransitionTime": "2026-12-13T23:30:11Z",
+                "lastUpdateTime": "2026-12-14T00:30:14Z",
+                "message": "ReplicaSet \"audits-api-7d94f7c4dc\" has successfully progressed.",
+                "reason": "NewReplicaSetAvailable",
+                "status": "True",
+                "type": "Progressing"
+            }
+        ],
+        "observedGeneration": 20,
+        "readyReplicas": 2,
+        "replicas": 2,
+        "terminatingReplicas": 0,
+        "updatedReplicas": 2
+    }
+}

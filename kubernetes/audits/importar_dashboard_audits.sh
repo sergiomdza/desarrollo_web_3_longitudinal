@@ -77,7 +77,7 @@ kubectl -n "$MONITORING_NS" wait --for=condition=Ready pod -l app=prometheus --t
 kubectl -n "$NS" wait --for=condition=Ready pod -l app=audits-api --timeout=180s || falla "audits-api no quedó Ready"
 
 paso "Asegurando el Service de métricas por réplica (audits-metrics)"
-kubectl apply -f "$REPO_ROOT/kubernetes/audits/metrics_service.yaml" || falla "No se pudo aplicar audits-metrics"
+kubectl apply -f "$REPO_ROOT/backend/audits/k8s/services.yaml" || falla "No se pudo aplicar audits-metrics"
 
 paso "Abriendo port-forwards temporales"
 abrir_tunel grafana    deploy/grafana    "$GRAFANA_PORT:3000" "http://localhost:$GRAFANA_PORT/api/health" "$MONITORING_NS"

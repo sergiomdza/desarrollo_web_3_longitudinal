@@ -1,0 +1,79 @@
+{
+  "tipo_evidencia": "carga directa k6 -> Auditorías representando 3 orígenes (NO es integración por emisores)",
+  "perfil": "base",
+  "corrida_formal": false,
+  "motivo_no_formal": "SLO 1 propuesto",
+  "slo": {
+    "version": "1",
+    "estado": "propuesto",
+    "acordado_por": [],
+    "fecha_acuerdo": null
+  },
+  "base_url": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+  "fin": "2026-12-14T00:26:41.431Z",
+  "configuracion": {
+    "tasa_rps": 40,
+    "calentamiento": "1m",
+    "rampa": "2m",
+    "sostenida": "10m",
+    "mezcla": {
+      "usuarios": 0.2,
+      "productos": 0.2,
+      "prestamos": 0.2,
+      "lectura": 0.4
+    },
+    "mezcla_lectura": {
+      "lista_filtrada": 0.6,
+      "individual": 0.3,
+      "lista_paginada": 0.1
+    },
+    "max_reintentos": 3,
+    "timeout": "5s",
+    "vus_max": 300
+  },
+  "metricas": {
+    "peticiones_http": 33825,
+    "p95_ms_todas": 5268.372766199999,
+    "p95_ms_sostenida_negocio": 5346.003943499999,
+    "p95_ms_sostenida_escritura": 5354.642152399998,
+    "p95_ms_sostenida_lectura": 5340.74315925,
+    "tasa_5xx": 0,
+    "tasa_5xx_sostenida": 0,
+    "tasa_errores_transporte": 0.7299529349080899,
+    "errores_fixture": 0,
+    "errores_negocio": 0,
+    "errores_4xx_otros": 0,
+    "eventos_creados_201": 5474,
+    "reintentos": 18495,
+    "reintentos_deduplicados_200": 0,
+    "eventos_sin_confirmar": 3713
+  },
+  "umbrales": [
+    {
+      "metrica": "errores_fixture",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_errores_transporte",
+      "umbral": "rate<0.01",
+      "cumple": false
+    },
+    {
+      "metrica": "http_req_duration{fase:sostenida,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": false
+    },
+    {
+      "metrica": "errores_negocio",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{fase:sostenida}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    }
+  ],
+  "estres": null
+}

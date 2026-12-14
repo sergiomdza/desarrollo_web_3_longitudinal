@@ -1,0 +1,165 @@
+{
+  "tipo_evidencia": "carga directa k6 -> Auditorías representando 3 orígenes (NO es integración por emisores)",
+  "perfil": "estres",
+  "corrida_formal": false,
+  "motivo_no_formal": "perfil estres",
+  "slo": {
+    "version": "1",
+    "estado": "propuesto",
+    "acordado_por": [],
+    "fecha_acuerdo": null
+  },
+  "base_url": "http://audits-service.proyecto-final.svc.cluster.local:8001",
+  "fin": "2026-12-14T00:27:09.278Z",
+  "configuracion": {
+    "tasa_rps": 40,
+    "calentamiento": "1m",
+    "rampa": "2m",
+    "sostenida": "10m",
+    "mezcla": {
+      "usuarios": 0.2,
+      "productos": 0.2,
+      "prestamos": 0.2,
+      "lectura": 0.4
+    },
+    "mezcla_lectura": {
+      "lista_filtrada": 0.6,
+      "individual": 0.3,
+      "lista_paginada": 0.1
+    },
+    "max_reintentos": 3,
+    "timeout": "5s",
+    "vus_max": 300,
+    "estres": {
+      "inicial": 50,
+      "paso": 50,
+      "maxima": 400,
+      "rampa": 10,
+      "escalon": 30
+    }
+  },
+  "metricas": {
+    "peticiones_http": 1,
+    "p95_ms_todas": 0,
+    "p95_ms_sostenida_negocio": null,
+    "p95_ms_sostenida_escritura": null,
+    "p95_ms_sostenida_lectura": null,
+    "tasa_5xx": 0,
+    "tasa_5xx_sostenida": null,
+    "tasa_errores_transporte": 0,
+    "errores_fixture": 0,
+    "errores_negocio": 0,
+    "errores_4xx_otros": 0,
+    "eventos_creados_201": 0,
+    "reintentos": 0,
+    "reintentos_deduplicados_200": 0,
+    "eventos_sin_confirmar": 0
+  },
+  "umbrales": [
+    {
+      "metrica": "tasa_errores_transporte",
+      "umbral": "rate<0.5",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:150,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx",
+      "umbral": "rate<0.5",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:150}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:300}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:100,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:300,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "errores_fixture",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:250}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:400}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:200,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:200}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:400,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:50,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:350}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:350,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "errores_negocio",
+      "umbral": "count==0",
+      "cumple": true
+    },
+    {
+      "metrica": "http_req_duration{escalon:250,clase:negocio}",
+      "umbral": "p(95)<300",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:100}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    },
+    {
+      "metrica": "tasa_5xx{escalon:50}",
+      "umbral": "rate<0.01",
+      "cumple": true
+    }
+  ],
+  "estres": {
+    "escalones": [],
+    "primer_escalon_incumplido_rps": null,
+    "ultimo_escalon_que_cumple_rps": null
+  }
+}

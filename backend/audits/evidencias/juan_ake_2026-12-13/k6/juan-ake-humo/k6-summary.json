@@ -1,0 +1,334 @@
+{
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [],
+    "checks": []
+  },
+  "options": {
+    "summaryTrendStats": [
+      "avg",
+      "min",
+      "med",
+      "max",
+      "p(90)",
+      "p(95)",
+      "p(99)",
+      "count"
+    ],
+    "summaryTimeUnit": "",
+    "noColor": false
+  },
+  "state": {
+    "isStdErrTTY": false,
+    "testRunDurationMs": 33888.536335,
+    "isStdOutTTY": false
+  },
+  "metrics": {
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "med": 34.239875,
+        "max": 1821.754792,
+        "p(90)": 199.96561660000003,
+        "p(95)": 267.8480671999998,
+        "p(99)": 660.112405919999,
+        "count": 89,
+        "avg": 82.69433283146068,
+        "min": 4.256708
+      }
+    },
+    "vus": {
+      "contains": "default",
+      "values": {
+        "value": 0,
+        "min": 0,
+        "max": 1
+      },
+      "type": "gauge"
+    },
+    "eventos_creados_201": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 30,
+        "rate": 0.885255111151439
+      }
+    },
+    "http_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "count": 89,
+        "avg": 82.69433283146068,
+        "min": 4.256708,
+        "med": 34.239875,
+        "max": 1821.754792,
+        "p(90)": 199.96561660000003,
+        "p(95)": 267.8480671999998,
+        "p(99)": 660.112405919999
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "count": 89,
+        "avg": 0.2623412696629214,
+        "min": 0.015667,
+        "med": 0.096125,
+        "max": 4.617666,
+        "p(90)": 0.5181586,
+        "p(95)": 0.7048584,
+        "p(99)": 2.9322099199999982
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 1.028792561797753,
+        "min": 0.037083,
+        "med": 0.353333,
+        "max": 23.555166,
+        "p(90)": 1.5217002000000008,
+        "p(95)": 4.730758199999995,
+        "p(99)": 8.193372959999985,
+        "count": 89
+      }
+    },
+    "http_req_waiting": {
+      "contains": "time",
+      "values": {
+        "count": 89,
+        "avg": 81.40319899999999,
+        "min": 4.136125,
+        "med": 33.019541,
+        "max": 1797.790459,
+        "p(90)": 197.54055860000003,
+        "p(95)": 265.5099671999998,
+        "p(99)": 656.123888119999
+      },
+      "type": "trend"
+    },
+    "errores_negocio": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count==0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_failed": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "passes": 0,
+        "fails": 89,
+        "rate": 0
+      }
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "rate": 6020.679027948347,
+        "count": 204032
+      }
+    },
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 89,
+        "rate": 2.626256829749269
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "count": 89,
+        "avg": 1.347021595505618,
+        "min": 0.003459,
+        "med": 0.31475,
+        "max": 42.324709,
+        "p(90)": 2.4959248000000005,
+        "p(95)": 2.9013834,
+        "p(99)": 13.855095079999975
+      }
+    },
+    "http_req_connecting": {
+      "contains": "time",
+      "values": {
+        "avg": 0.5297841123595505,
+        "min": 0,
+        "med": 0.214791,
+        "max": 5.726708,
+        "p(90)": 1.3715664,
+        "p(95)": 1.5515421999999999,
+        "p(99)": 5.262324959999999,
+        "count": 89
+      },
+      "type": "trend"
+    },
+    "vus_max": {
+      "contains": "default",
+      "values": {
+        "max": 75,
+        "value": 75,
+        "min": 75
+      },
+      "type": "gauge"
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 299.6915,
+        "p(90)": 208.124958,
+        "p(95)": 228.326063,
+        "p(99)": 275.482167,
+        "count": 51,
+        "avg": 78.74223201960783,
+        "min": 5.961333,
+        "med": 51.313083
+      }
+    },
+    "iterations": {
+      "contains": "default",
+      "values": {
+        "rate": 1.5049336889574463,
+        "count": 51
+      },
+      "type": "counter"
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 0,
+        "p(99)": 0,
+        "count": 89,
+        "avg": 0,
+        "min": 0,
+        "med": 0,
+        "max": 0,
+        "p(90)": 0
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 101386,
+        "rate": 2991.749156639993
+      }
+    },
+    "tasa_5xx": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 51
+      }
+    },
+    "errores_fixture": {
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count==0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "tasa_errores_transporte": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 51
+      },
+      "thresholds": {
+        "rate<0.01": {
+          "ok": true
+        }
+      }
+    }
+  },
+  "setup_data": {
+    "ids": [
+      "57320e90-96dd-4f04-a7f4-33185751d967",
+      "c1d1bef3-b768-47a9-98c2-12d0ceac6f73",
+      "4eb52b8c-3fbb-42e4-a709-952eb171b021",
+      "990393cc-4c38-42fb-b8b4-54abbbbfe99d",
+      "50cb66cb-e61f-4fa4-982d-d516b31fe119",
+      "365cfa6d-5087-4419-afb6-48a9923adbdc",
+      "8210fcad-a74e-45bb-bf70-416e42e31b0c",
+      "6870efda-68d7-4ebf-bde8-6da2d9629a85",
+      "11c12d84-7ec4-4a81-bf19-344c4022ce6f",
+      "787a27a8-8e9e-43bc-bab2-5f44014c6afa",
+      "9c65b4a6-838f-4c5b-b509-50845f44ca0d",
+      "3b957a08-4f2a-4908-8f20-f8339afe81f1",
+      "a18cf2bd-3f49-45db-97ad-fbb2921f0bbc",
+      "12dc75fe-d8ec-4bc1-90d1-9664b75d3cea",
+      "a68d363b-e36a-46f3-9d37-3340dd9169ff",
+      "16914434-ec49-4852-bb7d-e7e18dce17bd",
+      "328cabcd-634b-43e3-a0f2-57ca0b96b58a",
+      "20f50184-08b5-4ef4-9a12-d47796129696",
+      "940ed3e9-f284-40f6-8309-15b7ea8fd1d5",
+      "f2a0b691-9e78-4808-acb7-8922c8b8713f",
+      "a483ac3b-d28a-4a64-b23c-c6238d99f9cb",
+      "177ddb15-95e1-47c9-a186-f5e1be3fdab3",
+      "7fbf9431-87c1-440e-80d3-07c7f9afc826",
+      "c77ce92a-7370-4fb5-9bda-a4aa61589675",
+      "d4f77aa0-fbb0-4e95-992c-84258728afd1",
+      "f76f0ad6-4018-4e9d-9528-c75d47947cc5",
+      "a2c5c890-6ca5-44af-af6b-078b308c1131",
+      "36767e61-bd91-4e7b-a307-01f05c976f0d",
+      "aa159bc8-0194-4b6a-a852-0cd9badf4ae1",
+      "f2f1fe9c-4863-417e-8ab8-1fc9539c476a",
+      "db9fa83c-869b-4cb7-8a9d-4e495bd02e61",
+      "2cdfe5c3-5050-4f92-bc63-39d39f5375c6",
+      "0e71276c-9d57-4768-ba6b-07aae1c561e3",
+      "ed082e58-de91-4033-9c34-dcc8ae8e4cea",
+      "98170e4b-131d-4512-89df-ae9f33a23722",
+      "53332e49-7051-45b5-a0ce-5d1f92bc7f2f",
+      "baa2ce05-f985-4167-895f-db85ad0a8b4b",
+      "41415c25-058b-4f6a-9db2-b1c9b753b49e",
+      "8bb91c22-5ff4-433f-95e8-0a20116bf067",
+      "f4921230-598a-42fd-bc47-15b9273e534e",
+      "1b13b159-b969-4136-8987-e5249fbb226a",
+      "ba828606-6496-4949-849d-91670cbbe8aa",
+      "e06da2d3-994d-44b2-9f53-dcb40c1e6013",
+      "ab83a969-8af7-4e9a-bcfd-6b00e75acac3",
+      "0453edac-79aa-4ab5-9d19-65842fa0a0cb",
+      "a9fcbe4e-802c-4b4d-947e-fb92057482bc"
+    ],
+    "inicio": "2026-12-13T23:54:02.304Z",
+    "total": 46,
+    "versionContrato": "2.0.0",
+    "actores": [
+      "admin-sim-1",
+      "admin-sim-2",
+      "catalogo-sim-1",
+      "catalogo-sim-2",
+      "solicitante-sim-1",
+      "encargado-sim-1",
+      "encargado-sim-2"
+    ]
+  }
+}

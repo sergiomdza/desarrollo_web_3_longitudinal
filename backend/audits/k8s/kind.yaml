@@ -1,0 +1,5 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+# Un nodo permite reproducir la prueba con Docker de 4 GiB. No demuestra HA de nodo.
+nodes:
+  - role: control-plane

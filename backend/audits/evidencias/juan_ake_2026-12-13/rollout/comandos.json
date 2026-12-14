@@ -1,0 +1,484 @@
+[
+  {
+    "utc": "2026-12-13T23:39:52.635586+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "deployment",
+      "audits-api",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:39:52.952504+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-l",
+      "app=audits-api",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:39:53.040494+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "exec",
+      "audits-generador",
+      "--",
+      "python",
+      "/scripts/datos_prueba.py",
+      "guardar"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:40:04.291682+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "set",
+      "image",
+      "deployment/audits-api",
+      "audits-api=ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:808ac6b1155517c6a22e06796feb5035f81854c5"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:40:04.557235+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "rollout",
+      "status",
+      "deployment/audits-api",
+      "--timeout=300s"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:40:49.793307+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:40:51.811103+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:40:55.275422+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:01.066542+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:04.434686+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:06.726846+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:12.387542+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:13.700705+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:14.104091+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:19.365949+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:19.988938+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:20.753798+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:26.046875+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:26.281684+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:26.716975+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:31.869902+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:32.021052+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:32.179421+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:37.266474+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:37.386662+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:37.537517+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:42.629813+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:43.183725+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:43.663520+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:48.839569+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-o",
+      "wide"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:49.281211+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "top",
+      "pods"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:49.731514+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "hpa",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:54.994803+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "get",
+      "pods",
+      "-l",
+      "app=audits-api",
+      "-o",
+      "json"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:55.486932+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "exec",
+      "audits-generador",
+      "--",
+      "cat",
+      "/tmp/trafico.jsonl"
+    ]
+  },
+  {
+    "utc": "2026-12-13T23:41:57.311537+00:00",
+    "comando": [
+      "kubectl",
+      "--context",
+      "kind-audits-juan-ake",
+      "-n",
+      "proyecto-final",
+      "exec",
+      "audits-generador",
+      "--",
+      "python",
+      "/scripts/datos_prueba.py",
+      "verificar"
+    ]
+  }
+]

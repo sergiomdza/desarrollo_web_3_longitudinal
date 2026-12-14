@@ -1,0 +1,10 @@
+2026-12-14T00:07:53Z
+some avg10=1.30 avg60=12.56 avg300=38.86 total=922724501
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+some avg10=0.34 avg60=2.29 avg300=6.95 total=233826944
+full avg10=0.34 avg60=1.29 avg300=3.23 total=136115998
+some avg10=2.68 avg60=6.52 avg300=16.10 total=580116863
+full avg10=2.32 avg60=2.22 avg300=2.62 total=216041228
+vm.swapusage: total = 4096.00M  used = 3415.75M  free = 680.25M  (encrypted)
+The system has 8589934592 (524288 pages with a page size of 16384).
+System-wide memory free percentage: 32%

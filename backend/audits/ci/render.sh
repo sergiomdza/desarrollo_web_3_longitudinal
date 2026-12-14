@@ -9,8 +9,8 @@
 #
 # No hay un segundo juego de manifiestos: la base es AUDITS_K8S_BASE (archivo o
 # directorio con kustomization.yaml). Cuando los manifiestos finales vivan en
-# backend/audits/k8s/, se exporta AUDITS_K8S_BASE=backend/audits/k8s o se cambia
-# el valor por defecto de abajo en un solo lugar.
+# backend/audits/k8s/. Esa es ahora la base por defecto; AUDITS_K8S_BASE permite
+# seleccionar explícitamente otra revisión de la misma base durante una prueba.
 set -euo pipefail
 
 SHA=""
@@ -30,7 +30,7 @@ fi
 
 CI_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$CI_DIR/../../.." && pwd)"
-AUDITS_K8S_BASE="${AUDITS_K8S_BASE:-kubernetes/audits/backend_deployment.yaml}"
+AUDITS_K8S_BASE="${AUDITS_K8S_BASE:-backend/audits/k8s}"
 [[ "$AUDITS_K8S_BASE" = /* ]] || AUDITS_K8S_BASE="$REPO_ROOT/$AUDITS_K8S_BASE"
 [[ -e "$AUDITS_K8S_BASE" ]] || { echo "ERROR: no existe la base de manifiestos $AUDITS_K8S_BASE" >&2; exit 2; }
 # Nombre de la imagen tal como aparece en la base y repositorio donde CI publica.
@@ -45,7 +45,13 @@ trap 'rm -rf "$TMP"' EXIT
   echo "apiVersion: kustomize.config.k8s.io/v1beta1"
   echo "kind: Kustomization"
   echo "resources:"
-  echo "  - $AUDITS_K8S_BASE"
+  if [[ -d "$AUDITS_K8S_BASE" ]]; then
+    cp -R "$AUDITS_K8S_BASE" "$TMP/base"
+    echo "  - base"
+  else
+    cp "$AUDITS_K8S_BASE" "$TMP/base.yaml"
+    echo "  - base.yaml"
+  fi
   if [[ "$PERFIL" == "smoke" ]]; then
     cp "$CI_DIR/smoke/namespace.yaml" "$CI_DIR/smoke/mongo.yaml" "$CI_DIR/smoke/patches.yaml" "$TMP/"
     echo "  - namespace.yaml"

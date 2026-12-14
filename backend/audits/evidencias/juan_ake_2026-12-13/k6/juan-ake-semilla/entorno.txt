@@ -1,0 +1,27 @@
+fecha_utc: 2026-12-13T23:54:33Z
+perfil: semilla  modo: cluster  base_url: http://audits-service.proyecto-final.svc.cluster.local:8001  k6: grafana/k6:2.4.0
+commit_repo: 808ac6b1155517c6a22e06796feb5035f81854c5
+host: Darwin 25.6.0 arm64
+cpus_host: 8
+docker: 29.8.0 cpus=8 mem_bytes=4106604544 os=Docker Desktop
+--- nodos
+NAME                            STATUS   ROLES           AGE   VERSION   INTERNAL-IP   EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION            CONTAINER-RUNTIME
+audits-juan-ake-control-plane   Ready    control-plane   25m   v1.36.4   172.19.0.2    <none>        Debian GNU/Linux 13 (trixie)   7.0.12-linuxkit (arm64)   containerd://2.3.4
+--- audits-api (imagen, réplicas, recursos)
+2 réplicas; ghcr.io/sergiomdza/desarrollo_web_3_longitudinal-audits:808ac6b1155517c6a22e06796feb5035f81854c5 {"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"96Mi"}}
+NAME         REFERENCE               TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+audits-api   Deployment/audits-api   cpu: 41%/60%   2         4         2          50s
+NAME                                        CPU(cores)   MEMORY(bytes)   
+alloy-6bb7495c89-xkwkc                      31m          73Mi            
+audits-alloy-simuladores-5d78bcfbdd-bczd4   9m           40Mi            
+audits-api-6766895ff6-gc68n                 39m          63Mi            
+audits-api-6766895ff6-skd64                 44m          63Mi            
+audits-generador                            0m           5Mi             
+audits-mongo-0                              38m          97Mi            
+grafana-66f8b76c69-b2g8q                    75m          117Mi           
+k6-audits-1797206027                        35m          46Mi            
+loki-6bb488c7cf-bz442                       46m          164Mi           
+prometheus-bd5f6c7f8-rwgfd                  21m          38Mi            
+simulador-prestamos-5dbc7c5c5-c2dn6         10m          50Mi            
+simulador-productos-7d9d47d85f-5dpzp        13m          50Mi            
+simulador-usuarios-696c5768ff-9plcj         24m          50Mi            
