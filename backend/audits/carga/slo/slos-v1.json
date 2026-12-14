@@ -1,10 +1,10 @@
 {
   "version": "1",
-  "estado": "propuesto",
-  "nota_estado": "PROPUESTA de Emiliano. No es un resultado ni un acuerdo: Juan Ake y Juan Felipe deben revisarla, ajustar cifras tras la corrida exploratoria y cambiar estado a 'acordado' con nombres y fecha ANTES de la medición formal. Cambiar cifras después de medir invalida la comparación; se crea slos-v2.json.",
+  "estado": "acordado",
+  "nota_estado": "ACORDADO por el equipo el 13-dic-2026, antes de la medición formal. Las cifras no cambiaron respecto a la propuesta versionada el 12-dic (commit e8a3345). Cambiar cifras después de medir invalida la comparación; se crea slos-v2.json.",
   "propuesto_por": "Emiliano",
-  "acordado_por": [],
-  "fecha_acuerdo": null,
+  "acordado_por": ["Emiliano Martinez", "Juan Ake", "Juan Felipe Cervantes"],
+  "fecha_acuerdo": "2026-12-13",
   "entorno": {
     "cluster": "Kind del equipo (registrar en entorno.txt: hardware, Docker CPUs/memoria, versión de nodo)",
     "api": "Deployment audits-api con la imagen por SHA medida, réplicas y recursos tal como están en los manifiestos del commit medido",

@@ -82,7 +82,17 @@ case "$MODO" in
     "${K[@]}" exec "$POD" -- mkdir -p /home/k6/carga/resultados
     tar -C "$CARGA_DIR" -cf - k6 slo | "${K[@]}" exec -i "$POD" -- tar -C /home/k6/carga -xf -
     if [[ -n "$CRED_SRC" ]]; then
-      "${K[@]}" exec -i "$POD" -- sh -c 'umask 077; cat > /home/k6/credenciales.json' < "$CRED_SRC"
+      # kubectl exec -i puede perder stdin si el flujo aún no está listo (archivo vacío
+      # → "Unexpected end of JSON input"). Se compara el tamaño y se reintenta.
+      esperado=$(wc -c < "$CRED_SRC" | tr -d ' ')
+      for intento in 1 2 3 4 5; do
+        "${K[@]}" exec -i "$POD" -- sh -c 'umask 077; cat > /home/k6/credenciales.json' < "$CRED_SRC"
+        copiado=$("${K[@]}" exec "$POD" -- sh -c 'wc -c < /home/k6/credenciales.json' | tr -d ' \r')
+        [[ "$copiado" == "$esperado" ]] && break
+        echo "Copia de credenciales incompleta ($copiado/$esperado bytes), intento $intento" >&2
+        [[ "$intento" == 5 ]] && { echo "No se pudieron copiar las credenciales al pod" >&2; exit 2; }
+        sleep 2
+      done
       ARGS+=(-e "CREDENCIALES_FILE=/home/k6/credenciales.json")
     fi
     "${K[@]}" exec "$POD" -- sh -c 'cd /home/k6/carga && mkdir -p "$0" && exec k6 run "$@"' "$REL" "${ARGS[@]}" --out "csv=$REL/crudo.csv.gz" k6/auditorias.js || estado=$?
