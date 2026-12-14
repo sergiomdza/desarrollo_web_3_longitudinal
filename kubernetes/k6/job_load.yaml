@@ -27,9 +27,10 @@ spec:
             - run
             - -o
             - experimental-prometheus-rw
-            - --tag
-            - testid=load
             - /scripts/load.js
+          envFrom:
+            - configMapRef:
+                name: k6-settings
           env:
             - name: BASE_URL
               value: http://notificaciones.proyecto-final.svc.cluster.local

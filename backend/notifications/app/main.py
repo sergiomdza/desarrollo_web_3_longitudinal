@@ -3,6 +3,7 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
+import httpx
 from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import FastAPI, HTTPException, Query, Request, Response, status
@@ -16,6 +17,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pymongo.errors import DuplicateKeyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.auditoria import registrar_auditoria
 from app.db import COLLECTION_NAME, connect_to_mongo, close_mongo, get_database
 from app.eventos import construir_notificaciones, tipos_a_cancelar
 from app.models import (
@@ -36,15 +38,27 @@ from app.observability import (
 
 configure_logging()
 logger = logging.getLogger("notificaciones")
+AUDIT_SERVICE_URL = os.getenv(
+    "AUDIT_SERVICE_URL",
+    "http://audits-service.proyecto-final.svc.cluster.local:8001",
+)
+AUDIT_TIMEOUT_SECONDS = float(os.getenv("AUDIT_TIMEOUT_SECONDS", "2"))
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await connect_to_mongo()
     logger.info("Conexión con MongoDB establecida")
-    yield
-    await close_mongo()
-    logger.info("Conexión con MongoDB cerrada")
+    async with httpx.AsyncClient(
+        base_url=AUDIT_SERVICE_URL,
+        timeout=AUDIT_TIMEOUT_SECONDS,
+    ) as audit_client:
+        app.state.audit_client = audit_client
+        try:
+            yield
+        finally:
+            await close_mongo()
+            logger.info("Conexión con MongoDB cerrada")
 
 
 app = FastAPI(
@@ -169,7 +183,13 @@ async def health():
 )
 async def create_notification(
     notification: NotificacionCreate,
+    request: Request,
 ):
+    await registrar_auditoria(
+        request.app.state.audit_client,
+        f"Intento de crear notificación {notification.codigo}",
+    )
+
     database = get_database()
     collection = database[COLLECTION_NAME]
 
@@ -287,7 +307,12 @@ async def list_notifications(
     response_model=DespachoResponse,
     summary="Enviar las notificaciones programadas que ya vencieron",
 )
-async def dispatch_notifications():
+async def dispatch_notifications(request: Request):
+    await registrar_auditoria(
+        request.app.state.audit_client,
+        "Intento de despachar notificaciones programadas",
+    )
+
     database = get_database()
     collection = database[COLLECTION_NAME]
 
@@ -350,7 +375,13 @@ async def get_notification(
 async def update_notification(
     notification_id: str,
     notification: NotificacionUpdate,
+    request: Request,
 ):
+    await registrar_auditoria(
+        request.app.state.audit_client,
+        f"Intento de actualizar notificación {notification_id}",
+    )
+
     database = get_database()
     collection = database[COLLECTION_NAME]
 
@@ -412,9 +443,12 @@ async def update_notification(
     response_model=NotificacionResponse,
     summary="Marcar una notificación como leída",
 )
-async def mark_notification_read(
-    notification_id: str,
-):
+async def mark_notification_read(notification_id: str, request: Request):
+    await registrar_auditoria(
+        request.app.state.audit_client,
+        f"Intento de marcar como leída la notificación {notification_id}",
+    )
+
     database = get_database()
     collection = database[COLLECTION_NAME]
 
@@ -450,9 +484,12 @@ async def mark_notification_read(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Eliminar una notificación",
 )
-async def delete_notification(
-    notification_id: str,
-):
+async def delete_notification(notification_id: str, request: Request):
+    await registrar_auditoria(
+        request.app.state.audit_client,
+        f"Intento de eliminar notificación {notification_id}",
+    )
+
     database = get_database()
     collection = database[COLLECTION_NAME]
 
@@ -483,7 +520,14 @@ async def delete_notification(
 )
 async def handle_loan_event(
     evento: EventoPrestamo,
+    request: Request,
 ):
+    await registrar_auditoria(
+        request.app.state.audit_client,
+        f"Intento de procesar evento {evento.evento} del préstamo {evento.prestamo_id}",
+        usuario=evento.usuario_id,
+    )
+
     database = get_database()
     collection = database[COLLECTION_NAME]
 

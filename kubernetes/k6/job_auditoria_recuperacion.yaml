@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6-auditoria-recuperacion
+  namespace: proyecto-final
+  labels:
+    app: k6
+    test: audit-recovery
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: k6
+        test: audit-recovery
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: k6
+          image: grafana/k6:1.8.3
+          command:
+            - k6
+            - run
+            - -o
+            - experimental-prometheus-rw
+            - /scripts/resiliencia_auditoria.js
+          env:
+            - name: AUDIT_STATE
+              value: up
+            - name: BASE_URL
+              value: http://notificaciones.proyecto-final.svc.cluster.local
+            - name: K6_PROMETHEUS_RW_SERVER_URL
+              value: http://prometheus-service.proyecto-final.svc.cluster.local:9090/api/v1/write
+            - name: K6_PROMETHEUS_RW_TREND_STATS
+              value: avg,p(95),p(99),max
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: scripts
+          configMap:
+            name: k6-scripts
