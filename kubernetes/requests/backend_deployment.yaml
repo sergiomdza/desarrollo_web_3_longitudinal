@@ -66,6 +66,14 @@ spec:
                   name: backend-config
                   key: LOG_LEVEL
 
+          resources:
+            requests:
+              cpu: 500m
+              memory: 128Mi
+            limits:
+              cpu: 1500m
+              memory: 256Mi
+
           readinessProbe:
             httpGet:
               path: /health
