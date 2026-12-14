@@ -65,6 +65,8 @@ async def get_current_user(access_token: Annotated[str | None, Cookie()] = None)
     if payload.get("scope") is not None:
         raise credentials_exception
 
+    if not token_data.username:
+        raise credentials_exception
     user_doc = await user_service.read_user_by_email(token_data.username)
     if user_doc is None:
         raise credentials_exception
@@ -83,11 +85,11 @@ async def create_password_reset_token(email: str, password_hash: str) -> str:
     )
 
 
-async def request_password_reset(email: str) -> None:
+async def request_password_reset(email: str) -> dict | None:
     user_doc = await usuarios_collection.find_one({"email": email, "activo": True})
     if not user_doc:
         return
-    token = create_password_reset_token(user_doc["email", user_doc["password_hash"]])
+    token = create_password_reset_token(user_doc["email"], user_doc["password_hash"])
     return {"token": token}
 
 
