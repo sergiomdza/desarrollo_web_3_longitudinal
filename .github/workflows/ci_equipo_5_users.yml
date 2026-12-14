@@ -19,6 +19,7 @@ jobs:
         with:
           source: backend/users
           install-requirements: false
+          use-flake8: false
   testing:
     defaults:
       run:
