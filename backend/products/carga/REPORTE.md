@@ -1,35 +1,38 @@
 # Reporte de pruebas de carga: Categorías & Ubicaciones (Equipo 2)
 
-> Plantilla. Llena cada `____` con los datos de tu corrida y pega las capturas en
-> `carga/evidencias/`. Cómo correr cada prueba: README de `backend/products`,
-> sección **Pruebas de carga**.
+> Corrida del 13 de diciembre de 2026 en kind (cluster `web3`, 1 control-plane +
+> 2 workers). Resultados completos en
+> [`resultados/carga-20261213-191855/`](resultados/carga-20261213-191855):
+> `k6.txt`, `resumen.json` y `top_pods.txt`. Los `____` que quedan son datos que
+> solo se pueden leer en la máquina donde se corrió (specs) o capturas de Grafana.
 
 | Dato              | Valor |
 | ----------------- | ----- |
-| Fecha             | ____ |
-| Quién la corrió   | ____ |
-| Commit / imagen   | `ghcr.io/sergiomdza/categorias-ubicaciones:____` |
-| Réplicas del API  | ____ (Deployment `categorias-ubicaciones-api`) |
-| requests / limits | CPU ____ / ____ · memoria ____ / ____ |
+| Fecha             | 2026-12-13, 19:18–19:27 (hora de Mérida) |
+| Quién la corrió   | Vladimir Gómez |
+| Commit / imagen   | `ghcr.io/sergiomdza/categorias-ubicaciones:ecbc710` |
+| Réplicas del API  | 2 (Deployment `categorias-ubicaciones-api`; el HPA no necesitó escalar) |
+| requests / limits | CPU 100m / 500m · memoria 128Mi / 256Mi |
 | Modo de Auditoría | `estricto` (ConfigMap `AUDITORIA_MODO`) |
 
 ## 1. Resumen
 
-| SLO | Objetivo | Resultado con ____ VUs | ¿Se cumplió? |
+| SLO | Objetivo | Resultado con 20 VUs | ¿Se cumplió? |
 | --- | -------- | ---------------------- | ------------ |
-| Latencia de lecturas | p95 < 500 ms | p95 = ____ ms | ✅ / ❌ |
-| Latencia de escrituras | p95 < 1000 ms | p95 = ____ ms | ✅ / ❌ |
-| Errores 5xx | < 1 % | ____ % | ✅ / ❌ |
-| Checks | > 99 % | ____ % | ✅ / ❌ |
+| Latencia de lecturas | p95 < 500 ms | p95 = 16.9 ms | ✅ |
+| Latencia de escrituras | p95 < 1000 ms | p95 = 21.8 ms | ✅ |
+| Errores 5xx | < 1 % | 0 % (0 de 7,794) | ✅ |
+| Checks | > 99 % | 100 % (7,794 de 7,794) | ✅ |
 
-**Conclusión en una línea:** ____ (p. ej. "Con 20 VUs se cumplen los 4 SLOs;
-dejan de cumplirse a partir de ~__ VUs porque se satura ____").
+**Conclusión en una línea:** con 20 VUs (~16 req/s) se cumplen los 4 SLOs con
+mucho margen: la p95 queda ~30 veces por debajo del umbral y no hubo ni un error.
+El punto de quiebre se mide con el modo `estres` (sección 5).
 
 ## 2. Máquina y entorno
 
 | Dato | Valor | Cómo sacarlo |
 | ---- | ----- | ------------ |
-| Equipo | ____ (p. ej. MacBook Air M2) | Menú  → Acerca de esta Mac |
+| Equipo | MacBook Air (Apple Silicon, arm64); modelo: ____ | Menú  → Acerca de esta Mac |
 | CPU / núcleos | ____ | `sysctl -n machdep.cpu.brand_string; sysctl -n hw.ncpu` |
 | RAM | ____ GB | `sysctl -n hw.memsize` (bytes) |
 | Sistema operativo | ____ | `sw_vers` |
@@ -46,9 +49,9 @@ dejan de cumplirse a partir de ~__ VUs porque se satura ____").
 ## 3. Escenario
 
 - Script: `carga/carga.js`, modo `carga`.
-- Usuarios virtuales: ____ (default 20). Cada VU piensa 0.5–1.5 s entre acciones.
+- Usuarios virtuales: 20. Cada VU piensa 0.5–1.5 s entre acciones.
 - Fases: calentamiento 1 min → 5 VUs, rampa 2 min → ____ VUs, sostenida 5 min, bajada 30 s.
-- Datos: ____ activos sembrados en `setup()` (default 40), 5 categorías, 5 ubicaciones
+- Datos: 40 activos sembrados en `setup()`, 5 categorías, 5 ubicaciones
   en 2 sedes, 8 tipos de activo. Todo se borra en `teardown()`.
 
 | Acción | Endpoint | Peso |
@@ -68,14 +71,14 @@ Copiar de `resultados/carga-<fecha>/k6.txt` (resumen al final).
 
 | Métrica | Valor |
 | ------- | ----- |
-| Requests totales / por segundo | ____ / ____ req/s |
-| Iteraciones | ____ |
-| p50 / p95 / p99 lecturas | ____ / ____ / ____ ms |
-| p50 / p95 / p99 escrituras | ____ / ____ / ____ ms |
-| `errores_5xx` | ____ % |
-| `http_req_failed` | ____ % |
-| `conflictos_estado` (409 esperados) | ____ |
-| Código de salida de k6 | ____ (0 = SLOs cumplidos, 99 = alguno falló) |
+| Requests totales / por segundo | 8,108 / 15.8 req/s |
+| Iteraciones | 7,794 |
+| p50 / p95 / p99 lecturas | 7.9 / 16.9 / 22.3 ms |
+| p50 / p95 / p99 escrituras | 10.8 / 21.8 / 25.4 ms |
+| `errores_5xx` | 0 % |
+| `http_req_failed` | 0 % (0 de 8,108) |
+| `conflictos_estado` (409 esperados) | 275 |
+| Código de salida de k6 | 0 (todos los SLOs cumplidos) |
 
 Por endpoint (Grafana → panel *Latencia p95, por método y ruta*, o
 `k6.txt` con `--summary-mode=full`):
@@ -135,10 +138,17 @@ De `top_pods.txt` de la prueba `carga` (por pod del API, no la suma de las répl
 
 | Momento | CPU (millicores) | Memoria (Mi) |
 | ------- | ---------------- | ------------ |
-| En reposo (antes de la prueba) | ____ | ____ |
-| Promedio en la carga sostenida | ____ | ____ |
-| Pico en la carga sostenida | ____ | ____ |
+| En reposo (antes de la prueba) | 3 | 47 |
+| Promedio en toda la prueba (calentamiento, rampa y sostenida) | 33 | 47 |
+| Pico en la carga sostenida | 83 | 48 |
 | Pico en el modo estrés (antes del quiebre) | ____ | ____ |
+
+Dependencias en la misma corrida (por pod): Usuarios 21m prom / 32m pico, 142 Mi;
+Mongo 23m / 29m, 203 Mi; Auditoría 9m / 12m, 64 Mi. Ninguna se acercó a saturarse.
+
+**Conclusión para los requests/limits:** se confirman `100m / 500m` de CPU y
+`128Mi / 256Mi` de memoria. El pico de 83m por pod queda dentro del request más
+el margen, y la memoria (48 Mi) no crece con la carga.
 
 Sugerencia de criterio: `requests` ≈ promedio de la carga sostenida (lo que el
 pod necesita normalmente, para que el scheduler reserve eso), `limits` ≈ pico ×
@@ -183,5 +193,11 @@ Explicación: ____
 
 ## 10. Conclusiones
 
-- ____
-- ____
+- Con la carga objetivo (20 VUs, 70 % lecturas / 30 % escrituras) el servicio
+  cumple todos los SLOs con mucho margen y sin errores: p95 de 16.9 ms en lecturas
+  y 21.8 ms en escrituras, frente a 500 ms y 1000 ms.
+- Los 275 conflictos (409) son préstamos simultáneos del mismo activo: el PATCH
+  atómico hizo que solo uno ganara cada vez, como se diseñó.
+- Ninguna dependencia (Mongo, Usuarios, Auditoría) pasó de 32m de CPU: el
+  margen está en el propio API, que el HPA puede escalar de 2 a 5 réplicas.
+- Pendiente: el modo `estres` para encontrar el punto de quiebre (sección 5).
