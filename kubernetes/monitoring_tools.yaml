@@ -1,3 +1,36 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: proyecto-final
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-kubelet-metrics
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - nodes/metrics
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-kubelet-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus-kubelet-metrics
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: proyecto-final
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,6 +51,7 @@ spec:
       labels:
         app: prometheus
     spec:
+      serviceAccountName: prometheus
       containers:
         - name: prometheus
           image: prom/prometheus:v3.5.0
@@ -69,6 +103,25 @@ data:
       scrape_interval: 15s
 
     scrape_configs:
+      - job_name: kubernetes-cadvisor
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        scrape_interval: 15s
+        kubernetes_sd_configs:
+          - role: node
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          insecure_skip_verify: true
+        relabel_configs:
+          - source_labels:
+              - __meta_kubernetes_node_address_InternalIP
+            regex: (.+)
+            target_label: __address__
+            replacement: $1:10250
+          - source_labels:
+              - __meta_kubernetes_node_name
+            target_label: node
+
       # Categorías & Ubicaciones (products): un target por réplica vía Service headless
       # (kubernetes/products/observabilidad/metrics_service.yaml).
       - job_name: categorias-ubicaciones
